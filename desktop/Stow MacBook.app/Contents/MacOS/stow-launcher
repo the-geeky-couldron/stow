@@ -1,0 +1,15 @@
+#!/bin/bash
+APP_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
+CMD="$APP_DIR/Stow-MacBook.command"
+
+if [ ! -x "$CMD" ]; then
+  echo "Stow-MacBook.command not found beside Stow MacBook.app."
+  exit 1
+fi
+
+/usr/bin/osascript <<EOF
+tell application "Terminal"
+  activate
+  do script "'" & "$CMD" & "'"
+end tell
+EOF

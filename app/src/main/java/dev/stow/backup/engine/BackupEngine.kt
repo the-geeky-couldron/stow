@@ -1,0 +1,736 @@
+package dev.stow.backup.engine
+
+import android.content.Context
+import android.os.Build
+import dev.stow.backup.data.db.BackupIssueEntity
+import dev.stow.backup.data.db.BackupRunEntity
+import dev.stow.backup.data.db.IndexedFileEntity
+import dev.stow.backup.data.db.StowDatabase
+import dev.stow.backup.data.model.ActiveTransferState
+import dev.stow.backup.data.model.ArchivePackaging
+import dev.stow.backup.data.model.BackupCategory
+import dev.stow.backup.data.model.BackupDestination
+import dev.stow.backup.data.model.BackupManifest
+import dev.stow.backup.data.model.BackupMode
+import dev.stow.backup.data.model.BackupPhase
+import dev.stow.backup.data.model.CompressionMode
+import dev.stow.backup.data.model.ManifestEntry
+import dev.stow.backup.data.model.ManifestIssue
+import dev.stow.backup.data.model.RunDirection
+import dev.stow.backup.data.model.RunStatus
+import dev.stow.backup.data.model.StorageFormat
+import dev.stow.backup.util.Formatters
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.io.FileInputStream
+import java.io.FilterOutputStream
+import java.io.OutputStream
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
+data class BackupRequest(
+    val destination: BackupDestination,
+    val categories: List<BackupCategory>,
+    val customFolders: Set<String>,
+    val packaging: ArchivePackaging = ArchivePackaging.COMPRESSED_ARCHIVE,
+    val compressionMode: CompressionMode = CompressionMode.SMART_AUTO,
+    val format: StorageFormat = StorageFormat.MIRROR,
+    val mode: BackupMode = BackupMode.INCREMENTAL,
+    val verifySha256: Boolean = true,
+    val passphrase: CharArray? = null
+)
+
+class BackupEngine(
+    private val context: Context,
+    private val database: StowDatabase,
+    private val scanner: DeviceScanner,
+    private val exporter: StructuredDataExporter
+) {
+    private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
+
+    private val _transferState = MutableStateFlow(ActiveTransferState())
+    val transferState: StateFlow<ActiveTransferState> = _transferState.asStateFlow()
+
+    private val pauseRequested = AtomicBoolean(false)
+    private val cancelRequested = AtomicBoolean(false)
+
+    fun togglePause() {
+        val next = !pauseRequested.get()
+        pauseRequested.set(next)
+        val cur = _transferState.value
+        if (cur.isActive) {
+            _transferState.value = cur.copy(
+                phase = if (next) BackupPhase.PAUSED else BackupPhase.TRANSFERRING
+            )
+        }
+    }
+
+    fun requestCancel() {
+        cancelRequested.set(true)
+        pauseRequested.set(false)
+    }
+
+    fun resetIdle() {
+        if (!_transferState.value.isActive) {
+            _transferState.value = ActiveTransferState()
+        }
+    }
+
+    suspend fun runBackup(
+        request: BackupRequest,
+        onNotificationUpdate: ((ActiveTransferState) -> Unit)? = null
+    ): BackupRunEntity = withContext(Dispatchers.IO) {
+        pauseRequested.set(false)
+        cancelRequested.set(false)
+
+        val jobId = UUID.randomUUID().toString()
+        val startedAt = System.currentTimeMillis()
+        val snapshotId = Formatters.snapshotId(startedAt)
+        val deviceFolder = sanitizeSegment("${Build.MANUFACTURER}_${Build.MODEL}")
+        val snapshotBase = "StowBackups/$deviceFolder/$snapshotId"
+        val isEncrypted = request.format == StorageFormat.ENCRYPTED_VAULT
+        val isCompressed = request.packaging == ArchivePackaging.COMPRESSED_ARCHIVE
+        val passphrase = request.passphrase
+
+        fun emit(state: ActiveTransferState) {
+            _transferState.value = state
+            onNotificationUpdate?.invoke(state)
+        }
+
+        emit(
+            ActiveTransferState(
+                jobId = jobId,
+                direction = RunDirection.BACKUP,
+                destinationName = request.destination.name,
+                phase = BackupPhase.SCANNING,
+                currentItemLabel = "Scanning selected categories…",
+                startedAtMs = startedAt
+            )
+        )
+
+        // Staging dir holds ONLY tiny structured exports (Contacts .vcf, SMS .json, Calendar .ics)
+        // Media/Documents/APKs NEVER stage on the phone—they stream directly into the destination.
+        val stagingDir = File(context.cacheDir, "stow_export_$snapshotId").apply { mkdirs() }
+        val issues = mutableListOf<ManifestIssue>()
+        val manifestEntries = mutableListOf<ManifestEntry>()
+        val newIndexRows = mutableListOf<IndexedFileEntity>()
+
+        var copiedFiles = 0
+        var skippedUnchanged = 0
+        var verifiedCount = 0
+        var processedFiles = 0
+        var processedBytes = 0L
+        var transferredBytes = 0L
+        var archivedBytes = 0L
+        var archiveFileName: String? = null
+
+        try {
+            if (isEncrypted && (passphrase == null || passphrase.isEmpty())) {
+                throw IllegalArgumentException("An encryption passphrase is required for AES-256 encrypted backups.")
+            }
+
+            val perms = scanner.checkPermissions()
+            val workItems = mutableListOf<ScannedFileItem>()
+
+            // 1. Export lightweight structured Android data
+            emit(_transferState.value.copy(phase = BackupPhase.EXPORTING_DATA, currentItemLabel = "Exporting contacts, messages & logs…"))
+            exportStructuredItems(request.categories, perms, stagingDir, workItems, issues)
+
+            // 2. Collect file-based categories (references original read-only paths, zero copies)
+            for (cat in request.categories) {
+                if (cat in listOf(
+                        BackupCategory.PHOTOS_VIDEOS,
+                        BackupCategory.DOCUMENTS,
+                        BackupCategory.AUDIO,
+                        BackupCategory.CUSTOM_FOLDERS,
+                        BackupCategory.APPS
+                    )
+                ) {
+                    workItems += scanner.collectCategoryFiles(cat, request.customFolders, perms)
+                }
+            }
+
+            val totalFiles = workItems.size
+            val totalBytes = workItems.sumOf { it.sizeBytes }
+            val priorIndex = if (!isCompressed && request.mode == BackupMode.INCREMENTAL) {
+                database.indexedFileDao().getAllForDestination(request.destination.id)
+                    .associateBy { it.relativePath }
+            } else emptyMap()
+
+            // 3. Open destination sink & stream directly
+            BackupSinkFactory.open(context, request.destination).use { sink ->
+                val freeTotal = sink.getFreeAndTotalBytes()
+                if (freeTotal != null && freeTotal.first > 0L && totalBytes > freeTotal.first &&
+                    (isCompressed || request.mode == BackupMode.FULL_SNAPSHOT)
+                ) {
+                    throw IllegalStateException(
+                        "Not enough free space on ${request.destination.name} (${Formatters.bytes(freeTotal.first)} free, need up to ${Formatters.bytes(totalBytes)})."
+                    )
+                }
+
+                val transferStartMs = System.currentTimeMillis()
+                var lastUiUpdateMs = 0L
+
+                fun maybeEmitProgress(phase: BackupPhase, cat: BackupCategory?, label: String, force: Boolean = false) {
+                    val now = System.currentTimeMillis()
+                    if (!force && now - lastUiUpdateMs < 200L) return
+                    lastUiUpdateMs = now
+                    val elapsedSec = ((now - transferStartMs).coerceAtLeast(250L)) / 1000.0
+                    val speed = if (transferredBytes > 0L) (transferredBytes / elapsedSec).toLong() else 0L
+                    val remainingBytes = (totalBytes - processedBytes).coerceAtLeast(0L)
+                    val eta = if (speed > 0L) remainingBytes / speed else null
+                    emit(
+                        ActiveTransferState(
+                            jobId = jobId,
+                            direction = RunDirection.BACKUP,
+                            destinationName = request.destination.name,
+                            phase = if (pauseRequested.get()) BackupPhase.PAUSED else phase,
+                            currentCategory = cat,
+                            currentItemLabel = label,
+                            processedFiles = processedFiles,
+                            totalFiles = totalFiles,
+                            skippedUnchangedFiles = skippedUnchanged,
+                            processedBytes = processedBytes,
+                            totalBytes = totalBytes,
+                            speedBytesPerSec = speed,
+                            etaSeconds = eta,
+                            verifiedFiles = verifiedCount,
+                            failedFiles = issues.size,
+                            startedAtMs = startedAt
+                        )
+                    )
+                }
+
+                maybeEmitProgress(BackupPhase.TRANSFERRING, null, "Starting zero-staging transfer…", force = true)
+
+                if (isCompressed) {
+                    // ZERO-STAGING STREAMING COMPRESSION DIRECTLY TO DESTINATION
+                    val ext = if (isEncrypted) "stow.enc" else "zip"
+                    val fileName = "Stow-$deviceFolder-$snapshotId.$ext"
+                    archiveFileName = fileName
+                    val archiveRelPath = "$snapshotBase/$fileName"
+                    val shaSumsLines = StringBuilder().apply {
+                        appendLine("Stow Compressed Backup Manifest")
+                        appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
+                        appendLine("Snapshot: $snapshotId")
+                        appendLine("Compression: ${request.compressionMode.label}")
+                        appendLine()
+                    }
+
+                    var writtenArchiveBytes = 0L
+                    sink.writeFile(archiveRelPath) { destOut ->
+                        val counter = CountingOutputStream(destOut)
+                        val cryptoOut = if (isEncrypted && passphrase != null) {
+                            CryptoEngine.wrapEncryptingOutputStream(counter, passphrase)
+                        } else {
+                            counter
+                        }
+                        ZipOutputStream(cryptoOut.buffered(64 * 1024)).use { zos ->
+                            CompressionPolicy.configureZipStream(zos)
+
+                            for (item in workItems) {
+                                while (pauseRequested.get() && !cancelRequested.get() && isActive) {
+                                    Thread.sleep(200)
+                                }
+                                if (cancelRequested.get() || !isActive) {
+                                    throw CancellationException("Backup cancelled by user")
+                                }
+
+                                maybeEmitProgress(BackupPhase.TRANSFERRING, item.category, item.file.name)
+
+                                runCatching {
+                                    val (plainLen, sha) = CompressionPolicy.streamFileIntoZip(
+                                        zos = zos,
+                                        entryPath = item.relativePath,
+                                        file = item.file,
+                                        mode = request.compressionMode
+                                    ) { delta ->
+                                        processedBytes += delta
+                                        transferredBytes += delta
+                                        maybeEmitProgress(BackupPhase.TRANSFERRING, item.category, item.file.name)
+                                    }
+                                    copiedFiles++
+                                    shaSumsLines.appendLine("$sha  ${item.relativePath}")
+                                    manifestEntries += ManifestEntry(
+                                        categoryId = item.category.id,
+                                        relativePath = item.relativePath,
+                                        originalPath = item.file.absolutePath,
+                                        sizeBytes = plainLen,
+                                        lastModifiedMs = item.lastModifiedMs,
+                                        sha256 = sha,
+                                        encrypted = isEncrypted
+                                    )
+                                    val indexRow = IndexedFileEntity(
+                                        destinationId = request.destination.id,
+                                        categoryId = item.category.id,
+                                        relativePath = item.relativePath,
+                                        originalPath = item.file.absolutePath,
+                                        sizeBytes = plainLen,
+                                        lastModifiedMs = item.lastModifiedMs,
+                                        sha256 = sha,
+                                        lastSnapshotId = snapshotId,
+                                        encrypted = isEncrypted
+                                    )
+                                    newIndexRows += indexRow
+                                }.onFailure { err ->
+                                    issues += ManifestIssue(
+                                        categoryId = item.category.id,
+                                        path = item.relativePath,
+                                        reason = err.message ?: "Read/compress failure"
+                                    )
+                                }
+                                processedFiles++
+                            }
+
+                            // Embed SHA256SUMS.txt inside the archive before closing
+                            CompressionPolicy.writeUtf8Entry(zos, "SHA256SUMS.txt", shaSumsLines.toString())
+                            zos.flush()
+                        }
+                        writtenArchiveBytes = counter.bytesWritten
+                    }
+                    archivedBytes = writtenArchiveBytes
+
+                    // Streaming read-back SHA-256 verification directly from destination (0 phone disk writes)
+                    if (request.verifySha256 && manifestEntries.isNotEmpty()) {
+                        maybeEmitProgress(BackupPhase.VERIFYING, null, "Verifying compressed archive SHA-256…", force = true)
+                        val expectedByPath = manifestEntries.associate { it.relativePath to it.sha256 }
+                        val foundPaths = mutableSetOf<String>()
+                        val readBack = sink.readFile(archiveRelPath)
+                            ?: throw IllegalStateException("Archive missing on destination immediately after transfer.")
+                        readBack.use { rawIn ->
+                            val decodedIn = if (isEncrypted && passphrase != null) {
+                                CryptoEngine.wrapDecryptingInputStream(rawIn, passphrase)
+                            } else rawIn
+                            ZipInputStream(decodedIn.buffered(64 * 1024)).use { zis ->
+                                var entry = zis.nextEntry
+                                while (entry != null) {
+                                    if (!entry.isDirectory) {
+                                        val expected = expectedByPath[entry.name]
+                                        if (expected != null) {
+                                            val actual = CryptoEngine.sha256(zis)
+                                            if (actual.equals(expected, ignoreCase = true)) {
+                                                foundPaths += entry.name
+                                                verifiedCount++
+                                            } else {
+                                                issues += ManifestIssue("verify", entry.name, "SHA-256 mismatch in archive")
+                                            }
+                                            maybeEmitProgress(BackupPhase.VERIFYING, null, "Verified $verifiedCount/${manifestEntries.size}")
+                                        }
+                                    }
+                                    zis.closeEntry()
+                                    entry = zis.nextEntry
+                                }
+                            }
+                        }
+                        val missing = expectedByPath.keys - foundPaths
+                        missing.forEach { m ->
+                            issues += ManifestIssue("verify", m, "Missing from archive after verification")
+                        }
+                    }
+                } else {
+                    // BROWSEABLE FOLDER MIRROR (supports incremental unchanged skip + per-file encryption)
+                    for (item in workItems) {
+                        while (pauseRequested.get() && !cancelRequested.get() && isActive) {
+                            delay(200)
+                        }
+                        if (cancelRequested.get() || !isActive) {
+                            throw CancellationException("Backup cancelled by user")
+                        }
+
+                        val targetRelName = if (isEncrypted) "${item.relativePath}.stowenc" else item.relativePath
+                        val targetPath = "$snapshotBase/$targetRelName"
+
+                        val isStructured = item.category in listOf(
+                            BackupCategory.CONTACTS, BackupCategory.SMS, BackupCategory.CALL_LOGS, BackupCategory.CALENDAR
+                        )
+                        val existing = priorIndex[item.relativePath]
+                        val canSkip = request.mode == BackupMode.INCREMENTAL &&
+                            !isStructured &&
+                            existing != null &&
+                            existing.encrypted == isEncrypted &&
+                            existing.sizeBytes == item.sizeBytes &&
+                            existing.lastModifiedMs == item.lastModifiedMs
+
+                        if (canSkip) {
+                            val prev = existing!!
+                            skippedUnchanged++
+                            processedFiles++
+                            processedBytes += item.sizeBytes
+                            val storedRel = if (prev.encrypted) "${prev.relativePath}.stowenc" else prev.relativePath
+                            manifestEntries += ManifestEntry(
+                                categoryId = item.category.id,
+                                relativePath = storedRel,
+                                originalPath = item.file.absolutePath,
+                                sizeBytes = prev.sizeBytes,
+                                lastModifiedMs = prev.lastModifiedMs,
+                                sha256 = prev.sha256,
+                                encrypted = prev.encrypted,
+                                sourceSnapshotId = prev.lastSnapshotId
+                            )
+                            maybeEmitProgress(BackupPhase.TRANSFERRING, item.category, "Unchanged · ${item.file.name}")
+                            continue
+                        }
+
+                        maybeEmitProgress(BackupPhase.TRANSFERRING, item.category, item.file.name)
+
+                        runCatching {
+                            var sha = ""
+                            sink.writeFile(targetPath) { out ->
+                                val counter = CountingOutputStream(out)
+                                FileInputStream(item.file).use { input ->
+                                    val result = if (isEncrypted && passphrase != null) {
+                                        CryptoEngine.encryptStreamAndHashPlaintext(input, counter, passphrase) { delta ->
+                                            processedBytes += delta
+                                            transferredBytes += delta
+                                            maybeEmitProgress(BackupPhase.TRANSFERRING, item.category, item.file.name)
+                                        }
+                                    } else {
+                                        CryptoEngine.copyAndHash(input, counter) { delta ->
+                                            processedBytes += delta
+                                            transferredBytes += delta
+                                            maybeEmitProgress(BackupPhase.TRANSFERRING, item.category, item.file.name)
+                                        }
+                                    }
+                                    sha = result.second
+                                }
+                                archivedBytes += counter.bytesWritten
+                            }
+
+                            if (request.verifySha256) {
+                                maybeEmitProgress(BackupPhase.VERIFYING, item.category, "Verifying ${item.file.name}")
+                                val readBack = sink.readFile(targetPath)
+                                    ?: throw IllegalStateException("File missing immediately after copy")
+                                val verifiedSha = readBack.use { stream ->
+                                    if (isEncrypted && passphrase != null) {
+                                        CryptoEngine.decryptStreamAndHash(stream, NullOutputStream, passphrase).second
+                                    } else {
+                                        CryptoEngine.sha256(stream)
+                                    }
+                                }
+                                if (!verifiedSha.equals(sha, ignoreCase = true)) {
+                                    throw IllegalStateException("SHA-256 mismatch after copy")
+                                }
+                                verifiedCount++
+                            }
+
+                            copiedFiles++
+                            manifestEntries += ManifestEntry(
+                                categoryId = item.category.id,
+                                relativePath = targetRelName,
+                                originalPath = item.file.absolutePath,
+                                sizeBytes = item.sizeBytes,
+                                lastModifiedMs = item.lastModifiedMs,
+                                sha256 = sha,
+                                encrypted = isEncrypted
+                            )
+                            val indexRow = IndexedFileEntity(
+                                destinationId = request.destination.id,
+                                categoryId = item.category.id,
+                                relativePath = item.relativePath,
+                                originalPath = item.file.absolutePath,
+                                sizeBytes = item.sizeBytes,
+                                lastModifiedMs = item.lastModifiedMs,
+                                sha256 = sha,
+                                lastSnapshotId = snapshotId,
+                                encrypted = isEncrypted
+                            )
+                            newIndexRows += indexRow
+                            // Persist checkpoint immediately per file so an unplugged USB/SD/SMB resumes cleanly
+                            database.indexedFileDao().upsert(indexRow)
+                        }.onFailure { err ->
+                            issues += ManifestIssue(
+                                categoryId = item.category.id,
+                                path = item.relativePath,
+                                reason = err.message ?: "Read/write failure"
+                            )
+                        }
+                        processedFiles++
+                    }
+                }
+
+                // 4. Write archival manifest.json receipt beside the snapshot
+                val origSum = manifestEntries.sumOf { it.sizeBytes }
+                if (archivedBytes <= 0L) archivedBytes = origSum
+                val rootDigest = CryptoEngine.computeRootDigest(manifestEntries.map { "${it.relativePath}:${it.sha256}" })
+                val finalStatus = if (issues.isEmpty()) RunStatus.VERIFIED else RunStatus.PARTIAL
+
+                val manifest = BackupManifest(
+                    snapshotId = snapshotId,
+                    deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
+                    androidVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+                    createdAtEpochMs = startedAt,
+                    destinationName = request.destination.name,
+                    format = request.format.name,
+                    mode = request.mode.name,
+                    encrypted = isEncrypted,
+                    totalFiles = manifestEntries.size,
+                    totalBytes = origSum,
+                    archivedBytes = archivedBytes,
+                    archiveFileName = archiveFileName,
+                    compressionMode = request.compressionMode.name,
+                    copiedFiles = copiedFiles,
+                    unchangedFiles = skippedUnchanged,
+                    failedFiles = issues.size,
+                    verifiedSha256 = request.verifySha256 && issues.isEmpty(),
+                    rootDigestSha256 = rootDigest,
+                    categories = request.categories.map { it.id },
+                    entries = manifestEntries,
+                    issues = issues
+                )
+
+                val manifestBytes = json.encodeToString(manifest).toByteArray(Charsets.UTF_8)
+                sink.writeFile("$snapshotBase/manifest.json") { it.write(manifestBytes) }
+
+                val updatedFree = sink.getFreeAndTotalBytes()
+                database.destinationDao().updateStats(
+                    id = request.destination.id,
+                    timestampMs = System.currentTimeMillis(),
+                    freeBytes = updatedFree?.first,
+                    totalBytes = updatedFree?.second
+                )
+
+                if (newIndexRows.isNotEmpty()) {
+                    database.indexedFileDao().upsertAll(newIndexRows)
+                }
+
+                val finishedAt = System.currentTimeMillis()
+                val elapsedSec = ((finishedAt - startedAt).coerceAtLeast(1000L)) / 1000L
+                val avgSpeed = transferredBytes / elapsedSec
+                val savedPct = CompressionPolicy.percentSaved(origSum, archivedBytes)
+                val summaryNote = buildString {
+                    if (issues.isEmpty()) append("All files verified intact")
+                    else append("${issues.size} item(s) skipped or failed")
+                    if (isCompressed && savedPct > 0) {
+                        append(" · ${Formatters.bytes(origSum)} → ${Formatters.bytes(archivedBytes)} ($savedPct% saved)")
+                    }
+                }
+
+                val run = BackupRunEntity(
+                    id = jobId,
+                    snapshotId = snapshotId,
+                    direction = RunDirection.BACKUP.name,
+                    destinationId = request.destination.id,
+                    destinationName = request.destination.name,
+                    destinationType = request.destination.type.name,
+                    format = if (isCompressed) {
+                        if (isEncrypted) "COMPRESSED_ENCRYPTED" else "COMPRESSED_ZIP"
+                    } else request.format.name,
+                    mode = request.mode.name,
+                    status = finalStatus.name,
+                    startedAtMs = startedAt,
+                    finishedAtMs = finishedAt,
+                    totalFiles = manifestEntries.size,
+                    copiedFiles = copiedFiles,
+                    skippedUnchangedFiles = skippedUnchanged,
+                    failedFiles = issues.size,
+                    totalBytes = origSum,
+                    archivedBytes = archivedBytes,
+                    transferredBytes = transferredBytes,
+                    avgBytesPerSec = avgSpeed,
+                    verifiedSha256 = request.verifySha256,
+                    rootDigestSha256 = rootDigest,
+                    categoriesCsv = request.categories.joinToString(",") { it.id },
+                    notes = summaryNote
+                )
+                database.backupRunDao().insert(run)
+                if (issues.isNotEmpty()) {
+                    database.backupRunDao().insertIssues(
+                        issues.map { BackupIssueEntity(runId = jobId, categoryId = it.categoryId, path = it.path, reason = it.reason) }
+                    )
+                }
+
+                emit(
+                    ActiveTransferState(
+                        jobId = jobId,
+                        direction = RunDirection.BACKUP,
+                        destinationName = request.destination.name,
+                        phase = BackupPhase.COMPLETED,
+                        currentItemLabel = summaryNote,
+                        processedFiles = processedFiles,
+                        totalFiles = totalFiles,
+                        skippedUnchangedFiles = skippedUnchanged,
+                        processedBytes = totalBytes,
+                        totalBytes = totalBytes,
+                        speedBytesPerSec = avgSpeed,
+                        etaSeconds = 0L,
+                        verifiedFiles = verifiedCount,
+                        failedFiles = issues.size,
+                        manifestDigest = rootDigest,
+                        startedAtMs = startedAt
+                    )
+                )
+                return@withContext run
+            }
+        } catch (ce: CancellationException) {
+            val run = persistTerminalRun(
+                jobId, snapshotId, request, RunStatus.CANCELLED, startedAt,
+                manifestEntries.size, copiedFiles, skippedUnchanged, issues.size,
+                processedBytes, archivedBytes, transferredBytes, "Cancelled by user", issues
+            )
+            emit(_transferState.value.copy(phase = BackupPhase.CANCELLED, errorSummary = "Cancelled by user"))
+            return@withContext run
+        } catch (t: Throwable) {
+            val msg = t.message ?: "Unexpected backup failure"
+            val run = persistTerminalRun(
+                jobId, snapshotId, request, RunStatus.FAILED, startedAt,
+                manifestEntries.size, copiedFiles, skippedUnchanged, issues.size + 1,
+                processedBytes, archivedBytes, transferredBytes, msg, issues
+            )
+            emit(_transferState.value.copy(phase = BackupPhase.FAILED, errorSummary = msg))
+            return@withContext run
+        } finally {
+            stagingDir.deleteRecursively()
+            passphrase?.fill('\u0000')
+        }
+    }
+
+    private fun exportStructuredItems(
+        categories: List<BackupCategory>,
+        perms: dev.stow.backup.data.model.PermissionOverview,
+        stagingDir: File,
+        workItems: MutableList<ScannedFileItem>,
+        issues: MutableList<ManifestIssue>
+    ) {
+        if (BackupCategory.CONTACTS in categories) {
+            if (perms.hasContacts) {
+                runCatching {
+                    val vcf = File(stagingDir, "contacts.vcf")
+                    exporter.exportContactsVcf(vcf)
+                    workItems += ScannedFileItem(BackupCategory.CONTACTS, vcf, "${BackupCategory.CONTACTS.folderName}/contacts.vcf", vcf.length(), vcf.lastModified())
+                }.onFailure { issues += ManifestIssue(BackupCategory.CONTACTS.id, "Contacts/contacts.vcf", it.message ?: "Export failed") }
+            } else {
+                issues += ManifestIssue(BackupCategory.CONTACTS.id, "Contacts", "Contacts permission not granted")
+            }
+        }
+        if (BackupCategory.SMS in categories) {
+            if (perms.hasSms) {
+                runCatching {
+                    val jsonF = File(stagingDir, "sms_messages.json")
+                    val xmlF = File(stagingDir, "sms_messages.xml")
+                    exporter.exportSms(jsonF, xmlF)
+                    workItems += ScannedFileItem(BackupCategory.SMS, jsonF, "${BackupCategory.SMS.folderName}/sms_messages.json", jsonF.length(), jsonF.lastModified())
+                    workItems += ScannedFileItem(BackupCategory.SMS, xmlF, "${BackupCategory.SMS.folderName}/sms_messages.xml", xmlF.length(), xmlF.lastModified())
+                }.onFailure { issues += ManifestIssue(BackupCategory.SMS.id, "Messages", it.message ?: "SMS export failed") }
+            } else {
+                issues += ManifestIssue(BackupCategory.SMS.id, "Messages", "SMS permission not granted")
+            }
+        }
+        if (BackupCategory.CALL_LOGS in categories) {
+            if (perms.hasCallLogs) {
+                runCatching {
+                    val jsonF = File(stagingDir, "call_logs.json")
+                    val csvF = File(stagingDir, "call_logs.csv")
+                    exporter.exportCallLogs(jsonF, csvF)
+                    workItems += ScannedFileItem(BackupCategory.CALL_LOGS, jsonF, "${BackupCategory.CALL_LOGS.folderName}/call_logs.json", jsonF.length(), jsonF.lastModified())
+                    workItems += ScannedFileItem(BackupCategory.CALL_LOGS, csvF, "${BackupCategory.CALL_LOGS.folderName}/call_logs.csv", csvF.length(), csvF.lastModified())
+                }.onFailure { issues += ManifestIssue(BackupCategory.CALL_LOGS.id, "CallLogs", it.message ?: "Call log export failed") }
+            } else {
+                issues += ManifestIssue(BackupCategory.CALL_LOGS.id, "CallLogs", "Call log permission not granted")
+            }
+        }
+        if (BackupCategory.CALENDAR in categories) {
+            if (perms.hasCalendar) {
+                runCatching {
+                    val ics = File(stagingDir, "calendar.ics")
+                    exporter.exportCalendarIcs(ics)
+                    workItems += ScannedFileItem(BackupCategory.CALENDAR, ics, "${BackupCategory.CALENDAR.folderName}/calendar.ics", ics.length(), ics.lastModified())
+                }.onFailure { issues += ManifestIssue(BackupCategory.CALENDAR.id, "Calendar/calendar.ics", it.message ?: "Calendar export failed") }
+            } else {
+                issues += ManifestIssue(BackupCategory.CALENDAR.id, "Calendar", "Calendar permission not granted")
+            }
+        }
+        if (BackupCategory.APPS in categories) {
+            runCatching {
+                val inv = File(stagingDir, "installed_apps.json")
+                exporter.exportInstalledAppsInventory(inv)
+                workItems += ScannedFileItem(BackupCategory.APPS, inv, "${BackupCategory.APPS.folderName}/installed_apps.json", inv.length(), inv.lastModified())
+            }
+        }
+    }
+
+    private suspend fun persistTerminalRun(
+        jobId: String,
+        snapshotId: String,
+        request: BackupRequest,
+        status: RunStatus,
+        startedAt: Long,
+        totalFiles: Int,
+        copiedFiles: Int,
+        skipped: Int,
+        failedFiles: Int,
+        totalBytes: Long,
+        archivedBytes: Long,
+        transferredBytes: Long,
+        note: String?,
+        issues: List<ManifestIssue>
+    ): BackupRunEntity {
+        val finishedAt = System.currentTimeMillis()
+        val elapsedSec = ((finishedAt - startedAt).coerceAtLeast(1000L)) / 1000L
+        val run = BackupRunEntity(
+            id = jobId,
+            snapshotId = snapshotId,
+            direction = RunDirection.BACKUP.name,
+            destinationId = request.destination.id,
+            destinationName = request.destination.name,
+            destinationType = request.destination.type.name,
+            format = request.format.name,
+            mode = request.mode.name,
+            status = status.name,
+            startedAtMs = startedAt,
+            finishedAtMs = finishedAt,
+            totalFiles = totalFiles,
+            copiedFiles = copiedFiles,
+            skippedUnchangedFiles = skipped,
+            failedFiles = failedFiles,
+            totalBytes = totalBytes,
+            archivedBytes = archivedBytes,
+            transferredBytes = transferredBytes,
+            avgBytesPerSec = transferredBytes / elapsedSec,
+            verifiedSha256 = false,
+            rootDigestSha256 = "",
+            categoriesCsv = request.categories.joinToString(",") { it.id },
+            notes = note
+        )
+        database.backupRunDao().insert(run)
+        if (issues.isNotEmpty()) {
+            database.backupRunDao().insertIssues(
+                issues.map { BackupIssueEntity(runId = jobId, categoryId = it.categoryId, path = it.path, reason = it.reason) }
+            )
+        }
+        return run
+    }
+
+    private fun sanitizeSegment(input: String): String =
+        input.trim().replace(Regex("[^a-zA-Z0-9._-]"), "_").take(48).ifBlank { "AndroidDevice" }
+}
+
+private class CountingOutputStream(out: OutputStream) : FilterOutputStream(out) {
+    var bytesWritten: Long = 0L
+        private set
+
+    override fun write(b: Int) {
+        out.write(b)
+        bytesWritten++
+    }
+
+    override fun write(b: ByteArray, off: Int, len: Int) {
+        out.write(b, off, len)
+        bytesWritten += len
+    }
+}
+
+private object NullOutputStream : OutputStream() {
+    override fun write(b: Int) {}
+    override fun write(b: ByteArray, off: Int, len: Int) {}
+}

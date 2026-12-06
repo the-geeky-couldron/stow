@@ -1,0 +1,168 @@
+name: Build & Release (Android + Windows / macOS / Linux)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Publish a GitHub Release with all build artifacts"
+        required: false
+        default: false
+        type: boolean
+      release_tag:
+        description: "Tag name when creating a manual release (e.g. v1.0.0)"
+        required: false
+        default: "v1.0.0"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: Android APK & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit tests and build APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug assembleRelease
+
+      - name: Stage APK release files
+        run: |
+          mkdir -p android-dist
+          cp app/build/outputs/apk/debug/app-debug.apk android-dist/Stow-Android-debug.apk
+          if [ -f app/build/outputs/apk/release/app-release-unsigned.apk ]; then
+            cp app/build/outputs/apk/release/app-release-unsigned.apk android-dist/Stow-Android-release-unsigned.apk
+          elif [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk android-dist/Stow-Android-release.apk
+          fi
+          ls -lh android-dist/
+
+      - name: Upload Android APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: stow-android
+          path: android-dist/*.apk
+          if-no-files-found: error
+
+      - name: Upload Android unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-report
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
+
+  desktop:
+    name: Desktop (${{ matrix.os_label }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os_label: macOS
+            runner: macos-latest
+            build_cmd: npm run dist:mac
+            artifact_name: stow-desktop-macos
+            artifact_glob: |
+              desktop-app/dist/*.dmg
+              desktop-app/dist/*.zip
+          - os_label: Windows
+            runner: windows-latest
+            build_cmd: npm run dist:win
+            artifact_name: stow-desktop-windows
+            artifact_glob: |
+              desktop-app/dist/*.exe
+          - os_label: Linux
+            runner: ubuntu-latest
+            build_cmd: npm run dist:linux
+            artifact_name: stow-desktop-linux
+            artifact_glob: |
+              desktop-app/dist/*.AppImage
+              desktop-app/dist/*.deb
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop-app/package-lock.json
+
+      - name: Install dependencies & verify syntax
+        working-directory: desktop-app
+        run: |
+          npm ci
+          npm run check
+
+      - name: Build ${{ matrix.os_label }} desktop application
+        working-directory: desktop-app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: ${{ matrix.build_cmd }}
+
+      - name: Upload ${{ matrix.os_label }} installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.artifact_glob }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [android, desktop]
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.create_release == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-bundle
+          merge-multiple: true
+
+      - name: Remove test report folder from release assets and compute SHA-256 checksums
+        run: |
+          mkdir -p release-files
+          find release-bundle -maxdepth 2 -type f \( -name "*.apk" -o -name "*.dmg" -o -name "*.zip" -o -name "*.exe" -o -name "*.AppImage" -o -name "*.deb" \) -exec cp {} release-files/ \;
+          (cd release-files && sha256sum * > SHA256SUMS.txt)
+          ls -lh release-files/
+          cat release-files/SHA256SUMS.txt
+
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            TAG="${{ inputs.release_tag }}"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-files/* --clobber
+          else
+            gh release create "$TAG" release-files/* \
+              --title "Stow $TAG" \
+              --notes "Offline whole-phone Android backup & restore across USB-C drives, microSD cards, and Windows / macOS / Linux computers (with zero-staging smart compression and SHA-256 verification)."
+          fi

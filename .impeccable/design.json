@@ -1,0 +1,635 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T00:00:00Z",
+  "title": "Design System: Stow",
+  "extensions": {
+    "colorMeta": {
+      "pine-teal-primary": {
+        "role": "primary",
+        "displayName": "Oxidized Pine-Teal",
+        "canonical": "#165B52",
+        "tonalRamp": ["#04302A", "#0A3630", "#104740", "#165B52", "#2A7D71", "#5CD1BE", "#CBE5DF", "#F5FBF9"]
+      },
+      "on-pine-teal-primary": {
+        "role": "primary",
+        "displayName": "On Pine-Teal Primary",
+        "canonical": "#FFFFFF",
+        "tonalRamp": ["#04302A", "#0A3630", "#165B52", "#4B867D", "#8CB9B2", "#CBE5DF", "#EEF7F5", "#FFFFFF"]
+      },
+      "pine-teal-container": {
+        "role": "primary",
+        "displayName": "Pine-Teal Container",
+        "canonical": "#CBE5DF",
+        "tonalRamp": ["#04302A", "#0A3630", "#114B43", "#165B52", "#4E948A", "#93C9C0", "#CBE5DF", "#F0F8F6"]
+      },
+      "on-pine-teal-container": {
+        "role": "primary",
+        "displayName": "On Pine-Teal Container",
+        "canonical": "#0A3630",
+        "tonalRamp": ["#04211D", "#0A3630", "#114B43", "#165B52", "#3A8277", "#7EB8AE", "#CBE5DF", "#F0F8F6"]
+      },
+      "sage-tonal-container": {
+        "role": "primary",
+        "displayName": "Sage Tonal Container",
+        "canonical": "#D6E8E3",
+        "tonalRamp": ["#062621", "#0D3831", "#1A3F39", "#2C5E56", "#538B82", "#91C2B9", "#D6E8E3", "#EEF6F4"]
+      },
+      "on-sage-tonal-container": {
+        "role": "primary",
+        "displayName": "On Sage Tonal Container",
+        "canonical": "#0D3831",
+        "tonalRamp": ["#062621", "#0D3831", "#1A3F39", "#2C5E56", "#538B82", "#91C2B9", "#D6E8E3", "#EEF6F4"]
+      },
+      "hero-on-primary": {
+        "role": "primary",
+        "displayName": "Hero Ink Primary (Light)",
+        "canonical": "#F5FBF9",
+        "tonalRamp": ["#0A3630", "#165B52", "#2A7D71", "#5EA89C", "#9BD0C7", "#CBE5DF", "#E5F3F0", "#F5FBF9"]
+      },
+      "hero-on-muted": {
+        "role": "primary",
+        "displayName": "Hero Ink Muted (Light)",
+        "canonical": "#D5EDE8",
+        "tonalRamp": ["#0A3630", "#165B52", "#2A7D71", "#5EA89C", "#9BD0C7", "#BFE1DA", "#D5EDE8", "#F5FBF9"]
+      },
+      "hero-track-bg": {
+        "role": "primary",
+        "displayName": "Hero Strip Track Translucent",
+        "canonical": "rgba(255, 255, 255, 0.2)",
+        "tonalRamp": ["#104740", "#165B52", "#266D64", "#3E847B", "#63A29A", "#93C2BC", "#C7E0DD", "#F5FBF9"]
+      },
+      "patina-primary-dark": {
+        "role": "primary",
+        "displayName": "Patina Pine-Teal (Dark)",
+        "canonical": "#5CD1BE",
+        "tonalRamp": ["#04302A", "#0A3630", "#114B43", "#165B52", "#2E9686", "#5CD1BE", "#B7EFE5", "#EBF8F5"]
+      },
+      "on-patina-primary-dark": {
+        "role": "primary",
+        "displayName": "On Patina Primary (Dark)",
+        "canonical": "#04302A",
+        "tonalRamp": ["#04302A", "#0A3630", "#114B43", "#165B52", "#2E9686", "#5CD1BE", "#B7EFE5", "#EBF8F5"]
+      },
+      "patina-container-dark": {
+        "role": "primary",
+        "displayName": "Patina Container (Dark)",
+        "canonical": "#114B43",
+        "tonalRamp": ["#04302A", "#0A3630", "#114B43", "#165B52", "#2E9686", "#5CD1BE", "#B7EFE5", "#EBF8F5"]
+      },
+      "on-patina-container-dark": {
+        "role": "primary",
+        "displayName": "On Patina Container (Dark)",
+        "canonical": "#B7EFE5",
+        "tonalRamp": ["#04302A", "#0A3630", "#114B43", "#165B52", "#2E9686", "#5CD1BE", "#B7EFE5", "#EBF8F5"]
+      },
+      "sage-tonal-container-dark": {
+        "role": "primary",
+        "displayName": "Sage Tonal Container (Dark)",
+        "canonical": "#1A3F39",
+        "tonalRamp": ["#062621", "#0D3831", "#1A3F39", "#2C5E56", "#538B82", "#91C2B9", "#BCEAE1", "#EEF6F4"]
+      },
+      "on-sage-tonal-container-dark": {
+        "role": "primary",
+        "displayName": "On Sage Tonal Container (Dark)",
+        "canonical": "#BCEAE1",
+        "tonalRamp": ["#062621", "#0D3831", "#1A3F39", "#2C5E56", "#538B82", "#91C2B9", "#BCEAE1", "#EEF6F4"]
+      },
+      "hero-surface-dark": {
+        "role": "primary",
+        "displayName": "Deep Pine Hero Surface (Dark)",
+        "canonical": "#104740",
+        "tonalRamp": ["#042621", "#0A3630", "#104740", "#165B52", "#2E8A7C", "#5CD1BE", "#B6E1D8", "#EBF8F5"]
+      },
+      "hero-on-primary-dark": {
+        "role": "primary",
+        "displayName": "Hero Ink Primary (Dark)",
+        "canonical": "#EBF8F5",
+        "tonalRamp": ["#04302A", "#104740", "#165B52", "#3A8A7D", "#78BEB3", "#B6E1D8", "#D7F0EA", "#EBF8F5"]
+      },
+      "hero-on-muted-dark": {
+        "role": "primary",
+        "displayName": "Hero Ink Muted (Dark)",
+        "canonical": "#B6E1D8",
+        "tonalRamp": ["#04302A", "#104740", "#165B52", "#3A8A7D", "#78BEB3", "#B6E1D8", "#D7F0EA", "#EBF8F5"]
+      },
+      "ochre-delta": {
+        "role": "secondary",
+        "displayName": "Warm Archival Ochre (Delta)",
+        "canonical": "#9A5508",
+        "tonalRamp": ["#3B2200", "#5A3604", "#7C4806", "#9A5508", "#C87A20", "#F3B75E", "#F7E3C6", "#FDF4E7"]
+      },
+      "on-ochre-delta": {
+        "role": "secondary",
+        "displayName": "On Warm Ochre",
+        "canonical": "#FFFFFF",
+        "tonalRamp": ["#3B2200", "#5A3604", "#9A5508", "#C87A20", "#F3B75E", "#F7E3C6", "#FCF1E1", "#FFFFFF"]
+      },
+      "ochre-delta-container": {
+        "role": "secondary",
+        "displayName": "Ochre Wash Container",
+        "canonical": "#F7E3C6",
+        "tonalRamp": ["#3B2200", "#422300", "#5A3604", "#9A5508", "#C87A20", "#F3B75E", "#F7E3C6", "#FDF4E7"]
+      },
+      "on-ochre-delta-container": {
+        "role": "secondary",
+        "displayName": "On Ochre Container",
+        "canonical": "#422300",
+        "tonalRamp": ["#2A1600", "#422300", "#5A3604", "#9A5508", "#C87A20", "#F3B75E", "#F7E3C6", "#FDF4E7"]
+      },
+      "ochre-delta-dark": {
+        "role": "secondary",
+        "displayName": "Warm Ochre (Dark)",
+        "canonical": "#F3B75E",
+        "tonalRamp": ["#3B2200", "#5A3604", "#7C4806", "#9A5508", "#C87A20", "#F3B75E", "#FDE3BD", "#FEF6E9"]
+      },
+      "on-ochre-delta-dark": {
+        "role": "secondary",
+        "displayName": "On Warm Ochre (Dark)",
+        "canonical": "#3B2200",
+        "tonalRamp": ["#261500", "#3B2200", "#5A3604", "#9A5508", "#C87A20", "#F3B75E", "#FDE3BD", "#FEF6E9"]
+      },
+      "ochre-delta-container-dark": {
+        "role": "secondary",
+        "displayName": "Ochre Container (Dark)",
+        "canonical": "#5A3604",
+        "tonalRamp": ["#3B2200", "#5A3604", "#7C4806", "#9A5508", "#C87A20", "#F3B75E", "#FDE3BD", "#FEF6E9"]
+      },
+      "on-ochre-delta-container-dark": {
+        "role": "secondary",
+        "displayName": "On Ochre Container (Dark)",
+        "canonical": "#FDE3BD",
+        "tonalRamp": ["#3B2200", "#5A3604", "#7C4806", "#9A5508", "#C87A20", "#F3B75E", "#FDE3BD", "#FEF6E9"]
+      },
+      "slate-tertiary": {
+        "role": "tertiary",
+        "displayName": "Archival Slate",
+        "canonical": "#3E5768",
+        "tonalRamp": ["#143042", "#152936", "#284254", "#3E5768", "#5E7E94", "#77B4C9", "#A9C7DB", "#D5E4EE"]
+      },
+      "slate-tertiary-container": {
+        "role": "tertiary",
+        "displayName": "Slate Tertiary Container",
+        "canonical": "#D5E4EE",
+        "tonalRamp": ["#143042", "#152936", "#284254", "#3E5768", "#5E7E94", "#A9C7DB", "#D5E4EE", "#EEF5F9"]
+      },
+      "on-slate-tertiary-container": {
+        "role": "tertiary",
+        "displayName": "On Slate Tertiary Container",
+        "canonical": "#152936",
+        "tonalRamp": ["#101F29", "#152936", "#284254", "#3E5768", "#5E7E94", "#A9C7DB", "#D5E4EE", "#EEF5F9"]
+      },
+      "slate-tertiary-dark": {
+        "role": "tertiary",
+        "displayName": "Archival Slate (Dark)",
+        "canonical": "#A9C7DB",
+        "tonalRamp": ["#143042", "#152936", "#284254", "#3E5768", "#658BA3", "#A9C7DB", "#D5E4EE", "#EEF5F9"]
+      },
+      "on-slate-tertiary-dark": {
+        "role": "tertiary",
+        "displayName": "On Archival Slate (Dark)",
+        "canonical": "#143042",
+        "tonalRamp": ["#0D202C", "#143042", "#284254", "#3E5768", "#658BA3", "#A9C7DB", "#D5E4EE", "#EEF5F9"]
+      },
+      "slate-tertiary-container-dark": {
+        "role": "tertiary",
+        "displayName": "Slate Container (Dark)",
+        "canonical": "#284254",
+        "tonalRamp": ["#143042", "#152936", "#284254", "#3E5768", "#658BA3", "#A9C7DB", "#D5E4EE", "#EEF5F9"]
+      },
+      "strip-photos": {
+        "role": "tertiary",
+        "displayName": "Strip Segment — Media",
+        "canonical": "#9BE3D5",
+        "tonalRamp": ["#0A3630", "#165B52", "#2A8578", "#4BB0A1", "#71CEBF", "#9BE3D5", "#C9F2EA", "#EDFBF8"]
+      },
+      "strip-docs": {
+        "role": "tertiary",
+        "displayName": "Strip Segment — Docs",
+        "canonical": "#F6C177",
+        "tonalRamp": ["#422300", "#6B3D05", "#9A5508", "#C87A20", "#E49E46", "#F6C177", "#FBE0B8", "#FEF4E6"]
+      },
+      "strip-comms": {
+        "role": "tertiary",
+        "displayName": "Strip Segment — Comms",
+        "canonical": "#E7F5F2",
+        "tonalRamp": ["#163832", "#2C5951", "#4A7E75", "#72A69D", "#A0CBC4", "#C7E4DF", "#E7F5F2", "#F7FCFB"]
+      },
+      "strip-other": {
+        "role": "tertiary",
+        "displayName": "Strip Segment — Apps & Audio",
+        "canonical": "#77B4C9",
+        "tonalRamp": ["#143042", "#1F4B61", "#2D6882", "#4387A3", "#5B9FB8", "#77B4C9", "#B2D7E4", "#E6F3F7"]
+      },
+      "error-red": {
+        "role": "error",
+        "displayName": "Error Crimson",
+        "canonical": "#B3261E",
+        "tonalRamp": ["#410E0B", "#601410", "#8C1D18", "#B3261E", "#DC5B53", "#F2B8B5", "#F9DEDC", "#FCEAE8"]
+      },
+      "on-error-red": {
+        "role": "error",
+        "displayName": "On Error Crimson",
+        "canonical": "#FFFFFF",
+        "tonalRamp": ["#410E0B", "#601410", "#B3261E", "#DC5B53", "#F2B8B5", "#F9DEDC", "#FCEAE8", "#FFFFFF"]
+      },
+      "error-container": {
+        "role": "error",
+        "displayName": "Error Wash Container",
+        "canonical": "#FCEAE8",
+        "tonalRamp": ["#410E0B", "#601410", "#6E1D19", "#B3261E", "#DC5B53", "#F2B8B5", "#F9DEDC", "#FCEAE8"]
+      },
+      "on-error-container": {
+        "role": "error",
+        "displayName": "On Error Container",
+        "canonical": "#601410",
+        "tonalRamp": ["#410E0B", "#601410", "#6E1D19", "#B3261E", "#DC5B53", "#F2B8B5", "#F9DEDC", "#FCEAE8"]
+      },
+      "error-red-dark": {
+        "role": "error",
+        "displayName": "Error Crimson (Dark)",
+        "canonical": "#F2B8B5",
+        "tonalRamp": ["#410E0B", "#601410", "#6E1D19", "#B3261E", "#DC5B53", "#F2B8B5", "#F9DEDC", "#FCEAE8"]
+      },
+      "error-container-dark": {
+        "role": "error",
+        "displayName": "Error Container (Dark)",
+        "canonical": "#6E1D19",
+        "tonalRamp": ["#410E0B", "#601410", "#6E1D19", "#B3261E", "#DC5B53", "#F2B8B5", "#F9DEDC", "#FCEAE8"]
+      },
+      "linen-background": {
+        "role": "neutral",
+        "displayName": "Unbleached Cotton-Linen",
+        "canonical": "#F6F4EE",
+        "tonalRamp": ["#1A2220", "#4E5A57", "#7B8582", "#D6D1C4", "#E2DDD1", "#EAE6DC", "#F6F4EE", "#FFFDF9"]
+      },
+      "linen-surface-lowest": {
+        "role": "neutral",
+        "displayName": "Linen Surface Lowest (Ledger Sheet)",
+        "canonical": "#FFFDF9",
+        "tonalRamp": ["#1A2220", "#4E5A57", "#7B8582", "#D6D1C4", "#E2DDD1", "#F0EDE5", "#F6F4EE", "#FFFDF9"]
+      },
+      "linen-surface-low": {
+        "role": "neutral",
+        "displayName": "Linen Surface Low",
+        "canonical": "#F0EDE5",
+        "tonalRamp": ["#1A2220", "#4E5A57", "#7B8582", "#D6D1C4", "#E2DDD1", "#EAE6DC", "#F0EDE5", "#FFFDF9"]
+      },
+      "linen-surface-container": {
+        "role": "neutral",
+        "displayName": "Linen Surface Container (Chrome & Receipt)",
+        "canonical": "#EAE6DC",
+        "tonalRamp": ["#1A2220", "#4E5A57", "#7B8582", "#D6D1C4", "#D8D2C5", "#EAE6DC", "#F6F4EE", "#FFFDF9"]
+      },
+      "linen-surface-high": {
+        "role": "neutral",
+        "displayName": "Linen Surface High",
+        "canonical": "#E2DDD1",
+        "tonalRamp": ["#1A2220", "#4E5A57", "#7B8582", "#D6D1C4", "#D8D2C5", "#E2DDD1", "#F0EDE5", "#FFFDF9"]
+      },
+      "linen-surface-highest": {
+        "role": "neutral",
+        "displayName": "Linen Surface Highest",
+        "canonical": "#D8D2C5",
+        "tonalRamp": ["#1A2220", "#4E5A57", "#7B8582", "#B5AFA1", "#D8D2C5", "#E2DDD1", "#F0EDE5", "#FFFDF9"]
+      },
+      "archival-ink": {
+        "role": "neutral",
+        "displayName": "Archival Ink",
+        "canonical": "#1A2220",
+        "tonalRamp": ["#111514", "#1A2220", "#333E3B", "#4E5A57", "#7B8582", "#A9B2AF", "#D6D1C4", "#F6F4EE"]
+      },
+      "archival-ink-muted": {
+        "role": "neutral",
+        "displayName": "Archival Ink Muted",
+        "canonical": "#4E5A57",
+        "tonalRamp": ["#111514", "#1A2220", "#333E3B", "#4E5A57", "#7B8582", "#A9B2AF", "#D6D1C4", "#F6F4EE"]
+      },
+      "archival-hairline": {
+        "role": "neutral",
+        "displayName": "Archival Hairline",
+        "canonical": "#D6D1C4",
+        "tonalRamp": ["#1A2220", "#4E5A57", "#7B8582", "#A9A396", "#D6D1C4", "#E2DDD1", "#F0EDE5", "#FFFDF9"]
+      },
+      "archival-outline": {
+        "role": "neutral",
+        "displayName": "Archival Outline",
+        "canonical": "#7B8582",
+        "tonalRamp": ["#1A2220", "#333E3B", "#4E5A57", "#7B8582", "#A3ACA9", "#C8CECC", "#EAE6DC", "#FFFDF9"]
+      },
+      "basalt-background": {
+        "role": "neutral",
+        "displayName": "Deep Basalt-Slate (Dark Canvas)",
+        "canonical": "#111514",
+        "tonalRamp": ["#111514", "#151B19", "#1F2725", "#27312E", "#333F3C", "#7B8A86", "#A8B7B3", "#E6ECEA"]
+      },
+      "basalt-surface-lowest": {
+        "role": "neutral",
+        "displayName": "Basalt Surface Lowest (Dark Ledger)",
+        "canonical": "#151B19",
+        "tonalRamp": ["#111514", "#151B19", "#1A211F", "#27312E", "#333F3C", "#7B8A86", "#A8B7B3", "#E6ECEA"]
+      },
+      "basalt-surface-low": {
+        "role": "neutral",
+        "displayName": "Basalt Surface Low",
+        "canonical": "#1A211F",
+        "tonalRamp": ["#111514", "#151B19", "#1A211F", "#1F2725", "#303B38", "#7B8A86", "#A8B7B3", "#E6ECEA"]
+      },
+      "basalt-surface-container": {
+        "role": "neutral",
+        "displayName": "Basalt Surface Container (Dark Chrome)",
+        "canonical": "#1F2725",
+        "tonalRamp": ["#111514", "#151B19", "#1F2725", "#27312E", "#333F3C", "#7B8A86", "#A8B7B3", "#E6ECEA"]
+      },
+      "basalt-surface-high": {
+        "role": "neutral",
+        "displayName": "Basalt Surface High",
+        "canonical": "#27312E",
+        "tonalRamp": ["#111514", "#151B19", "#1F2725", "#27312E", "#333F3C", "#7B8A86", "#A8B7B3", "#E6ECEA"]
+      },
+      "basalt-surface-highest": {
+        "role": "neutral",
+        "displayName": "Basalt Surface Highest",
+        "canonical": "#303B38",
+        "tonalRamp": ["#111514", "#1A211F", "#27312E", "#303B38", "#4A5955", "#7B8A86", "#A8B7B3", "#E6ECEA"]
+      },
+      "basalt-ink": {
+        "role": "neutral",
+        "displayName": "Basalt Ink (Dark)",
+        "canonical": "#E6ECEA",
+        "tonalRamp": ["#111514", "#1F2725", "#333F3C", "#54635F", "#7B8A86", "#A8B7B3", "#C8D4D1", "#E6ECEA"]
+      },
+      "basalt-ink-muted": {
+        "role": "neutral",
+        "displayName": "Basalt Ink Muted (Dark)",
+        "canonical": "#A8B7B3",
+        "tonalRamp": ["#111514", "#1F2725", "#333F3C", "#54635F", "#7B8A86", "#A8B7B3", "#C8D4D1", "#E6ECEA"]
+      },
+      "basalt-hairline": {
+        "role": "neutral",
+        "displayName": "Basalt Hairline (Dark)",
+        "canonical": "#333F3C",
+        "tonalRamp": ["#111514", "#1A211F", "#27312E", "#333F3C", "#54635F", "#7B8A86", "#A8B7B3", "#E6ECEA"]
+      },
+      "basalt-outline": {
+        "role": "neutral",
+        "displayName": "Basalt Outline (Dark)",
+        "canonical": "#7B8A86",
+        "tonalRamp": ["#111514", "#1F2725", "#333F3C", "#54635F", "#7B8A86", "#A8B7B3", "#C8D4D1", "#E6ECEA"]
+      }
+    },
+    "typographyMeta": {
+      "display-small": {
+        "displayName": "Display Small",
+        "purpose": "Hero selected byte total inside the Archival Protection Panel (paired with tnum in BackupScreen)."
+      },
+      "headline-medium": {
+        "displayName": "Headline Medium",
+        "purpose": "Primary Stow wordmark in TopAppBar on the Backup tab."
+      },
+      "headline-small": {
+        "displayName": "Headline Small",
+        "purpose": "TopAppBar titles on Targets, Restore, and History tabs, and AlertDialog titles."
+      },
+      "title-large": {
+        "displayName": "Title Large",
+        "purpose": "Backup Settings TopAppBar title."
+      },
+      "title-medium": {
+        "displayName": "Title Medium",
+        "purpose": "SectionHeading titles, ActiveTransferBanner title, and empty-state ledger headers."
+      },
+      "title-small": {
+        "displayName": "Title Small",
+        "purpose": "TargetSlotTile titles, saved destination names, manifest receipt titles, and card subsection headers."
+      },
+      "body-large": {
+        "displayName": "Body Large",
+        "purpose": "Primary ledger row titles across category inventory, settings switches, permissions, and restore checklists."
+      },
+      "body-medium": {
+        "displayName": "Body Medium",
+        "purpose": "Hero last-verified subtitle, dialog descriptions, and active transfer status summaries."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Row subtitles, scope callouts, timestamps, destination paths, and form validation errors."
+      },
+      "label-large": {
+        "displayName": "Label Large",
+        "purpose": "Buttons, Extended FAB CTA, format chip text, and permission granted status labels."
+      },
+      "label-medium": {
+        "displayName": "Label Medium",
+        "purpose": "StatusPill text, hero delta pill, storage strip legend names, and metadata field labels."
+      },
+      "label-small": {
+        "displayName": "Label Small",
+        "purpose": "Four-stage transfer pipeline indicators (Scan, Export, Copy, SHA-256)."
+      },
+      "mono-code": {
+        "displayName": "StowMonoCode",
+        "purpose": "Six-digit one-time Wi-Fi browser portal access PIN (tabular figures, +3sp tracking)."
+      },
+      "mono-value": {
+        "displayName": "StowMonoValue",
+        "purpose": "Right-aligned category byte totals, short SHA-256 digests, LAN portal URL, and active transfer counters."
+      },
+      "mono-label": {
+        "displayName": "StowMonoLabel",
+        "purpose": "Unsynced +delta sizes, legend byte values, target free space, speed/ETA, full SHA-256 hashes, and skipped paths."
+      }
+    },
+    "shadows": [
+      {
+        "name": "elevation-flat",
+        "value": "0dp (none)",
+        "purpose": "Resting default for LedgerSurface, TargetSlotTile, Manifest Receipt, NavigationBar (tonalElevation = 0.dp), and NavigationRail; depth relies on tonal stops and 1dp hairlines."
+      },
+      {
+        "name": "elevation-fab",
+        "value": "Material 3 Level 3 (6dp)",
+        "purpose": "Native Compose ExtendedFloatingActionButton separation over scrolled BackupScreen ledger rows."
+      },
+      {
+        "name": "elevation-dialog",
+        "value": "Material 3 Level 3 (6dp)",
+        "purpose": "Native Compose AlertDialog (PassphrasePromptDialog, AddNetworkTargetDialog) and Snackbar overlays."
+      }
+    ],
+    "motion": [
+      {
+        "name": "nav-crossfade",
+        "value": "fadeIn() / fadeOut() (Compose NavHost default 300ms tween)",
+        "purpose": "Subtle cross-fade between Backup, Targets, Restore, History, and Settings routes."
+      },
+      {
+        "name": "ledger-visibility",
+        "value": "AnimatedVisibility (Compose default expand/shrink + fade)",
+        "purpose": "Smooth reveal and collapse for ActiveTransferBanner and expandable HistoryReceiptItem audit rows."
+      },
+      {
+        "name": "topbar-pinned-scroll",
+        "value": "TopAppBarDefaults.pinnedScrollBehavior()",
+        "purpose": "Tonal surface transition from background (#F6F4EE / #111514) to surfaceContainerLow (#F0EDE5 / #1A211F) while scrolling."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "< 600dp (WindowWidthSizeClass.Compact — bottom NavigationBar)"
+      },
+      {
+        "name": "medium-expanded",
+        "value": ">= 600dp (WindowWidthSizeClass.Medium & Expanded — left NavigationRail)"
+      },
+      {
+        "name": "ledger-max-width",
+        "value": "720dp (NavHost centered widthIn max measure)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Archival Protection Panel",
+      "kind": "custom",
+      "refersTo": "protection-panel",
+      "description": "Committed oxidized pine-teal 22dp hero surface displaying selected byte total, warm ochre delta pill, and 9dp proportional storage bar.",
+      "html": "<section class=\"ds-hero\"><div class=\"ds-hero-top\"><div><div class=\"ds-hero-total\">185.3 MB selected</div><div class=\"ds-hero-sub\">Last verified Today 14:20 &middot; SanDisk Extreme USB-C</div></div><button class=\"ds-hero-refresh\" type=\"button\" aria-label=\"Rescan device storage\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12a9 9 0 1 1-2.64-6.36\"/><path d=\"M21 3v6h-6\"/></svg></button></div><span class=\"ds-delta-pill\">+19.9 MB new (3)</span><div class=\"ds-strip-track\"><span class=\"ds-seg-photos\"></span><span class=\"ds-seg-docs\"></span><span class=\"ds-seg-comms\"></span><span class=\"ds-seg-other\"></span></div><div class=\"ds-strip-legend\"><span><i class=\"ds-dot-photos\"></i>Media <b>19.9 MB</b></span><span><i class=\"ds-dot-docs\"></i>Docs <b>3.3 MB</b></span><span><i class=\"ds-dot-comms\"></i>Comms <b>0 B</b></span><span><i class=\"ds-dot-other\"></i>Apps &amp; Audio <b>162.0 MB</b></span></div></section>",
+      "css": ".ds-hero { background: #165B52; color: #F5FBF9; border-radius: 22px; padding: 20px; font-family: Roboto, system-ui, sans-serif; max-width: 420px; } .ds-hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; } .ds-hero-total { font-size: 30px; font-weight: 700; line-height: 36px; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; } .ds-hero-sub { font-size: 14px; line-height: 20px; color: #D5EDE8; margin-top: 4px; } .ds-hero-refresh { background: transparent; border: none; color: #F5FBF9; width: 44px; height: 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s; } .ds-hero-refresh:hover { background: rgba(255,255,255,0.12); } .ds-hero-refresh:focus-visible { outline: 2px solid #F5FBF9; outline-offset: 2px; } .ds-delta-pill { display: inline-block; margin-top: 12px; background: #9A5508; color: #FFFFFF; font-size: 12px; font-weight: 500; line-height: 16px; padding: 6px 11px; border-radius: 999px; } .ds-strip-track { margin-top: 14px; height: 9px; border-radius: 999px; background: rgba(255,255,255,0.2); overflow: hidden; display: flex; } .ds-seg-photos { flex: 11; background: #9BE3D5; } .ds-seg-docs { flex: 3; background: #F6C177; } .ds-seg-comms { flex: 1; background: #E7F5F2; } .ds-seg-other { flex: 85; background: #77B4C9; } .ds-strip-legend { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #D5EDE8; } .ds-strip-legend span { display: inline-flex; align-items: center; gap: 5px; } .ds-strip-legend b { font-family: 'Roboto Mono', monospace; font-weight: 500; font-variant-numeric: tabular-nums; } .ds-strip-legend i { width: 8px; height: 8px; border-radius: 999px; display: inline-block; } .ds-dot-photos { background: #9BE3D5; } .ds-dot-docs { background: #F6C177; } .ds-dot-comms { background: #E7F5F2; } .ds-dot-other { background: #77B4C9; }"
+    },
+    {
+      "name": "Three-Target Destination Selector",
+      "kind": "card",
+      "refersTo": "target-slot-selected",
+      "description": "Equal-weight USB-C, microSD, and Computer tiles with 16dp corners, 1dp hairline resting state, and 2dp pine-teal selected ring.",
+      "html": "<div class=\"ds-target-row\"><button class=\"ds-target ds-target-selected\" type=\"button\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M15 7v4h1v2h-3V5h2l-3-4-3 4h2v8H8v-2.07c.7-.37 1.2-1.08 1.2-1.93 0-1.21-.99-2.2-2.2-2.2S4.8 7.79 4.8 9c0 .85.5 1.56 1.2 1.93V13c0 1.11.89 2 2 2h3v3.05c-.71.37-1.2 1.1-1.2 1.95a2.2 2.2 0 1 0 4.4 0c0-.85-.49-1.58-1.2-1.95V15h3c1.11 0 2-.89 2-2v-2h1V7h-4z\"/></svg><span class=\"ds-target-title\">USB-C</span><span class=\"ds-target-mono\">218.4 GB free</span></button><button class=\"ds-target\" type=\"button\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M18 2h-8L4.02 8 4 20c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-6 6h-2V4h2v4zm3 0h-2V4h2v4zm3 0h-2V4h2v4z\"/></svg><span class=\"ds-target-title\">microSD</span><span class=\"ds-target-meta\">Link card</span></button><button class=\"ds-target\" type=\"button\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z\"/></svg><span class=\"ds-target-title\">Computer</span><span class=\"ds-target-meta\">Wi-Fi / SMB</span></button></div>",
+      "css": ".ds-target-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 420px; font-family: Roboto, system-ui, sans-serif; } .ds-target { min-height: 84px; padding: 12px; border-radius: 16px; background: #FFFDF9; border: 1px solid #D6D1C4; color: #1A2220; text-align: left; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; transition: background 0.15s, border-color 0.15s; } .ds-target svg { color: #165B52; margin-bottom: 8px; } .ds-target:hover { background: #F0EDE5; } .ds-target:focus-visible { outline: 2px solid #165B52; outline-offset: 2px; } .ds-target-selected { background: #CBE5DF; border: 2px solid #165B52; color: #0A3630; } .ds-target-selected svg { color: #0A3630; } .ds-target-selected:hover { background: #BFDFD8; } .ds-target-title { font-size: 14px; font-weight: 600; line-height: 20px; } .ds-target-meta { font-size: 12px; line-height: 17px; color: #4E5A57; } .ds-target-mono { font-family: 'Roboto Mono', monospace; font-size: 12px; font-weight: 500; line-height: 17px; color: rgba(10, 54, 48, 0.86); font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Ledger Surface & Category Row",
+      "kind": "card",
+      "refersTo": "ledger-surface",
+      "description": "Single-layer 18dp hairline-divided ledger container with full-row toggle, right-aligned tabular totals, and warm ochre delta.",
+      "html": "<div class=\"ds-ledger\"><label class=\"ds-ledger-row\"><svg class=\"ds-row-icon\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M22 16V4c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2zm-11-4 2.03 2.71L16 11l4 5H8l3-4zM2 6v14c0 1.1.9 2 2 2h14v-2H4V6H2z\"/></svg><span class=\"ds-row-text\"><span class=\"ds-row-title\">Photos &amp; Videos</span><span class=\"ds-row-sub\">3 items &middot; +3 new</span></span><span class=\"ds-row-nums\"><span class=\"ds-num-total\">19.9 MB</span><span class=\"ds-num-delta\">+19.9 MB</span></span><input class=\"ds-switch\" type=\"checkbox\" checked /></label><hr class=\"ds-ledger-divider\" /><label class=\"ds-ledger-row\"><svg class=\"ds-row-icon\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z\"/></svg><span class=\"ds-row-text\"><span class=\"ds-row-title\">Documents &amp; Downloads</span><span class=\"ds-row-sub\">3 items &middot; Synced</span></span><span class=\"ds-row-nums\"><span class=\"ds-num-total\">3.3 MB</span></span><input class=\"ds-switch\" type=\"checkbox\" checked /></label></div>",
+      "css": ".ds-ledger { background: #FFFDF9; border: 1px solid #D6D1C4; border-radius: 18px; overflow: hidden; max-width: 420px; font-family: Roboto, system-ui, sans-serif; } .ds-ledger-row { min-height: 66px; padding: 11px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: background 0.15s; } .ds-ledger-row:hover { background: #F6F4EE; } .ds-row-icon { color: #165B52; flex-shrink: 0; } .ds-row-text { flex: 1; display: flex; flex-direction: column; min-width: 0; } .ds-row-title { font-size: 15px; line-height: 22px; color: #1A2220; } .ds-row-sub { font-size: 12px; line-height: 17px; color: #4E5A57; } .ds-row-nums { display: flex; flex-direction: column; align-items: flex-end; font-family: 'Roboto Mono', monospace; font-variant-numeric: tabular-nums; } .ds-num-total { font-size: 13px; font-weight: 600; line-height: 18px; color: #1A2220; } .ds-num-delta { font-size: 12px; font-weight: 500; line-height: 17px; color: #9A5508; } .ds-ledger-divider { border: none; border-top: 1px solid #D6D1C4; margin: 0; } .ds-switch { appearance: none; width: 48px; height: 28px; border-radius: 999px; background: #EAE6DC; border: 2px solid #7B8582; position: relative; cursor: pointer; flex-shrink: 0; transition: background 0.15s, border-color 0.15s; } .ds-switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 999px; background: #7B8582; transition: transform 0.15s, background 0.15s; } .ds-switch:checked { background: #165B52; border-color: #165B52; } .ds-switch:checked::after { transform: translateX(20px); background: #FFFFFF; } .ds-switch:focus-visible { outline: 2px solid #165B52; outline-offset: 2px; }"
+    },
+    {
+      "name": "Manifest Verification Receipt",
+      "kind": "custom",
+      "refersTo": "manifest-receipt",
+      "description": "Tappable 16dp surfaceContainer strip linking to History with short SHA-256 digest in primary monospace and verified pill.",
+      "html": "<button class=\"ds-receipt\" type=\"button\"><span class=\"ds-receipt-left\"><span class=\"ds-receipt-head\"><span class=\"ds-receipt-title\">Manifest</span><span class=\"ds-receipt-hash\">#8A3F9C&middot;&middot;&middot;4D1E</span></span><span class=\"ds-receipt-meta\">SanDisk USB-C &middot; 1,428 files &middot; Today 14:20</span></span><span class=\"ds-receipt-badge\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"m23 12-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z\"/></svg>Verified</span></button>",
+      "css": ".ds-receipt { width: 100%; max-width: 420px; min-height: 60px; padding: 14px 16px; border-radius: 16px; background: #EAE6DC; border: 1px solid #D6D1C4; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; cursor: pointer; font-family: Roboto, system-ui, sans-serif; transition: background 0.15s; } .ds-receipt:hover { background: #E2DDD1; } .ds-receipt:focus-visible { outline: 2px solid #165B52; outline-offset: 2px; } .ds-receipt-left { display: flex; flex-direction: column; gap: 2px; } .ds-receipt-head { display: inline-flex; align-items: center; gap: 6px; } .ds-receipt-title { font-size: 14px; font-weight: 600; color: #1A2220; } .ds-receipt-hash { font-family: 'Roboto Mono', monospace; font-size: 13px; font-weight: 600; color: #165B52; font-variant-numeric: tabular-nums; } .ds-receipt-meta { font-size: 12px; color: #4E5A57; } .ds-receipt-badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: #CBE5DF; color: #0A3630; font-size: 12px; font-weight: 500; flex-shrink: 0; }"
+    },
+    {
+      "name": "Extended Backup FAB",
+      "kind": "button",
+      "refersTo": "fab-extended",
+      "description": "Primary pine-teal ExtendedFloatingActionButton anchored to BackupScreen when no transfer is running.",
+      "html": "<button class=\"ds-fab\" type=\"button\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M19 12v7H5v-7H3v7c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2zm-6 .67 2.59-2.58L17 11.5l-5 5-5-5 1.41-1.41L11 12.67V3h2v9.67z\"/></svg><span>Back up +19.9 MB</span></button>",
+      "css": ".ds-fab { display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px; border-radius: 16px; border: none; background: #165B52; color: #FFFFFF; font-family: Roboto, system-ui, sans-serif; font-size: 14px; font-weight: 600; box-shadow: 0 4px 12px rgba(22, 91, 82, 0.28); cursor: pointer; transition: background 0.15s, transform 0.12s; } .ds-fab:hover { background: #124D45; } .ds-fab:active { transform: translateY(1px); } .ds-fab:focus-visible { outline: 2px solid #0A3630; outline-offset: 2px; }"
+    },
+    {
+      "name": "Filled Tonal Action Button",
+      "kind": "button",
+      "refersTo": "button-tonal",
+      "description": "Secondary sage-teal FilledTonalButton used for linking drives, granting permissions, and pausing transfers.",
+      "html": "<button class=\"ds-btn-tonal\" type=\"button\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M15 7v4h1v2h-3V5h2l-3-4-3 4h2v8H8v-2.07c.7-.37 1.2-1.08 1.2-1.93 0-1.21-.99-2.2-2.2-2.2S4.8 7.79 4.8 9c0 .85.5 1.56 1.2 1.93V13c0 1.11.89 2 2 2h3v3.05c-.71.37-1.2 1.1-1.2 1.95a2.2 2.2 0 1 0 4.4 0c0-.85-.49-1.58-1.2-1.95V15h3c1.11 0 2-.89 2-2v-2h1V7h-4z\"/></svg><span>Link USB-C Drive</span></button>",
+      "css": ".ds-btn-tonal { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 20px; border-radius: 999px; border: none; background: #D6E8E3; color: #0D3831; font-family: Roboto, system-ui, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.15s; } .ds-btn-tonal:hover { background: #C6DFD8; } .ds-btn-tonal:active { background: #B8D6CE; } .ds-btn-tonal:focus-visible { outline: 2px solid #165B52; outline-offset: 2px; }"
+    },
+    {
+      "name": "Semantic Status Pills",
+      "kind": "chip",
+      "refersTo": "status-pill-verified",
+      "description": "RunStatusPill and StatusPill capsules pairing container color, Material Rounded icon, and text label.",
+      "html": "<div class=\"ds-pill-row\"><span class=\"ds-pill ds-pill-verified\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm-1.1 14.3-3.6-3.6 1.4-1.4 2.2 2.2 4.8-4.8 1.4 1.4-6.2 6.2z\"/></svg>Verified</span><span class=\"ds-pill ds-pill-partial\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 5.99 19.53 19H4.47L12 5.99M12 2 1 21h22L12 2zm1 14h-2v2h2v-2zm0-6h-2v4h2v-4z\"/></svg>Completed with issues</span><span class=\"ds-pill ds-pill-failed\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z\"/></svg>Failed</span></div>",
+      "css": ".ds-pill-row { display: flex; flex-wrap: wrap; gap: 8px; font-family: Roboto, system-ui, sans-serif; } .ds-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 16px; } .ds-pill-verified { background: #CBE5DF; color: #0A3630; } .ds-pill-partial { background: #F7E3C6; color: #422300; } .ds-pill-failed { background: #FCEAE8; color: #601410; }"
+    },
+    {
+      "name": "Vault Passphrase Text Field",
+      "kind": "input",
+      "refersTo": "input-outlined",
+      "description": "Material 3 OutlinedTextField used in PassphrasePromptDialog and AddNetworkTargetDialog.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-pass\">Vault passphrase</label><input class=\"ds-field-input\" id=\"ds-pass\" type=\"password\" value=\"archival-key\" placeholder=\"Enter passphrase\" /></div>",
+      "css": ".ds-field { position: relative; max-width: 320px; font-family: Roboto, system-ui, sans-serif; } .ds-field-label { position: absolute; top: -8px; left: 12px; padding: 0 4px; background: #FFFDF9; font-size: 12px; color: #4E5A57; } .ds-field-input { width: 100%; padding: 15px 14px; border-radius: 4px; border: 1px solid #7B8582; background: #FFFDF9; color: #1A2220; font-size: 15px; line-height: 22px; outline: none; transition: border-color 0.15s, box-shadow 0.15s; } .ds-field-input:hover { border-color: #1A2220; } .ds-field-input:focus-visible { border-color: #165B52; box-shadow: inset 0 0 0 1px #165B52; }"
+    },
+    {
+      "name": "Adaptive Navigation Bar",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "Flat 0dp elevation Material 3 NavigationBar (phones) with primaryContainer active capsule across Backup, Targets, Restore, and History.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Primary\"><a class=\"ds-nav-item ds-nav-active\" href=\"#backup\"><span class=\"ds-nav-pill\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4h16v3z\"/></svg></span><span>Backup</span></a><a class=\"ds-nav-item\" href=\"#targets\"><span class=\"ds-nav-pill\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M15 7v4h1v2h-3V5h2l-3-4-3 4h2v8H8v-2.07c.7-.37 1.2-1.08 1.2-1.93 0-1.21-.99-2.2-2.2-2.2S4.8 7.79 4.8 9c0 .85.5 1.56 1.2 1.93V13c0 1.11.89 2 2 2h3v3.05c-.71.37-1.2 1.1-1.2 1.95a2.2 2.2 0 1 0 4.4 0c0-.85-.49-1.58-1.2-1.95V15h3c1.11 0 2-.89 2-2v-2h1V7h-4z\"/></svg></span><span>Targets</span></a><a class=\"ds-nav-item\" href=\"#restore\"><span class=\"ds-nav-pill\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M20.54 5.23 19.15 3.55C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 9.5l5.5 5.5H14v2h-4v-2H6.5L12 9.5zM5.12 5l.81-1h12l.94 1H5.12z\"/></svg></span><span>Restore</span></a><a class=\"ds-nav-item\" href=\"#history\"><span class=\"ds-nav-pill\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M19.5 3.5 18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2v14H3v3c0 1.66 1.34 3 3 3h12c1.66 0 3-1.34 3-3V2l-1.5 1.5zM15 20H6c-.55 0-1-.45-1-1v-1h10v2zm4-1c0 .55-.45 1-1 1s-1-.45-1-1v-3H8V5h11v14z\"/></svg></span><span>History</span></a></nav>",
+      "css": ".ds-nav { display: grid; grid-template-columns: repeat(4, 1fr); background: #EAE6DC; padding: 10px 8px 12px; max-width: 420px; font-family: Roboto, system-ui, sans-serif; } .ds-nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #4E5A57; font-size: 12px; font-weight: 500; } .ds-nav-pill { width: 64px; height: 32px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; transition: background 0.15s; } .ds-nav-item:hover .ds-nav-pill { background: rgba(22, 91, 82, 0.08); } .ds-nav-item:focus-visible { outline: 2px solid #165B52; outline-offset: 2px; border-radius: 8px; } .ds-nav-active { color: #165B52; font-weight: 600; } .ds-nav-active .ds-nav-pill { background: #CBE5DF; color: #0A3630; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Archival Conservation Ledger",
+    "overview": "Stow treats offline Android phone backup as deliberate archival conservation rather than cloud-cleaner anxiety. Built natively in Kotlin and Jetpack Compose on Material Design 3, the interface replaces animated booster gauges and rainbow shortcut grids with a quiet, hairline-ruled ledger of exact byte totals, live hardware destinations, and inspectable SHA-256 verification receipts.\n\nThe visual world pairs unbleached cotton-linen surfaces in light mode with deep basalt-slate in dark mode, anchored by oxidized pine-teal for verified protection and primary actions. Warm ochre is held back exclusively for unsynced deltas, partial runs, and missing-permission notices, while every file count, byte size, transfer rate, SHA-256 hash, LAN address, and access PIN switches cleanly into tabular monospace. During implementation, light ochre was deepened from the direction brief's `#B4690E` to `#9A5508` so white text on the hero delta pill meets WCAG AA contrast, and Material 3's `secondaryContainer` was routed to calm sage-teal (`SageTonalContainerLight`/`Dark`) so tonal buttons and filter chips never compete with ochre warnings.\n\nAndroid 12+ Material You Dynamic Color is available as an opt-in preference in Settings (`useDynamicColor = false` by default), preserving Stow's cotton-linen and pine-teal identity out of the box while cleanly honoring system wallpaper schemes when requested.",
+    "keyCharacteristics": [
+      "Native Jetpack Compose Material Design 3 implementation with first-class light (unbleached cotton-linen) and dark (deep basalt-slate) palettes plus opt-in Dynamic Color.",
+      "Hairline-divided single-layer tonal surfaces (`LedgerSurface` + `LedgerDivider`) with zero nested cards, zero heading eyebrows, and zero decorative drop shadows.",
+      "Committed oxidized pine-teal Archival Protection Panel pairing tabular byte telemetry with a four-category proportional allocation bar.",
+      "Strict typographic separation: native Roboto (`FontFamily.SansSerif`) for navigation and ledger prose; tabular Roboto Mono (`FontFamily.Monospace`, `tnum`) strictly for measured telemetry and cryptographic proofs.",
+      "Consistent Material Rounded iconography (`Icons.Rounded.*` and `Icons.AutoMirrored.Rounded.*`), minimum 48×48dp+ full-row touch targets, TalkBack semantics, and tested 1.3× Android system font scaling."
+    ],
+    "rules": [
+      {
+        "name": "The Ochre-Only-For-Deltas Rule",
+        "body": "Material 3 `secondaryContainer` uses calm sage-teal (`#D6E8E3` light / `#1A3F39` dark) so tonal buttons and filter chips stay neutral; warm ochre (`LocalStowColors.deltaAccent` / `deltaContainer`) is reserved exclusively for unsynced byte deltas, partial-run warnings, and missing device permissions.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dual-Anchor Parity Rule",
+        "body": "Light cotton-linen (`#F6F4EE`) and dark basalt-slate (`#111514`) are first-class sibling schemes; when Android 12+ Dynamic Color is enabled, the hero panel adapts to `colorScheme.primary` (light) or `colorScheme.primaryContainer` (dark) while semantic ochre deltas and the `#FFFDF9` QR quiet-zone remain contrast-locked.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never-Color-Alone Rule",
+        "body": "Status is never communicated by hue alone—every `RunStatusPill`, verification receipt badge, audit verdict, and permission row pairs its semantic color with an explicit Material Rounded icon and text label.",
+        "section": "colors"
+      },
+      {
+        "name": "The Telemetry-Only Monospace Rule",
+        "body": "`StowMonoCode`, `StowMonoValue`, and `StowMonoLabel` are reserved strictly for measured numbers, hashes, paths, URLs, and pairing codes—never for prose headings, navigation tabs, or explanatory copy.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero-Eyebrow Rule",
+        "body": "Section headers render directly in sentence-case `titleMedium` (`16sp` SemiBold) with `20dp` top and `8dp` bottom padding; uppercase kicker labels and eyebrow subtitles above headings are never used.",
+        "section": "typography"
+      },
+      {
+        "name": "The Single-Column Ledger Measure Rule",
+        "body": "Primary scroll content caps at `720dp` max width with `16dp` horizontal screen gutters on all screens so ledger labels, tabular telemetry, and toggle switches stay visually bound across phones, foldables, and tablets.",
+        "section": "layout"
+      },
+      {
+        "name": "The Single-Layer Ledger Rule",
+        "body": "Cards are never nested inside cards. Related controls, metadata rows, and inline callouts stack inside a single `LedgerSurface` separated by `1dp` `LedgerDivider` hairlines.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Zero-Elevation Chrome Rule",
+        "body": "All resting cards, destination tiles, verification receipts, navigation bars, and rails render flat at `0dp` elevation using tonal layering and `1dp` hairlines (`1.5dp` for active transfers, `2dp` for selected targets); only floating actions and modal dialogs lift above the canvas.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do group related settings, inventory rows, and receipts inside a single `LedgerSurface` (`18dp` radius, `1dp` `outlineVariant` border) separated by `1dp` `LedgerDivider` hairlines (The Single-Layer Ledger Rule).",
+      "Do render every byte total, unsynced `+delta`, file count, transfer speed, ETA, SHA-256 hash, LAN URL, and access PIN with `StowMonoValue`, `StowMonoLabel`, or `StowMonoCode` (`tnum`) (The Telemetry-Only Monospace Rule).",
+      "Do keep Material 3 `secondaryContainer` on calm sage-teal (`#D6E8E3` light / `#1A3F39` dark) and restrict warm ochre (`LocalStowColors.deltaAccent` / `deltaContainer`) to unsynced deltas, partial runs, and missing-permission alerts (The Ochre-Only-For-Deltas Rule).",
+      "Do pair every semantic status indicator with an explicit Material Rounded icon and text label (The Never-Color-Alone Rule).",
+      "Do apply `Modifier.toggleable(role = Role.Switch | Role.Checkbox)` across full ledger rows (`heightIn(min = 56.dp)` to `66.dp`) with `onCheckedChange = null` on the trailing control so touch targets and TalkBack stay unified.",
+      "Do constrain top-level scrollable content to `widthIn(max = 720.dp)` with `16dp` screen gutters and switch from `NavigationBar` to `NavigationRail` whenever `windowWidthSizeClass != WindowWidthSizeClass.Compact` (The Single-Column Ledger Measure Rule).",
+      "Do keep the `#FFFDF9` quiet-zone behind the `#165B52` Wi-Fi portal QR code in both light and dark themes so desktop and phone cameras scan reliably."
+    ],
+    "donts": [
+      "Don't nest `LedgerSurface` or any bordered card inside another card; use `LedgerDivider` or a `surfaceContainerLow` full-width band instead (The Single-Layer Ledger Rule).",
+      "Don't add drop shadows or elevated `tonalElevation` to resting cards, destination tiles, `NavigationBar`, or `NavigationRail` (The Zero-Elevation Chrome Rule).",
+      "Don't place uppercase kicker or eyebrow labels above `SectionHeading` titles; lead directly with sentence-case `titleMedium` (`16sp` SemiBold) (The Zero-Eyebrow Rule).",
+      "Don't use warm ochre (`#9A5508` / `#F3B75E`) on neutral action buttons, navigation indicators, or decorative accents—dilution weakens its unsynced-delta signal (The Ochre-Only-For-Deltas Rule).",
+      "Don't mix Filled, Outlined, or Sharp Material icon packs with `Icons.Rounded.*` or substitute emoji/glyph characters for icons.",
+      "Don't hide skipped files, failed checksums, or Android's non-root/SMS restore constraints behind a generic success state; expose exact counts and per-file reasons in `ActiveTransferBanner`, `RestoreScreen`, and `HistoryReceiptItem`."
+    ]
+  }
+}

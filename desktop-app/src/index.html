@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stow — Desktop USB-C Companion</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32">
+            <rect x="2" y="2" width="32" height="32" rx="8" fill="#165B52"/>
+            <rect x="8" y="13.5" width="20" height="13.5" rx="2.5" fill="#F6F4EE"/>
+            <rect x="7" y="9" width="22" height="4" rx="1.5" fill="#CBE5DF"/>
+            <path d="M14 22 L17 24.5 L22.5 19" fill="none" stroke="#165B52" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="24.5" cy="17" r="1.4" fill="#D9822B"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Stow</div>
+          <div class="brand-sub">USB-C Companion</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Primary">
+        <button class="nav-item active" data-tab="backup">Back Up Phone</button>
+        <button class="nav-item" data-tab="restore">Restore to Phone</button>
+        <button class="nav-item" data-tab="cleanup">Phone Cleanup</button>
+      </nav>
+
+      <div class="connection-box">
+        <div class="conn-head">
+          <span class="conn-title">Connected Android</span>
+          <button id="btn-refresh-usb" class="link-btn" type="button">Scan</button>
+        </div>
+        <div id="device-status" class="conn-status">Scanning USB-C…</div>
+        <select id="device-select" class="input hidden"></select>
+        <button id="btn-open-tunnel" class="btn tonal full" type="button">Open USB-C Tunnel</button>
+        <div class="pin-row">
+          <input id="pin-input" class="input mono pin-field" maxlength="6" inputmode="numeric" placeholder="6-digit PIN" />
+          <button id="btn-pair" class="btn primary" type="button">Pair</button>
+        </div>
+        <button id="btn-open-web" class="link-btn subtle hidden" type="button">Open Portal in Browser</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div id="banner-msg" class="banner hidden" role="status"></div>
+
+      <section id="progress-panel" class="progress-card hidden">
+        <div class="progress-head">
+          <div>
+            <div id="progress-title" class="progress-title">Transferring…</div>
+            <div id="progress-sub" class="progress-sub">USB-C direct zero-staging stream</div>
+          </div>
+          <div id="progress-pct" class="progress-pct mono">0%</div>
+        </div>
+        <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+        <div class="progress-meta">
+          <span id="progress-bytes" class="mono">0 B / 0 B</span>
+          <span id="progress-speed" class="mono">—</span>
+          <span id="progress-eta" class="mono"></span>
+          <button id="btn-cancel-transfer" class="btn outlined sm" type="button">Cancel</button>
+        </div>
+      </section>
+
+      <!-- TAB 1: BACK UP PHONE -->
+      <section id="tab-backup" class="tab-panel">
+        <div class="hero">
+          <div>
+            <h1 id="hero-bytes" class="hero-metric mono">Pair phone to begin</h1>
+            <p id="hero-sub" class="hero-sub">Connect your Android phone over USB-C, tap Open USB-C Tunnel, and enter the 6-digit PIN shown in Stow.</p>
+          </div>
+          <span id="hero-badge" class="pill ochre">Zero phone temp space</span>
+        </div>
+
+        <h2 class="sec-heading">Backup destination on this computer</h2>
+        <div class="ledger">
+          <div class="ledger-row">
+            <div class="row-grow">
+              <div class="row-title">Save folder</div>
+              <div id="backup-dir-label" class="row-sub mono">~/Backups/Stow</div>
+            </div>
+            <button id="btn-pick-folder" class="btn tonal" type="button">Choose Folder</button>
+          </div>
+          <div class="ledger-row">
+            <div class="row-grow">
+              <div class="row-title">Category scope</div>
+              <div class="row-sub">Back up the entire phone or a single category.</div>
+            </div>
+            <select id="backup-category" class="input compact">
+              <option value="all">Full Phone (All Categories)</option>
+              <option value="photos_videos">Photos &amp; Videos</option>
+              <option value="documents">Documents &amp; Downloads</option>
+              <option value="audio">Audio &amp; Recordings</option>
+              <option value="contacts">Contacts (.vcf)</option>
+              <option value="sms">SMS Messages</option>
+              <option value="call_logs">Call Logs</option>
+              <option value="calendar">Calendar Events (.ics)</option>
+              <option value="apps">Installed Apps (APKs)</option>
+              <option value="custom_folders">Custom Folders</option>
+            </select>
+          </div>
+          <div class="ledger-row">
+            <div class="row-grow">
+              <div class="row-title">Compression policy</div>
+              <div class="row-sub">Smart compresses docs/text/logs while streaming already-compressed photos/videos at full USB-C speed.</div>
+            </div>
+            <select id="backup-compression" class="input compact">
+              <option value="smart">Smart Compression (Recommended)</option>
+              <option value="all">Compress All Files</option>
+            </select>
+          </div>
+          <div class="ledger-row actions-row">
+            <button id="btn-start-backup" class="btn primary lg" type="button" disabled>Back Up Phone over USB-C</button>
+            <button id="btn-reveal-backup" class="btn outlined hidden" type="button">Reveal Archive</button>
+          </div>
+        </div>
+
+        <h2 class="sec-heading">Phone inventory</h2>
+        <div id="inventory-ledger" class="ledger">
+          <div class="ledger-empty">Pair your phone using the 6-digit PIN on the left to inspect live storage categories.</div>
+        </div>
+      </section>
+
+      <!-- TAB 2: RESTORE TO PHONE -->
+      <section id="tab-restore" class="tab-panel hidden">
+        <div class="hero">
+          <div>
+            <h1 class="hero-metric">Restore Backup to Phone</h1>
+            <p class="hero-sub">Streams a .zip or encrypted .stow.enc backup directly over USB-C into Stow's restore engine with zero archive staging on phone storage.</p>
+          </div>
+        </div>
+
+        <h2 class="sec-heading">Backup archive</h2>
+        <div class="ledger">
+          <div id="drop-zone" class="drop-zone">
+            <div class="row-title" id="restore-file-title">Drop a Stow .zip or .stow.enc archive here</div>
+            <div class="row-sub" id="restore-file-sub">Or browse your computer to choose a backup archive.</div>
+            <button id="btn-pick-archive" class="btn tonal" type="button">Browse Archive</button>
+          </div>
+          <div class="ledger-row">
+            <div class="row-grow">
+              <div class="row-title">If a file already exists on the phone</div>
+              <div class="row-sub">Choose how Stow handles conflicts during restore.</div>
+            </div>
+            <select id="restore-conflict" class="input compact">
+              <option value="skip">Skip existing</option>
+              <option value="overwrite">Overwrite existing</option>
+              <option value="keep-both">Keep both</option>
+            </select>
+          </div>
+          <div id="restore-pass-row" class="ledger-row hidden">
+            <div class="row-grow">
+              <div class="row-title">AES-256 Vault passphrase</div>
+              <div class="row-sub">Required to decrypt .stow.enc archives during streaming restore.</div>
+            </div>
+            <input id="restore-passphrase" class="input compact" type="password" placeholder="Enter passphrase" />
+          </div>
+          <div class="ledger-row actions-row">
+            <button id="btn-start-restore" class="btn primary lg" type="button" disabled>Restore Archive to Phone</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PHONE CLEANUP -->
+      <section id="tab-cleanup" class="tab-panel hidden">
+        <div class="hero">
+          <div>
+            <h1 class="hero-metric">Restored Files on Phone</h1>
+            <p class="hero-sub">Remove every file written by Stow restores from the connected phone in one step—never touching backups stored on this computer, USB drives, or microSD cards.</p>
+          </div>
+        </div>
+
+        <h2 class="sec-heading">Tracked restored inventory</h2>
+        <div class="ledger">
+          <div class="ledger-row">
+            <div class="row-grow">
+              <div class="row-title">Currently tracked on phone</div>
+              <div id="restored-summary-text" class="row-sub">Pair your phone to check restored files.</div>
+            </div>
+            <button id="btn-refresh-restored" class="btn tonal" type="button" disabled>Refresh</button>
+          </div>
+          <div class="ledger-row">
+            <div class="row-grow">
+              <div class="row-title">Safe deletion scope</div>
+              <div class="row-sub">Removes tracked restored files, Documents/StowRestored/, and staged APKs in Download/StowRestoredApks/. Newly taken photos and computer backups remain untouched.</div>
+            </div>
+          </div>
+          <div id="delete-confirm-box" class="ledger-row hidden">
+            <div class="row-grow">
+              <div class="row-title danger-text">Confirm permanent deletion</div>
+              <div class="row-sub">Type DELETE to permanently remove all tracked restored files from the connected Android phone.</div>
+            </div>
+            <div class="confirm-controls">
+              <input id="delete-confirm-input" class="input mono compact-sm" placeholder="DELETE" />
+              <button id="btn-confirm-delete" class="btn danger" type="button">Delete All</button>
+              <button id="btn-cancel-delete" class="btn outlined" type="button">Cancel</button>
+            </div>
+          </div>
+          <div class="ledger-row actions-row">
+            <button id="btn-ask-delete" class="btn danger-outlined lg" type="button" disabled>Delete All Restored Files on Phone</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
