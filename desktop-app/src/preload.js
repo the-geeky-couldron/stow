@@ -17,9 +17,17 @@ contextBridge.exposeInMainWorld('stowApi', {
   cancelTransfer: () => ipcRenderer.invoke('stow:cancel-transfer'),
   runBackup: (params) => ipcRenderer.invoke('stow:run-backup', params),
   runRestore: (params) => ipcRenderer.invoke('stow:run-restore', params),
+  checkUpdate: () => ipcRenderer.invoke('stow:check-update'),
+  downloadUpdate: (updateInfo) => ipcRenderer.invoke('stow:download-update', updateInfo),
+  openUrl: (url) => ipcRenderer.invoke('stow:open-url', url),
   onProgress: (handler) => {
     const wrapped = (_evt, payload) => handler(payload);
     ipcRenderer.on('stow:progress', wrapped);
     return () => ipcRenderer.removeListener('stow:progress', wrapped);
+  },
+  onUpdateProgress: (handler) => {
+    const wrapped = (_evt, payload) => handler(payload);
+    ipcRenderer.on('stow:update-progress', wrapped);
+    return () => ipcRenderer.removeListener('stow:update-progress', wrapped);
   },
 });

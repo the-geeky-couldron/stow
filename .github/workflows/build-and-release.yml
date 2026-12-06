@@ -42,7 +42,18 @@ jobs:
       - name: Run unit tests and build APKs
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleDebug assembleRelease
+          TAG_VER=""
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG_VER="${GITHUB_REF#refs/tags/v}"
+          elif [[ "${{ inputs.release_tag }}" == v* ]]; then
+            TAG_VER="${{ inputs.release_tag }}"
+            TAG_VER="${TAG_VER#v}"
+          fi
+          if [ -n "$TAG_VER" ]; then
+            ./gradlew testDebugUnitTest assembleDebug assembleRelease -PstowVersionName="$TAG_VER" -PstowVersionCode="${GITHUB_RUN_NUMBER}"
+          else
+            ./gradlew testDebugUnitTest assembleDebug assembleRelease
+          fi
 
       - name: Stage APK release files
         run: |
@@ -113,6 +124,14 @@ jobs:
         run: |
           npm ci
           npm run check
+
+      - name: Sync desktop app version on tagged releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: desktop-app
+        shell: bash
+        run: |
+          TAG_VER="${GITHUB_REF#refs/tags/v}"
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=process.argv[1];fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');" "$TAG_VER"
 
       - name: Build ${{ matrix.os_label }} desktop application
         working-directory: desktop-app

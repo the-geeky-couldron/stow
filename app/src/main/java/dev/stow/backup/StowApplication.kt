@@ -11,6 +11,7 @@ import dev.stow.backup.engine.BackupEngine
 import dev.stow.backup.engine.DeviceScanner
 import dev.stow.backup.engine.RestoreEngine
 import dev.stow.backup.engine.StructuredDataExporter
+import dev.stow.backup.engine.UpdateChecker
 import dev.stow.backup.engine.WiFiPortalServer
 
 class AppContainer(application: Application) {
@@ -22,6 +23,7 @@ class AppContainer(application: Application) {
     val backupEngine: BackupEngine = BackupEngine(application, database, scanner, exporter)
     val restoreEngine: RestoreEngine = RestoreEngine(application, database, exporter)
     val wifiPortalServer: WiFiPortalServer = WiFiPortalServer(application, scanner, exporter, restoreEngine)
+    val updateChecker: UpdateChecker = UpdateChecker(application)
 }
 
 class StowApplication : Application() {

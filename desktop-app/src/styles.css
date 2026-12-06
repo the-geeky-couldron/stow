@@ -269,3 +269,25 @@ html, body {
 .link-btn.subtle { color: var(--ink-muted); text-align: center; }
 
 .confirm-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.version-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ink-muted);
+  padding: 0 4px;
+}
+
+.update-card {
+  background: var(--surface-lowest);
+  border: 1.5px solid var(--primary);
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}

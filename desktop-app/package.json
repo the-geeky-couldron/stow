@@ -1,14 +1,19 @@
 {
   "name": "stow-desktop",
   "productName": "Stow",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Stow USB-C desktop companion for offline, zero-staging smart-compressed Android phone backup and restore.",
+  "homepage": "https://github.com/the-geeky-couldron/stow",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/the-geeky-couldron/stow.git"
+  },
   "main": "src/main.js",
-  "author": "Stow",
+  "author": "The Geeky Couldron <noreply@github.com>",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "check": "node --check src/main.js && node --check src/preload.js && node --check src/adbBridge.js && node --check src/renderer.js",
+    "check": "node --check src/main.js && node --check src/preload.js && node --check src/adbBridge.js && node --check src/updater.js && node --check src/renderer.js",
     "dist:mac": "electron-builder --mac --arm64 --x64 --publish never",
     "dist:mac:arm64": "electron-builder --mac --arm64 --publish never",
     "dist:win": "electron-builder --win --x64 --publish never",

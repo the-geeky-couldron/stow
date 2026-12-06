@@ -46,9 +46,26 @@
         </div>
         <button id="btn-open-web" class="link-btn subtle hidden" type="button">Open Portal in Browser</button>
       </div>
+
+      <div class="version-bar">
+        <span id="app-version-label" class="mono">v1.1.0</span>
+        <button id="btn-check-update" class="link-btn" type="button">Check updates</button>
+      </div>
     </aside>
 
     <main class="main">
+      <div id="update-banner" class="update-card hidden">
+        <div class="row-grow">
+          <div id="update-title" class="row-title">Update available</div>
+          <div id="update-sub" class="row-sub"></div>
+        </div>
+        <div class="confirm-controls">
+          <button id="btn-download-update" class="btn primary sm" type="button">Download &amp; Update</button>
+          <button id="btn-view-release" class="btn outlined sm" type="button">Release Notes</button>
+          <button id="btn-dismiss-update" class="link-btn subtle" type="button">Later</button>
+        </div>
+      </div>
+
       <div id="banner-msg" class="banner hidden" role="status"></div>
 
       <section id="progress-panel" class="progress-card hidden">

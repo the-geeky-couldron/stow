@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -40,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import dev.stow.backup.BuildConfig
 import dev.stow.backup.data.model.ArchivePackaging
 import dev.stow.backup.data.model.BackupMode
 import dev.stow.backup.data.model.CompressionMode
@@ -65,6 +67,7 @@ fun SettingsScreen(
     onSetWifiOnly: (Boolean) -> Unit,
     onSetTheme: (ThemePreference) -> Unit,
     onSetDynamicColor: (Boolean) -> Unit,
+    onCheckForUpdates: () -> Unit,
     onGrantAllFiles: () -> Unit,
     onGrantRuntimePermissions: () -> Unit
 ) {
@@ -340,6 +343,45 @@ fun SettingsScreen(
                         }
                         FilledTonalButton(onClick = onGrantRuntimePermissions) {
                             Text("Request Data Access")
+                        }
+                    }
+                }
+            }
+
+            item(key = "updates_heading") {
+                SectionHeading(title = "App updates")
+            }
+
+            item(key = "updates_card") {
+                LedgerSurface {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Stow v${BuildConfig.VERSION_NAME}",
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = state.updateCheckMessage ?: "Checks GitHub Releases for newer Android APKs.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        FilledTonalButton(
+                            enabled = !state.isCheckingUpdate,
+                            onClick = onCheckForUpdates
+                        ) {
+                            if (state.isCheckingUpdate) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            } else {
+                                Text("Check now")
+                            }
                         }
                     }
                 }

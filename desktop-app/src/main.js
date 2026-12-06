@@ -4,6 +4,7 @@ const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const os = require('node:os');
 const path = require('node:path');
 const bridge = require('./adbBridge');
+const updater = require('./updater');
 
 let mainWindow = null;
 let activeAbortController = null;
@@ -45,7 +46,30 @@ app.on('window-all-closed', () => {
 ipcMain.handle('stow:get-defaults', () => ({
   defaultBackupDir: path.join(os.homedir(), 'Backups', 'Stow'),
   platform: process.platform,
+  appVersion: app.getVersion(),
 }));
+
+ipcMain.handle('stow:check-update', async () => {
+  return await updater.checkForUpdate(app.getVersion());
+});
+
+ipcMain.handle('stow:download-update', async (_evt, updateInfo) => {
+  const filePath = await updater.downloadUpdate(updateInfo, (prog) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('stow:update-progress', prog);
+    }
+  });
+  if (process.platform === 'darwin' || process.platform === 'win32') {
+    await shell.openPath(filePath);
+  } else {
+    shell.showItemInFolder(filePath);
+  }
+  return { filePath };
+});
+
+ipcMain.handle('stow:open-url', (_evt, url) => {
+  if (url && /^https:\/\//i.test(url)) shell.openExternal(url);
+});
 
 ipcMain.handle('stow:detect-devices', () => bridge.detectDevices());
 

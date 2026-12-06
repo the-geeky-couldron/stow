@@ -11,6 +11,7 @@ const state = {
   restoreFile: null,
   phoneInfo: null,
   restoredInfo: null,
+  availableUpdate: null,
   busy: false,
 };
 
@@ -197,6 +198,58 @@ async function init() {
   const defaults = await window.stowApi.getDefaults();
   state.backupDir = defaults.defaultBackupDir;
   $('backup-dir-label').textContent = state.backupDir;
+  if (defaults.appVersion) {
+    $('app-version-label').textContent = `v${defaults.appVersion}`;
+  }
+
+  async function runUpdateCheck(manual = false) {
+    if (manual) $('btn-check-update').textContent = 'Checking…';
+    try {
+      const info = await window.stowApi.checkUpdate();
+      if (info) {
+        state.availableUpdate = info;
+        $('update-title').textContent = `Update available: v${info.latestVersion}`;
+        const sizeLabel = info.sizeBytes > 0 ? ` (${formatBytes(info.sizeBytes)})` : '';
+        $('update-sub').textContent = `Installed v${info.currentVersion} → v${info.latestVersion}${sizeLabel} · ${info.releaseNotes.slice(0, 120)}`;
+        $('btn-download-update').disabled = !info.downloadUrl;
+        $('update-banner').classList.remove('hidden');
+      } else if (manual) {
+        showBanner(`Stow Desktop v${defaults.appVersion || '1.1.0'} is up to date.`);
+      }
+    } catch (err) {
+      if (manual) showBanner(`Update check failed: ${err.message || String(err)}`, true);
+    } finally {
+      if (manual) $('btn-check-update').textContent = 'Check updates';
+    }
+  }
+
+  window.stowApi.onUpdateProgress((p) => {
+    $('btn-download-update').textContent = `Downloading ${p.percent}%…`;
+  });
+
+  $('btn-check-update').addEventListener('click', () => runUpdateCheck(true));
+  $('btn-dismiss-update').addEventListener('click', () => $('update-banner').classList.add('hidden'));
+  $('btn-view-release').addEventListener('click', () => {
+    if (state.availableUpdate?.releasePageUrl) window.stowApi.openUrl(state.availableUpdate.releasePageUrl);
+  });
+  $('btn-download-update').addEventListener('click', async () => {
+    if (!state.availableUpdate) return;
+    $('btn-download-update').disabled = true;
+    $('btn-download-update').textContent = 'Downloading…';
+    try {
+      const res = await window.stowApi.downloadUpdate(state.availableUpdate);
+      showBanner(`Update downloaded and opened: ${res.filePath}`);
+      $('update-banner').classList.add('hidden');
+    } catch (err) {
+      showBanner(`Update download failed: ${err.message || String(err)}`, true);
+    } finally {
+      $('btn-download-update').disabled = false;
+      $('btn-download-update').textContent = 'Download & Update';
+    }
+  });
+
+  // Silent non-blocking update check on startup
+  setTimeout(() => runUpdateCheck(false), 2500);
 
   window.stowApi.onProgress((p) => {
     $('progress-panel').classList.remove('hidden');

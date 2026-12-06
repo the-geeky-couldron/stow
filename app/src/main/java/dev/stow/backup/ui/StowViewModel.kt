@@ -4,7 +4,9 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.stow.backup.BuildConfig
 import dev.stow.backup.StowApplication
+import dev.stow.backup.engine.AppUpdateInfo
 import dev.stow.backup.data.db.BackupIssueEntity
 import dev.stow.backup.data.db.BackupRunEntity
 import dev.stow.backup.data.model.ActiveTransferState
@@ -64,6 +66,11 @@ data class StowUiState(
     val restoredApkFiles: List<File> = emptyList(),
     val restoredFilesSummary: RestoredFilesSummary = RestoredFilesSummary(),
     val isDeletingRestored: Boolean = false,
+    val availableUpdate: AppUpdateInfo? = null,
+    val isCheckingUpdate: Boolean = false,
+    val isDownloadingUpdate: Boolean = false,
+    val updateDownloadPercent: Int = 0,
+    val updateCheckMessage: String? = null,
     val networkTestStatus: String? = null,
     val isTestingNetwork: Boolean = false
 ) {
@@ -97,9 +104,13 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
     private val _openTargetsEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
     val openTargetsEvents: SharedFlow<Unit> = _openTargetsEvents.asSharedFlow()
 
+    private val _installApkEvents = MutableSharedFlow<File>(extraBufferCapacity = 2)
+    val installApkEvents: SharedFlow<File> = _installApkEvents.asSharedFlow()
+
     init {
         observeCoreFlows()
         refreshDeviceState()
+        checkForUpdates(userInitiated = false)
     }
 
     private fun observeCoreFlows() {
@@ -562,6 +573,73 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                     _messages.tryEmit("ZIP restore failed: ${err.message ?: "unexpected error"}")
                 }
             }
+        }
+    }
+
+    fun checkForUpdates(userInitiated: Boolean = true) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCheckingUpdate = true, updateCheckMessage = if (userInitiated) "Checking GitHub Releases…" else it.updateCheckMessage) }
+            val result = container.updateChecker.checkForUpdate(BuildConfig.VERSION_NAME)
+            result.fold(
+                onSuccess = { info ->
+                    _uiState.update {
+                        it.copy(
+                            isCheckingUpdate = false,
+                            availableUpdate = info,
+                            updateCheckMessage = when {
+                                info != null -> "Update available: v${info.latestVersion}"
+                                userInitiated -> "You're on the latest version (v${BuildConfig.VERSION_NAME})"
+                                else -> null
+                            }
+                        )
+                    }
+                    if (userInitiated && info == null) {
+                        _messages.tryEmit("Stow v${BuildConfig.VERSION_NAME} is up to date")
+                    }
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            isCheckingUpdate = false,
+                            updateCheckMessage = if (userInitiated) "Check failed: ${err.message ?: "offline"}" else null
+                        )
+                    }
+                    if (userInitiated) {
+                        _messages.tryEmit("Could not check for updates: ${err.message ?: "check connection"}")
+                    }
+                }
+            )
+        }
+    }
+
+    fun dismissUpdatePrompt() {
+        _uiState.update { it.copy(availableUpdate = null) }
+    }
+
+    fun downloadAndInstallUpdate() {
+        val update = _uiState.value.availableUpdate ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDownloadingUpdate = true, updateDownloadPercent = 0) }
+            val res = container.updateChecker.downloadApk(update) { done, total ->
+                val pct = if (total > 0L) ((done * 100L) / total).toInt().coerceIn(0, 100) else 0
+                _uiState.update { it.copy(updateDownloadPercent = pct) }
+            }
+            res.fold(
+                onSuccess = { apkFile ->
+                    _uiState.update {
+                        it.copy(
+                            isDownloadingUpdate = false,
+                            updateDownloadPercent = 100,
+                            availableUpdate = null
+                        )
+                    }
+                    _installApkEvents.tryEmit(apkFile)
+                },
+                onFailure = { err ->
+                    _uiState.update { it.copy(isDownloadingUpdate = false) }
+                    _messages.tryEmit("Update download failed: ${err.message ?: "try again"}")
+                }
+            )
         }
     }
 
