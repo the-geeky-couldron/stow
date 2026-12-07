@@ -291,19 +291,46 @@ class DeviceScanner(private val context: Context) {
             val isSystem = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
             val isUpdatedSystem = (app.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
             if (isSystem && !isUpdatedSystem) continue
-            val apkPath = app.publicSourceDir ?: app.sourceDir ?: continue
-            val file = File(apkPath)
-            if (!file.exists() || !file.canRead()) continue
+            val basePath = app.publicSourceDir ?: app.sourceDir ?: continue
+            val baseFile = File(basePath)
+            if (!baseFile.exists() || !baseFile.canRead()) continue
             val label = runCatching { pm.getApplicationLabel(app).toString() }.getOrDefault(app.packageName)
                 .replace(Regex("[^a-zA-Z0-9._-]"), "_")
-            val rel = "${BackupCategory.APPS.folderName}/${label}_${app.packageName}.apk"
-            result += ScannedFileItem(
-                category = BackupCategory.APPS,
-                file = file,
-                relativePath = rel,
-                sizeBytes = file.length(),
-                lastModifiedMs = file.lastModified()
-            )
+
+            val splitFiles = (app.splitPublicSourceDirs ?: app.splitSourceDirs)
+                ?.map { File(it) }
+                ?.filter { it.exists() && it.canRead() }
+                .orEmpty()
+
+            if (splitFiles.isEmpty()) {
+                val rel = "${BackupCategory.APPS.folderName}/${label}_${app.packageName}.apk"
+                result += ScannedFileItem(
+                    category = BackupCategory.APPS,
+                    file = baseFile,
+                    relativePath = rel,
+                    sizeBytes = baseFile.length(),
+                    lastModifiedMs = baseFile.lastModified()
+                )
+            } else {
+                // Modern Play Store App Bundle: preserve base.apk + every split_config.*.apk together
+                val bundleFolder = "${BackupCategory.APPS.folderName}/${label}_${app.packageName}.apks"
+                result += ScannedFileItem(
+                    category = BackupCategory.APPS,
+                    file = baseFile,
+                    relativePath = "$bundleFolder/base.apk",
+                    sizeBytes = baseFile.length(),
+                    lastModifiedMs = baseFile.lastModified()
+                )
+                for (split in splitFiles) {
+                    result += ScannedFileItem(
+                        category = BackupCategory.APPS,
+                        file = split,
+                        relativePath = "$bundleFolder/${split.name}",
+                        sizeBytes = split.length(),
+                        lastModifiedMs = split.lastModified()
+                    )
+                }
+            }
         }
         return result
     }

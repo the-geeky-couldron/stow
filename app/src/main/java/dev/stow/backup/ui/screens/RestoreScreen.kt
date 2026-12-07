@@ -63,6 +63,7 @@ import dev.stow.backup.data.model.BackupCategory
 import dev.stow.backup.data.model.BackupDestination
 import dev.stow.backup.data.model.RestoreConflictStrategy
 import dev.stow.backup.data.model.SnapshotSummary
+import dev.stow.backup.engine.RestoredAppPackage
 import dev.stow.backup.ui.StowUiState
 import dev.stow.backup.ui.components.ActiveTransferBanner
 import dev.stow.backup.ui.components.LedgerDivider
@@ -83,7 +84,7 @@ fun RestoreScreen(
     onSelectDestination: (String) -> Unit,
     onBrowseFolderViaSaf: () -> Unit,
     onImportZipBackup: (RestoreConflictStrategy) -> Unit,
-    onInstallRestoredApk: (File) -> Unit,
+    onInstallRestoredApp: (RestoredAppPackage) -> Unit,
     onReloadSnapshots: () -> Unit,
     onVerifySnapshot: (BackupDestination, SnapshotSummary, String?) -> Unit,
     onStartRestore: (BackupDestination, SnapshotSummary, Set<BackupCategory>, RestoreConflictStrategy, String?) -> Unit,
@@ -499,17 +500,36 @@ fun RestoreScreen(
             }
         }
 
-        if (state.restoredApkFiles.isNotEmpty()) {
+        if (state.restoredApps.isNotEmpty()) {
             item(key = "restored_apks_heading") {
-                SectionHeading(title = "Restored app installers")
+                SectionHeading(
+                    title = "Restored app installers",
+                    trailing = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = Formatters.count(state.restoredApps.size),
+                                style = StowMonoLabel,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = if (state.restoredApps.size == 1) "app" else "apps",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                )
             }
             item(key = "restored_apks_card") {
                 LedgerSurface {
-                    state.restoredApkFiles.forEachIndexed { idx, apkFile ->
+                    state.restoredApps.forEachIndexed { idx, appPkg ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 60.dp)
+                                .heightIn(min = 64.dp)
                                 .padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -526,24 +546,31 @@ fun RestoreScreen(
                                 Spacer(Modifier.width(12.dp))
                                 Column {
                                     Text(
-                                        text = apkFile.nameWithoutExtension,
+                                        text = appPkg.displayName,
                                         style = MaterialTheme.typography.bodyLarge,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
+                                    val metaParts = buildList {
+                                        appPkg.versionName?.takeIf { it.isNotBlank() }?.let { add("v$it") }
+                                        if (appPkg.isSplitBundle) add("${appPkg.apkFiles.size} splits")
+                                        add(Formatters.bytes(appPkg.totalBytes))
+                                    }
                                     Text(
-                                        text = Formatters.bytes(apkFile.length()),
+                                        text = metaParts.joinToString(" · "),
                                         style = StowMonoLabel,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
                             Spacer(Modifier.width(8.dp))
-                            FilledTonalButton(onClick = { onInstallRestoredApk(apkFile) }) {
+                            FilledTonalButton(onClick = { onInstallRestoredApp(appPkg) }) {
                                 Text("Install")
                             }
                         }
-                        if (idx < state.restoredApkFiles.lastIndex) LedgerDivider()
+                        if (idx < state.restoredApps.lastIndex) LedgerDivider()
                     }
                 }
             }

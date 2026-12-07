@@ -2,11 +2,14 @@ package dev.stow.backup.ui
 
 import android.app.Application
 import android.net.Uri
+import android.os.Environment
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.stow.backup.BuildConfig
 import dev.stow.backup.StowApplication
+import dev.stow.backup.engine.ApkInstaller
 import dev.stow.backup.engine.AppUpdateInfo
+import dev.stow.backup.engine.RestoredAppPackage
 import dev.stow.backup.data.db.BackupIssueEntity
 import dev.stow.backup.data.db.BackupRunEntity
 import dev.stow.backup.data.model.ActiveTransferState
@@ -63,7 +66,7 @@ data class StowUiState(
     val auditResult: IntegrityAuditResult? = null,
     val isAuditing: Boolean = false,
     val availableCustomFolders: List<File> = emptyList(),
-    val restoredApkFiles: List<File> = emptyList(),
+    val restoredApps: List<RestoredAppPackage> = emptyList(),
     val restoredFilesSummary: RestoredFilesSummary = RestoredFilesSummary(),
     val isDeletingRestored: Boolean = false,
     val availableUpdate: AppUpdateInfo? = null,
@@ -168,6 +171,12 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         viewModelScope.launch {
+            ApkInstaller.installEvents.collect { msg ->
+                _messages.tryEmit(msg)
+            }
+        }
+
+        viewModelScope.launch {
             container.wifiPortalServer.state.collect { portal ->
                 _uiState.update { it.copy(wifiPortal = portal) }
             }
@@ -190,12 +199,19 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                 indexedFiles = indexed
             )
             val restoredSummary = container.restoreEngine.getRestoredFilesSummary()
+            val discoveredApps = withContext(Dispatchers.IO) {
+                ApkInstaller.discoverRestoredApps(
+                    Environment.getExternalStorageDirectory(),
+                    getApplication<Application>().packageManager
+                )
+            }
             _uiState.update {
                 it.copy(
                     permissions = perms,
                     detectedVolumes = volumes,
                     availableCustomFolders = folders,
                     categories = categories,
+                    restoredApps = discoveredApps,
                     restoredFilesSummary = restoredSummary,
                     isScanning = false
                 )
@@ -206,7 +222,13 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshRestoredFilesSummary() {
         viewModelScope.launch {
             val summary = container.restoreEngine.getRestoredFilesSummary()
-            _uiState.update { it.copy(restoredFilesSummary = summary) }
+            val discoveredApps = withContext(Dispatchers.IO) {
+                ApkInstaller.discoverRestoredApps(
+                    Environment.getExternalStorageDirectory(),
+                    getApplication<Application>().packageManager
+                )
+            }
+            _uiState.update { it.copy(restoredFilesSummary = summary, restoredApps = discoveredApps) }
         }
     }
 
@@ -219,7 +241,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update {
                     it.copy(
                         isDeletingRestored = false,
-                        restoredApkFiles = emptyList(),
+                        restoredApps = emptyList(),
                         restoredFilesSummary = RestoredFilesSummary()
                     )
                 }
@@ -549,7 +571,6 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                     passphrase = passphrase?.toCharArray()
                 )
             }.onSuccess { outcome ->
-                _uiState.update { it.copy(restoredApkFiles = outcome.restoredApkFiles) }
                 refreshDeviceState()
                 _messages.tryEmit(outcome.run.notes ?: "Restore completed")
             }.onFailure { err ->
@@ -565,7 +586,6 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             runCatching {
                 container.restoreEngine.restoreFromZipUri(uri, conflictStrategy)
             }.onSuccess { outcome ->
-                _uiState.update { it.copy(restoredApkFiles = outcome.restoredApkFiles) }
                 refreshDeviceState()
                 _messages.tryEmit(outcome.run.notes ?: "ZIP archive restored")
             }.onFailure { err ->

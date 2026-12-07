@@ -379,9 +379,9 @@ class RestoreEngine(
                                 }
                             }
                             BackupCategory.APPS -> {
-                                val fileName = cleanRel.substringAfterLast('/')
+                                val appRel = cleanRel.removePrefix("${BackupCategory.APPS.folderName}/").trimStart('/')
                                 val dest = resolveTargetFile(
-                                    File(storageRoot, "Download/StowRestoredApks/$fileName"),
+                                    File(storageRoot, "Download/StowRestoredApks/$appRel"),
                                     conflictStrategy
                                 )
                                 if (dest == null) skippedFiles++ else {
@@ -701,7 +701,8 @@ class RestoreEngine(
                                     }
                                 }
                                 name.startsWith("${BackupCategory.APPS.folderName}/") -> {
-                                    val dest = resolveTargetFile(File(storageRoot, "Download/StowRestoredApks/${name.substringAfterLast('/')}"), conflictStrategy)
+                                    val appRel = name.removePrefix("${BackupCategory.APPS.folderName}/").trimStart('/')
+                                    val dest = resolveTargetFile(File(storageRoot, "Download/StowRestoredApks/$appRel"), conflictStrategy)
                                     if (dest == null) skippedFiles++ else {
                                         val (len, sha) = copyZipEntryAndVerify(zis, dest, mtime, expectedSha)
                                         totalExtractedBytes += len; hashes += "$name:$sha"
@@ -1052,8 +1053,10 @@ class RestoreEngine(
                 cleanName.startsWith("${BackupCategory.CONTACTS.folderName}/") ||
                 cleanName.startsWith("${BackupCategory.CALENDAR.folderName}/") ->
                 File(storageRoot, "Documents/StowRestored/Resumable/$cleanName")
-            cleanName.startsWith("${BackupCategory.APPS.folderName}/") ->
-                File(storageRoot, "Download/StowRestoredApks/${cleanName.substringAfterLast('/')}")
+            cleanName.startsWith("${BackupCategory.APPS.folderName}/") -> {
+                val appRel = cleanName.removePrefix("${BackupCategory.APPS.folderName}/").trimStart('/')
+                File(storageRoot, "Download/StowRestoredApks/$appRel")
+            }
             else -> resolveRestoreFileDestination(storageRoot, cleanName)
         }
     }

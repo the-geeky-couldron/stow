@@ -77,6 +77,7 @@ import androidx.navigation.compose.rememberNavController
 import dev.stow.backup.data.model.ArchivePackaging
 import dev.stow.backup.data.model.RestoreConflictStrategy
 import dev.stow.backup.data.model.StorageFormat
+import dev.stow.backup.engine.RestoredAppPackage
 import java.io.File
 import dev.stow.backup.ui.components.PassphrasePromptDialog
 import dev.stow.backup.ui.screens.BackupScreen
@@ -109,7 +110,8 @@ fun StowApp(
     onRequestLinkUsb: () -> Unit,
     onRequestLinkSd: () -> Unit,
     onRequestImportZip: (RestoreConflictStrategy) -> Unit,
-    onInstallRestoredApk: (File) -> Unit,
+    onInstallRestoredApp: (RestoredAppPackage) -> Unit,
+    onInstallSingleApk: (File) -> Unit,
     onRequestAllFilesAccess: () -> Unit,
     onRequestRuntimePermissions: () -> Unit
 ) {
@@ -147,7 +149,7 @@ fun StowApp(
 
     LaunchedEffect(Unit) {
         viewModel.installApkEvents.collect { apkFile ->
-            onInstallRestoredApk(apkFile)
+            onInstallSingleApk(apkFile)
         }
     }
 
@@ -372,7 +374,7 @@ fun StowApp(
                                 onSelectDestination = viewModel::selectDestination,
                                 onBrowseFolderViaSaf = onRequestLinkUsb,
                                 onImportZipBackup = onRequestImportZip,
-                                onInstallRestoredApk = onInstallRestoredApk,
+                                onInstallRestoredApp = onInstallRestoredApp,
                                 onReloadSnapshots = { viewModel.loadSnapshotsForDestination() },
                                 onVerifySnapshot = viewModel::auditSnapshot,
                                 onStartRestore = viewModel::startRestore,

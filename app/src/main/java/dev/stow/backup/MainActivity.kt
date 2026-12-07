@@ -14,11 +14,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
-import androidx.core.content.FileProvider
+import androidx.lifecycle.lifecycleScope
 import dev.stow.backup.data.model.DestinationType
 import dev.stow.backup.data.model.RestoreConflictStrategy
+import dev.stow.backup.engine.ApkInstaller
+import dev.stow.backup.engine.RestoredAppPackage
 import dev.stow.backup.ui.StowApp
 import dev.stow.backup.ui.StowViewModel
+import kotlinx.coroutines.launch
 import java.io.File
 
 class MainActivity : ComponentActivity() {
@@ -26,6 +29,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: StowViewModel by viewModels()
     private var pendingSafType: DestinationType = DestinationType.USB_OTG
     private var pendingZipConflictStrategy: RestoreConflictStrategy = RestoreConflictStrategy.SKIP_EXISTING
+    private var pendingInstallPackage: RestoredAppPackage? = null
 
     private val openDocumentTreeLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -47,6 +51,18 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) {
         viewModel.refreshDeviceState()
+    }
+
+    private val unknownSourcesLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        val pending = pendingInstallPackage
+        pendingInstallPackage = null
+        if (pending != null && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls())) {
+            launchPackageInstaller(pending)
+        } else if (pending != null) {
+            Toast.makeText(this, "Enable 'Install unknown apps' for Stow to install ${pending.displayName}.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private val runtimePermissionsLauncher = registerForActivityResult(
@@ -71,7 +87,8 @@ class MainActivity : ComponentActivity() {
                     pendingZipConflictStrategy = strategy
                     openZipLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
                 },
-                onInstallRestoredApk = { apkFile -> installRestoredApk(apkFile) },
+                onInstallRestoredApp = { pkg -> installAppPackage(pkg) },
+                onInstallSingleApk = { apkFile -> installAppPackage(ApkInstaller.fromSingleApk(apkFile, packageManager)) },
                 onRequestAllFilesAccess = { requestAllFilesAccess() },
                 onRequestRuntimePermissions = { requestRuntimePermissions() }
             )
@@ -139,20 +156,33 @@ class MainActivity : ComponentActivity() {
         runtimePermissionsLauncher.launch(perms.toTypedArray())
     }
 
-    private fun installRestoredApk(apkFile: File) {
-        if (!apkFile.exists()) {
+    private fun installAppPackage(pkg: RestoredAppPackage) {
+        if (pkg.apkFiles.none { it.exists() }) {
             Toast.makeText(this, "APK file no longer exists", Toast.LENGTH_SHORT).show()
             return
         }
-        runCatching {
-            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apkFile)
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            pendingInstallPackage = pkg
+            Toast.makeText(this, "Allow 'Install unknown apps' for Stow, then return to install.", Toast.LENGTH_LONG).show()
+            val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                data = Uri.parse("package:$packageName")
             }
-            startActivity(intent)
-        }.onFailure {
-            Toast.makeText(this, "Enable 'Install unknown apps' for Stow to install restored APKs.", Toast.LENGTH_LONG).show()
+            runCatching { unknownSourcesLauncher.launch(intent) }.onFailure {
+                pendingInstallPackage = null
+                Toast.makeText(this, "Open Android Settings → Install unknown apps → Allow Stow.", Toast.LENGTH_LONG).show()
+            }
+            return
+        }
+        launchPackageInstaller(pkg)
+    }
+
+    private fun launchPackageInstaller(pkg: RestoredAppPackage) {
+        Toast.makeText(this, "Preparing installer for ${pkg.displayName}…", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val result = ApkInstaller.installPackage(this@MainActivity, pkg)
+            result.onFailure { err ->
+                Toast.makeText(this@MainActivity, "Install failed: ${err.message ?: "invalid APK"}", Toast.LENGTH_LONG).show()
+            }
         }
     }
 }
