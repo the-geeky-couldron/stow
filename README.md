@@ -8,6 +8,9 @@
   <a href="https://github.com/the-geeky-couldron/stow/releases/latest">
     <img src="https://img.shields.io/github/v/release/the-geeky-couldron/stow?style=for-the-badge&color=165B52&label=Latest%20Release" alt="Latest Release" />
   </a>
+  <a href="https://github.com/the-geeky-couldron/stow/releases">
+    <img src="https://img.shields.io/github/downloads/the-geeky-couldron/stow/total?style=for-the-badge&color=165B52&label=Downloads" alt="Downloads" />
+  </a>
   <a href="https://github.com/the-geeky-couldron/stow/actions/workflows/build-and-release.yml">
     <img src="https://img.shields.io/github/actions/workflow/status/the-geeky-couldron/stow/build-and-release.yml?style=for-the-badge&label=CI%20Builds" alt="Build Status" />
   </a>
