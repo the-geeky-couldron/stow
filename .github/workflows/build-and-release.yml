@@ -184,10 +184,10 @@ jobs:
           cp build/dev.stow.desktop.appdata.xml /tmp/stow-appdir/squashfs-root/usr/share/metainfo/dev.stow.desktop.appdata.xml
           chmod -R a+rX /tmp/stow-appdir/squashfs-root
           chmod a+rx /tmp/stow-appdir/squashfs-root/AppRun
-          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 /tmp/appimagetool.AppImage \
+          (cd dist && ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 /tmp/appimagetool.AppImage \
             -u "gh-releases-zsync|the-geeky-couldron|stow|latest|Stow-*-x86_64.AppImage.zsync" \
             /tmp/stow-appdir/squashfs-root \
-            "dist/$APPIMAGE_BASENAME"
+            "$APPIMAGE_BASENAME")
           ls -lh "dist/$APPIMAGE_BASENAME" "dist/${APPIMAGE_BASENAME}.zsync"
 
       - name: Upload ${{ matrix.os_label }} installer artifacts
