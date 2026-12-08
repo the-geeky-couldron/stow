@@ -1,11 +1,20 @@
 import React from 'react';
 import {Composition, Still} from 'remotion';
 import {StowWalkthrough} from './StowWalkthrough';
+import {StowShowcaseLong} from './StowShowcaseLong';
 import {ArchitectureDiagram, DesktopPreview, HeroBanner, ScreensShowcase} from './Stills';
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="StowShowcaseLong"
+        component={StowShowcaseLong}
+        durationInFrames={645}
+        fps={30}
+        width={1280}
+        height={720}
+      />
       <Composition
         id="StowWalkthrough"
         component={StowWalkthrough}

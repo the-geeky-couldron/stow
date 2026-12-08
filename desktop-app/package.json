@@ -1,7 +1,7 @@
 {
   "name": "stow-desktop",
   "productName": "Stow",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Stow USB-C desktop companion for offline, zero-staging smart-compressed Android phone backup and restore.",
   "homepage": "https://github.com/the-geeky-couldron/stow",
   "repository": {
@@ -78,7 +78,14 @@
     "linux": {
       "icon": "build/icon.png",
       "category": "Utility",
-      "maintainer": "Stow Contributors",
+      "maintainer": "The Geeky Couldron <noreply@github.com>",
+      "artifactName": "Stow-${version}-${arch}.${ext}",
+      "desktop": {
+        "Name": "Stow",
+        "Comment": "Offline USB-C backup & restore companion for Android",
+        "Terminal": "false",
+        "Categories": "Utility;Archiving;"
+      },
       "target": [
         {
           "target": "AppImage",

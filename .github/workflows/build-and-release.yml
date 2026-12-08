@@ -130,6 +130,7 @@ jobs:
             artifact_name: stow-desktop-linux
             artifact_glob: |
               desktop-app/dist/*.AppImage
+              desktop-app/dist/*.AppImage.zsync
               desktop-app/dist/*.deb
     steps:
       - name: Checkout repository
@@ -162,6 +163,25 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: ${{ matrix.build_cmd }}
 
+      - name: Repack Linux AppImage with modern static runtime and zsync update info
+        if: matrix.os_label == 'Linux'
+        working-directory: desktop-app
+        shell: bash
+        run: |
+          sudo apt-get update && sudo apt-get install -y zsync
+          curl -fsSL -o /tmp/appimagetool.AppImage https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool.AppImage
+          APPIMAGE_FILE="$(ls dist/Stow-*-x86_64.AppImage | head -n 1)"
+          APPIMAGE_BASENAME="$(basename "$APPIMAGE_FILE")"
+          rm -rf /tmp/stow-appdir
+          mkdir -p /tmp/stow-appdir
+          (cd /tmp/stow-appdir && APPIMAGE_EXTRACT_AND_RUN=1 "$GITHUB_WORKSPACE/desktop-app/$APPIMAGE_FILE" --appimage-extract >/dev/null)
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 /tmp/appimagetool.AppImage \
+            -u "gh-releases-zsync|the-geeky-couldron|stow|latest|Stow-*-x86_64.AppImage.zsync" \
+            /tmp/stow-appdir/squashfs-root \
+            "dist/$APPIMAGE_BASENAME"
+          ls -lh "dist/$APPIMAGE_BASENAME" "dist/${APPIMAGE_BASENAME}.zsync"
+
       - name: Upload ${{ matrix.os_label }} installer artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -187,7 +207,7 @@ jobs:
       - name: Remove test report folder from release assets and compute SHA-256 checksums
         run: |
           mkdir -p release-files
-          find release-bundle -maxdepth 2 -type f \( -name "*.apk" -o -name "*.dmg" -o -name "*.zip" -o -name "*.exe" -o -name "*.AppImage" -o -name "*.deb" \) -exec cp {} release-files/ \;
+          find release-bundle -maxdepth 2 -type f \( -name "*.apk" -o -name "*.dmg" -o -name "*.zip" -o -name "*.exe" -o -name "*.AppImage" -o -name "*.AppImage.zsync" -o -name "*.deb" \) -exec cp {} release-files/ \;
           (cd release-files && sha256sum * > SHA256SUMS.txt)
           ls -lh release-files/
           cat release-files/SHA256SUMS.txt

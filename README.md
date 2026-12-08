@@ -2,6 +2,8 @@
   <img src="docs/media/stow-hero-banner.png" alt="Stow — Offline Whole-Phone Backup for Android, Windows, macOS, and Linux" width="100%" />
 </p>
 
+# Stow
+
 <p align="center">
   <a href="https://github.com/the-geeky-couldron/stow/releases/latest">
     <img src="https://img.shields.io/github/v/release/the-geeky-couldron/stow?style=for-the-badge&color=165B52&label=Latest%20Release" alt="Latest Release" />
@@ -37,7 +39,7 @@
 </p>
 
 <p align="center">
-  <sub>Rendered with Remotion · <a href="docs/media/stow-promo.mp4">Download HD 720p MP4 (1.1 MB)</a> · Source in <code>promo-video/</code></sub>
+  <sub>Rendered with Remotion · <a href="docs/media/stow-showcase-full.mp4">Full 21s HD Showcase MP4 (1.1 MB)</a> · <a href="docs/media/stow-promo.mp4">Quick 10s HD MP4</a> · Source in <code>promo-video/</code></sub>
 </p>
 
 ---
@@ -51,7 +53,7 @@ Grab the latest signed installers from **[GitHub Releases](https://github.com/th
 | **Android** | `Stow-Android-v*.apk` | Permanently signed (v2 + v3 RSA-2048), Android 8.0–16 (API 26–35) |
 | **macOS** | `Stow-Desktop-mac-arm64-*.dmg` · `x64-*.dmg` | Apple Silicon (`M1–M4`) & Intel `.dmg` and `.zip` |
 | **Windows** | `Stow-Desktop-Windows-Setup-x64-*.exe` · `Portable-*.exe` | NSIS installer + zero-install portable `.exe` |
-| **Linux** | `Stow-Desktop-linux-x86_64-*.AppImage` · `amd64-*.deb` | Universal `AppImage` + Debian/Ubuntu `.deb` |
+| **Linux** | `Stow-*-x86_64.AppImage` (`.zsync` included) · `Stow-*-amd64.deb` | Modern AppImage with embedded `AppImageUpdate` (`gh-releases-zsync`) + Debian/Ubuntu `.deb` |
 | **Checksums** | `SHA256SUMS.txt` | Cryptographic verification for every release artifact |
 
 ---
