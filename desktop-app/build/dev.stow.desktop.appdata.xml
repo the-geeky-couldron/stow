@@ -13,7 +13,7 @@
       archive storage used on the phone.
     </p>
   </description>
-  <launchable type="desktop-id">stow-desktop.desktop</launchable>
+  <launchable type="desktop-id">dev.stow.desktop.desktop</launchable>
   <url type="homepage">https://github.com/the-geeky-couldron/stow</url>
   <url type="bugtracker">https://github.com/the-geeky-couldron/stow/issues</url>
   <developer id="io.github.the-geeky-couldron">

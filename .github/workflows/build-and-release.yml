@@ -176,8 +176,12 @@ jobs:
           rm -rf /tmp/stow-appdir
           mkdir -p /tmp/stow-appdir
           (cd /tmp/stow-appdir && APPIMAGE_EXTRACT_AND_RUN=1 "$GITHUB_WORKSPACE/desktop-app/$APPIMAGE_FILE" --appimage-extract >/dev/null)
-          mkdir -p /tmp/stow-appdir/squashfs-root/usr/share/metainfo
-          cp build/stow-desktop.appdata.xml /tmp/stow-appdir/squashfs-root/usr/share/metainfo/stow-desktop.appdata.xml
+          mkdir -p /tmp/stow-appdir/squashfs-root/usr/share/metainfo /tmp/stow-appdir/squashfs-root/usr/share/applications
+          if [ -f /tmp/stow-appdir/squashfs-root/stow-desktop.desktop ]; then
+            mv /tmp/stow-appdir/squashfs-root/stow-desktop.desktop /tmp/stow-appdir/squashfs-root/dev.stow.desktop.desktop
+          fi
+          cp /tmp/stow-appdir/squashfs-root/dev.stow.desktop.desktop /tmp/stow-appdir/squashfs-root/usr/share/applications/dev.stow.desktop.desktop
+          cp build/dev.stow.desktop.appdata.xml /tmp/stow-appdir/squashfs-root/usr/share/metainfo/dev.stow.desktop.appdata.xml
           chmod -R a+rX /tmp/stow-appdir/squashfs-root
           chmod a+rx /tmp/stow-appdir/squashfs-root/AppRun
           ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 /tmp/appimagetool.AppImage \
