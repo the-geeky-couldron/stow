@@ -1,5 +1,7 @@
 package dev.stow.backup.engine
 
+import dev.stow.backup.R
+import dev.stow.backup.util.tr
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -150,7 +152,7 @@ object CryptoEngine {
         val dis = DataInputStream(input)
         val header = ByteArray(MAGIC.size)
         dis.readFully(header)
-        require(header.contentEquals(MAGIC)) { "Invalid encrypted Stow file header." }
+        require(header.contentEquals(MAGIC)) { tr(R.string.err_bad_vault) }
 
         val salt = ByteArray(SALT_LEN)
         val iv = ByteArray(IV_LEN)
@@ -207,7 +209,7 @@ object CryptoEngine {
         val dis = DataInputStream(input)
         val header = ByteArray(MAGIC.size)
         dis.readFully(header)
-        require(header.contentEquals(MAGIC)) { "Invalid encrypted Stow file header." }
+        require(header.contentEquals(MAGIC)) { tr(R.string.err_bad_vault) }
 
         val salt = ByteArray(SALT_LEN)
         val iv = ByteArray(IV_LEN)
@@ -236,3 +238,4 @@ object CryptoEngine {
     private fun ByteArray.toHexString(): String =
         joinToString("") { "%02x".format(it) }
 }
+

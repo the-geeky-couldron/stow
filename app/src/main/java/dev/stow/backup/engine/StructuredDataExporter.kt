@@ -10,14 +10,14 @@ import android.provider.CalendarContract
 import android.provider.CallLog
 import android.provider.ContactsContract
 import android.provider.Telephony
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 @Serializable
 data class SmsExportRecord(
@@ -581,3 +581,4 @@ class StructuredDataExporter(private val context: Context) {
         .replace("\"", "&quot;")
         .replace("'", "&apos;")
 }
+

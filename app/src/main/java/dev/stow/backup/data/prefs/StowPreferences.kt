@@ -1,35 +1,44 @@
 package dev.stow.backup.data.prefs
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.stow.backup.R
 import dev.stow.backup.data.model.ArchivePackaging
 import dev.stow.backup.data.model.BackupCategory
 import dev.stow.backup.data.model.BackupMode
 import dev.stow.backup.data.model.CompressionMode
 import dev.stow.backup.data.model.StorageFormat
+import dev.stow.backup.engine.BackupSelection
+import dev.stow.backup.util.tr
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 private val Context.stowDataStore: DataStore<Preferences> by preferencesDataStore(name = "stow_settings")
 
-enum class ThemePreference(val label: String) {
-    SYSTEM("Match system"),
-    LIGHT("Light linen"),
-    DARK("Dark basalt")
+enum class ThemePreference(@StringRes private val labelRes: Int) {
+    SYSTEM(R.string.theme_system),
+    LIGHT(R.string.theme_light),
+    DARK(R.string.theme_dark);
+
+    val label: String get() = tr(labelRes)
 }
 
-enum class ScheduleCadence(val label: String, val intervalHours: Long) {
-    OFF("Manual only", 0L),
-    DAILY("Every day", 24L),
-    WEEKLY("Every week", 168L),
-    MONTHLY("Every 30 days", 720L)
+enum class ScheduleCadence(@StringRes private val labelRes: Int, val intervalHours: Long) {
+    OFF(R.string.cadence_off, 0L),
+    DAILY(R.string.cadence_daily, 24L),
+    WEEKLY(R.string.cadence_weekly, 168L),
+    MONTHLY(R.string.cadence_monthly, 720L);
+
+    val label: String get() = tr(labelRes)
 }
 
 data class StowSettings(
@@ -45,23 +54,25 @@ data class StowSettings(
     val useDynamicColor: Boolean = false,
     val scheduleCadence: ScheduleCadence = ScheduleCadence.OFF,
     val wifiOnlyForNetwork: Boolean = true,
-    val wifiPortalPort: Int = 8765
+    val wifiPortalPort: Int = 8765,
+    val excludedItems: Set<String> = emptySet(),
+    val maxFileBytes: Long? = null,
+    val autoUpdateCheck: Boolean = true,
+    val lastUpdateCheckMs: Long = 0L,
+    val skippedUpdate: String? = null
 ) {
+    val selection: BackupSelection
+        get() = BackupSelection(excluded = excludedItems, maxFileBytes = maxFileBytes)
+
     val storageFormat: StorageFormat
         get() = if (encryptBackups) StorageFormat.ENCRYPTED_VAULT else StorageFormat.MIRROR
 
     val shortFormatChipLabel: String
         get() = when {
-            archivePackaging == ArchivePackaging.COMPRESSED_ARCHIVE && encryptBackups -> "Zip · Lock"
+            archivePackaging == ArchivePackaging.COMPRESSED_ARCHIVE && encryptBackups -> tr(R.string.chip_zip_locked)
             archivePackaging == ArchivePackaging.COMPRESSED_ARCHIVE -> "Zip"
-            encryptBackups -> "Mirror · Lock"
-            else -> "Mirror"
-        }
-
-    val fullFormatLabel: String
-        get() = buildString {
-            append(archivePackaging.label)
-            if (encryptBackups) append(" · AES-256")
+            encryptBackups -> tr(R.string.chip_mirror_locked)
+            else -> tr(R.string.pack_mirror_short)
         }
 }
 
@@ -82,6 +93,11 @@ class StowPreferences(private val context: Context) {
         val SCHEDULE_CADENCE = stringPreferencesKey("schedule_cadence")
         val WIFI_ONLY_NETWORK = booleanPreferencesKey("wifi_only_network")
         val WIFI_PORTAL_PORT = intPreferencesKey("wifi_portal_port")
+        val EXCLUDED_ITEMS = stringSetPreferencesKey("excluded_items")
+        val AUTO_UPDATE_CHECK = booleanPreferencesKey("auto_update_check")
+        val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
+        val SKIPPED_UPDATE = stringPreferencesKey("skipped_update")
+        val MAX_FILE_BYTES = longPreferencesKey("max_file_bytes")
     }
 
     val settingsFlow: Flow<StowSettings> = context.stowDataStore.data.map { prefs ->
@@ -110,7 +126,12 @@ class StowPreferences(private val context: Context) {
                 runCatching { ScheduleCadence.valueOf(it) }.getOrNull()
             } ?: ScheduleCadence.OFF,
             wifiOnlyForNetwork = prefs[Keys.WIFI_ONLY_NETWORK] ?: true,
-            wifiPortalPort = prefs[Keys.WIFI_PORTAL_PORT] ?: 8765
+            wifiPortalPort = prefs[Keys.WIFI_PORTAL_PORT] ?: 8765,
+            excludedItems = prefs[Keys.EXCLUDED_ITEMS] ?: emptySet(),
+            maxFileBytes = prefs[Keys.MAX_FILE_BYTES],
+            autoUpdateCheck = prefs[Keys.AUTO_UPDATE_CHECK] ?: true,
+            lastUpdateCheckMs = prefs[Keys.LAST_UPDATE_CHECK] ?: 0L,
+            skippedUpdate = prefs[Keys.SKIPPED_UPDATE]
         )
     }
 
@@ -152,6 +173,31 @@ class StowPreferences(private val context: Context) {
         }
     }
 
+    suspend fun setDefaultSelection(enabledCategories: Set<BackupCategory>, excludedItems: Set<String>) {
+        context.stowDataStore.edit {
+            it[Keys.ENABLED_CATEGORIES] = enabledCategories.map { c -> c.id }.toSet()
+            it[Keys.EXCLUDED_ITEMS] = excludedItems
+        }
+    }
+
+    suspend fun setAutoUpdateCheck(enabled: Boolean) {
+        context.stowDataStore.edit { it[Keys.AUTO_UPDATE_CHECK] = enabled }
+    }
+
+    suspend fun setLastUpdateCheck(timeMs: Long) {
+        context.stowDataStore.edit { it[Keys.LAST_UPDATE_CHECK] = timeMs }
+    }
+
+    suspend fun setSkippedUpdate(version: String) {
+        context.stowDataStore.edit { it[Keys.SKIPPED_UPDATE] = version }
+    }
+
+    suspend fun setMaxFileBytes(limit: Long?) {
+        context.stowDataStore.edit {
+            if (limit == null) it.remove(Keys.MAX_FILE_BYTES) else it[Keys.MAX_FILE_BYTES] = limit
+        }
+    }
+
     suspend fun addCustomFolder(path: String) {
         context.stowDataStore.edit { prefs ->
             val current = (prefs[Keys.CUSTOM_FOLDERS] ?: emptySet()).toMutableSet()
@@ -184,3 +230,4 @@ class StowPreferences(private val context: Context) {
         context.stowDataStore.edit { it[Keys.WIFI_ONLY_NETWORK] = enabled }
     }
 }
+

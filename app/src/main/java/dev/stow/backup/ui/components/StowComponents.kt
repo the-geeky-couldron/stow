@@ -69,6 +69,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.stow.backup.R
 import dev.stow.backup.data.model.ActiveTransferState
 import dev.stow.backup.data.model.BackupCategory
 import dev.stow.backup.data.model.BackupPhase
@@ -77,6 +78,8 @@ import dev.stow.backup.data.model.RunStatus
 import dev.stow.backup.ui.theme.StowMonoLabel
 import dev.stow.backup.ui.theme.StowMonoValue
 import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.files
+import dev.stow.backup.util.tr
 
 fun categoryIcon(category: BackupCategory): ImageVector = when (category) {
     BackupCategory.PHOTOS_VIDEOS -> Icons.Rounded.PhotoLibrary
@@ -276,7 +279,7 @@ fun ActiveTransferBanner(
                         )
                     } else if (!state.isActive) {
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Dismiss status", tint = fg)
+                            Icon(Icons.Rounded.Close, contentDescription = tr(R.string.banner_dismiss), tint = fg)
                         }
                     }
                 }
@@ -313,9 +316,9 @@ fun ActiveTransferBanner(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         val phases = listOf(
-                            BackupPhase.SCANNING to "Scan",
-                            BackupPhase.EXPORTING_DATA to "Export",
-                            BackupPhase.TRANSFERRING to "Copy",
+                            BackupPhase.SCANNING to tr(R.string.stage_scan),
+                            BackupPhase.EXPORTING_DATA to tr(R.string.stage_export),
+                            BackupPhase.TRANSFERRING to tr(R.string.stage_copy),
                             BackupPhase.VERIFYING to "SHA-256"
                         )
                         phases.forEach { (p, label) ->
@@ -373,13 +376,13 @@ fun ActiveTransferBanner(
                         }
                         if (state.totalFiles > 0) {
                             Text(
-                                text = "${Formatters.count(state.processedFiles)}/${Formatters.count(state.totalFiles)} files",
+                                text = "${Formatters.count(state.processedFiles)}/${files(state.totalFiles)}",
                                 style = StowMonoValue,
                                 color = fg
                             )
                         } else if (state.processedFiles > 0) {
                             Text(
-                                text = "${Formatters.count(state.processedFiles)} files",
+                                text = files(state.processedFiles),
                                 style = StowMonoValue,
                                 color = fg
                             )
@@ -393,7 +396,7 @@ fun ActiveTransferBanner(
                         }
                         state.etaSeconds?.let {
                             Text(
-                                text = "ETA ${Formatters.duration(it)}",
+                                text = tr(R.string.eta, Formatters.duration(it)),
                                 style = StowMonoLabel,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -411,12 +414,12 @@ fun ActiveTransferBanner(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(6.dp))
-                                    Text(if (state.phase == BackupPhase.PAUSED) "Resume" else "Pause")
+                                    Text(if (state.phase == BackupPhase.PAUSED) tr(R.string.action_resume) else tr(R.string.action_pause))
                                 }
                             }
                             if (onCancel != null) {
                                 OutlinedButton(onClick = onCancel) {
-                                    Text("Cancel")
+                                    Text(tr(R.string.action_cancel))
                                 }
                             }
                         }
@@ -430,7 +433,7 @@ fun ActiveTransferBanner(
                     if (!state.manifestDigest.isNullOrBlank()) {
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Manifest ${Formatters.shortDigest(state.manifestDigest)} · ${Formatters.count(state.processedFiles)} files · ${Formatters.bytes(state.totalBytes)}",
+                            text = "${Formatters.shortDigest(state.manifestDigest)} · ${files(state.processedFiles)} · ${Formatters.bytes(state.totalBytes)}",
                             style = StowMonoLabel,
                             color = fg.copy(alpha = 0.85f)
                         )
@@ -465,14 +468,14 @@ fun PassphrasePromptDialog(
                 OutlinedTextField(
                     value = pass,
                     onValueChange = { pass = it; error = null },
-                    label = { Text("Vault passphrase") },
+                    label = { Text(tr(R.string.pass_label)) },
                     singleLine = true,
                     visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         IconButton(onClick = { visible = !visible }) {
                             Icon(
                                 if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                contentDescription = if (visible) "Hide passphrase" else "Show passphrase"
+                                contentDescription = if (visible) tr(R.string.pass_hide) else tr(R.string.pass_show)
                             )
                         }
                     },
@@ -482,7 +485,7 @@ fun PassphrasePromptDialog(
                     OutlinedTextField(
                         value = confirm,
                         onValueChange = { confirm = it; error = null },
-                        label = { Text("Confirm passphrase") },
+                        label = { Text(tr(R.string.pass_confirm)) },
                         singleLine = true,
                         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth()
@@ -501,8 +504,8 @@ fun PassphrasePromptDialog(
             Button(
                 onClick = {
                     when {
-                        pass.length < 6 -> error = "Use at least 6 characters."
-                        confirmPassphrase && pass != confirm -> error = "Passphrases do not match."
+                        pass.length < 6 -> error = tr(R.string.pass_short)
+                        confirmPassphrase && pass != confirm -> error = tr(R.string.pass_mismatch)
                         else -> onConfirm(pass)
                     }
                 }
@@ -511,7 +514,7 @@ fun PassphrasePromptDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(tr(R.string.action_cancel)) }
         }
     )
 }
@@ -523,3 +526,4 @@ fun LedgerDivider() {
         color = MaterialTheme.colorScheme.outlineVariant
     )
 }
+

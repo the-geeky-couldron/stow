@@ -16,22 +16,26 @@ import android.provider.MediaStore
 import android.provider.Telephony
 import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
+import dev.stow.backup.R
 import dev.stow.backup.data.db.IndexedFileEntity
 import dev.stow.backup.data.model.BackupCategory
 import dev.stow.backup.data.model.CategoryScanSummary
 import dev.stow.backup.data.model.DestinationType
 import dev.stow.backup.data.model.PermissionOverview
 import dev.stow.backup.data.model.StorageVolumeInfo
+import dev.stow.backup.util.tr
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 data class ScannedFileItem(
     val category: BackupCategory,
     val file: File,
     val relativePath: String,
     val sizeBytes: Long,
-    val lastModifiedMs: Long
+    val lastModifiedMs: Long,
+    /** Identifies the item in a [BackupSelection]; apps use their package name, which never changes. */
+    val selectionKey: String = relativePath
 )
 
 class DeviceScanner(private val context: Context) {
@@ -79,7 +83,7 @@ class DeviceScanner(private val context: Context) {
             val mounted = vol.state == Environment.MEDIA_MOUNTED
             val (free, total) = if (mounted && path != null) readStatFs(path) else (0L to 0L)
             val desc = vol.getDescription(context).orEmpty().ifBlank {
-                if (vol.isPrimary) "Internal Storage" else "Removable Drive"
+                if (vol.isPrimary) tr(R.string.vol_internal) else tr(R.string.vol_removable)
             }
             val type = when {
                 vol.isPrimary -> DestinationType.MICRO_SD
@@ -133,7 +137,8 @@ class DeviceScanner(private val context: Context) {
     suspend fun scanAllCategories(
         enabledCategoryIds: Set<String>,
         customFolders: Set<String>,
-        indexedFiles: List<IndexedFileEntity>
+        indexedFiles: List<IndexedFileEntity>,
+        selection: BackupSelection = BackupSelection()
     ): List<CategoryScanSummary> = withContext(Dispatchers.IO) {
         val perms = checkPermissions()
         val indexMap = indexedFiles.associateBy { it.relativePath }
@@ -143,19 +148,19 @@ class DeviceScanner(private val context: Context) {
             when (category) {
                 BackupCategory.PHOTOS_VIDEOS -> {
                     val files = collectCategoryFiles(category, customFolders, perms)
-                    buildFileSummary(category, files, indexMap, perms.hasAllFilesAccess || perms.hasMediaPermissions, enabled)
+                    buildFileSummary(category, files, indexMap, perms.hasAllFilesAccess || perms.hasMediaPermissions, enabled, selection)
                 }
                 BackupCategory.DOCUMENTS -> {
                     val files = collectCategoryFiles(category, customFolders, perms)
-                    buildFileSummary(category, files, indexMap, perms.hasAllFilesAccess, enabled)
+                    buildFileSummary(category, files, indexMap, perms.hasAllFilesAccess, enabled, selection)
                 }
                 BackupCategory.AUDIO -> {
                     val files = collectCategoryFiles(category, customFolders, perms)
-                    buildFileSummary(category, files, indexMap, perms.hasAllFilesAccess || perms.hasMediaPermissions, enabled)
+                    buildFileSummary(category, files, indexMap, perms.hasAllFilesAccess || perms.hasMediaPermissions, enabled, selection)
                 }
                 BackupCategory.CUSTOM_FOLDERS -> {
                     val files = collectCategoryFiles(category, customFolders, perms)
-                    buildFileSummary(category, files, indexMap, perms.hasAllFilesAccess, enabled)
+                    buildFileSummary(category, files, indexMap, perms.hasAllFilesAccess, enabled, selection)
                 }
                 BackupCategory.CONTACTS -> {
                     val count = if (perms.hasContacts) queryCount(ContactsContract.Contacts.CONTENT_URI) else 0
@@ -215,7 +220,7 @@ class DeviceScanner(private val context: Context) {
                 }
                 BackupCategory.APPS -> {
                     val apks = collectUserApkFiles()
-                    buildFileSummary(category, apks, indexMap, true, enabled)
+                    buildFileSummary(category, apks, indexMap, true, enabled, selection)
                 }
             }
         }
@@ -302,6 +307,7 @@ class DeviceScanner(private val context: Context) {
                 ?.filter { it.exists() && it.canRead() }
                 .orEmpty()
 
+            val selectionKey = "${BackupCategory.APPS.folderName}/${app.packageName}"
             if (splitFiles.isEmpty()) {
                 val rel = "${BackupCategory.APPS.folderName}/${label}_${app.packageName}.apk"
                 result += ScannedFileItem(
@@ -309,7 +315,8 @@ class DeviceScanner(private val context: Context) {
                     file = baseFile,
                     relativePath = rel,
                     sizeBytes = baseFile.length(),
-                    lastModifiedMs = baseFile.lastModified()
+                    lastModifiedMs = baseFile.lastModified(),
+                    selectionKey = selectionKey
                 )
             } else {
                 // Modern Play Store App Bundle: preserve base.apk + every split_config.*.apk together
@@ -319,7 +326,8 @@ class DeviceScanner(private val context: Context) {
                     file = baseFile,
                     relativePath = "$bundleFolder/base.apk",
                     sizeBytes = baseFile.length(),
-                    lastModifiedMs = baseFile.lastModified()
+                    lastModifiedMs = baseFile.lastModified(),
+                    selectionKey = selectionKey
                 )
                 for (split in splitFiles) {
                     result += ScannedFileItem(
@@ -327,7 +335,8 @@ class DeviceScanner(private val context: Context) {
                         file = split,
                         relativePath = "$bundleFolder/${split.name}",
                         sizeBytes = split.length(),
-                        lastModifiedMs = split.lastModified()
+                        lastModifiedMs = split.lastModified(),
+                        selectionKey = selectionKey
                     )
                 }
             }
@@ -408,11 +417,13 @@ class DeviceScanner(private val context: Context) {
 
     private fun buildFileSummary(
         category: BackupCategory,
-        files: List<ScannedFileItem>,
+        allFiles: List<ScannedFileItem>,
         indexMap: Map<String, IndexedFileEntity>,
         permissionGranted: Boolean,
-        enabled: Boolean
+        enabled: Boolean,
+        selection: BackupSelection
     ): CategoryScanSummary {
+        val (files, leftOut) = allFiles.partition { selection.includes(it) }
         var totalBytes = 0L
         var deltaCount = 0
         var deltaBytes = 0L
@@ -431,7 +442,8 @@ class DeviceScanner(private val context: Context) {
             deltaItemCount = deltaCount,
             deltaBytes = deltaBytes,
             permissionGranted = permissionGranted,
-            enabled = enabled
+            enabled = enabled,
+            leftOutCount = leftOut.size
         )
     }
 
@@ -448,3 +460,4 @@ class DeviceScanner(private val context: Context) {
         }.getOrDefault(0L to 0L)
     }
 }
+

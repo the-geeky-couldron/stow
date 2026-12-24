@@ -1,0 +1,219 @@
+{
+  "brand.sub": "USB-C コンパニオン",
+  "nav.backup": "スマホをバックアップ",
+  "nav.restore": "スマホに復元",
+  "nav.archive": "アーカイブを確認",
+  "nav.cleanup": "スマホの整理",
+  "conn.title": "接続中の Android",
+  "conn.scan": "スキャン",
+  "conn.scanning": "スマホを探しています…",
+  "conn.tunnel": "USB-C で接続",
+  "conn.pair": "ペアリング",
+  "conn.pin": "6 桁の PIN",
+  "conn.portal": "ブラウザで開く",
+  "update.check": "アップデートを確認",
+  "update.checking": "確認中…",
+  "update.auto": "自動で確認",
+  "lang.label": "言語",
+  "lang.system": "システムの言語",
+  "update.download": "アップデートをダウンロード",
+  "update.retry": "再試行",
+  "update.notes": "新機能",
+  "update.skip": "このバージョンをスキップ",
+  "update.later": "あとで",
+  "cancel": "キャンセル",
+  "close": "閉じる",
+  "update.title": "バージョン {version} を利用できます",
+  "update.sub": "現在のバージョン：{current} · {size}",
+  "update.manual": "現在のバージョン：{current} · このバージョンには Stow が確認できるファイルがありません。リリースページからダウンロードしてください。",
+  "update.page": "リリースページを開く",
+  "update.none": "最新バージョンです（{version}）",
+  "update.downloading": "ダウンロード中 {percent}%",
+  "update.no_notes": "このバージョンの説明はありません。",
+  "update.done": "Stow {version} をダウンロードして確認しました。次の場所からインストールを完了してください：{path}",
+  "hero.badge": "スマホに追加の空き容量は不要です",
+  "hero.start": "スマホをペアリングして始めましょう",
+  "hero.start_sub": "Android スマホを USB-C で接続し、「USB-C で接続」を押してから、スマホの Stow に表示される 6 桁の PIN を入力してください。",
+  "hero.phone": "{model} · {size}",
+  "hero.phone_sub": {
+    "other": "{android} · {n} 件"
+  },
+  "backup.heading": "このパソコンにバックアップ",
+  "backup.folder": "保存先フォルダ",
+  "backup.pick_folder": "フォルダを選ぶ",
+  "backup.what": "バックアップする内容",
+  "backup.choose": "選ぶ…",
+  "backup.everything": "スマホ内のすべて",
+  "backup.some": "対象：{list}",
+  "backup.left_out": {
+    "other": "{list} · 選択により除外：{n}"
+  },
+  "backup.compression": "圧縮",
+  "backup.compression_sub": "スマートでは書類やテキストを圧縮し、写真と動画はすでに圧縮済みのためそのままコピーします。",
+  "backup.smart": "スマート（推奨）",
+  "backup.all": "すべて圧縮",
+  "backup.start": "スマホをバックアップ",
+  "reveal": "フォルダで表示",
+  "inventory.heading": "スマホ内",
+  "inventory.empty": "先にスマホをペアリングしてください。",
+  "items": {
+    "other": "{n} 件"
+  },
+  "restore.title": "バックアップをスマホに復元",
+  "restore.sub": ".zip または暗号化された .stow.enc バックアップを USB-C でスマホに送ります。スマホにアーカイブ用の空き容量は不要です。",
+  "restore.heading": "バックアップアーカイブ",
+  "restore.drop": "Stow のバックアップをここにドロップ",
+  "restore.drop_sub": "またはパソコンから選んでください。",
+  "restore.browse": "アーカイブを選ぶ",
+  "restore.conflict": "同じファイルがスマホにある場合",
+  "restore.conflict_sub": "スマホにすでにファイルがあるときの Stow の動作です。",
+  "restore.skip": "スマホのファイルを残す",
+  "restore.overwrite": "置き換える",
+  "restore.keep_both": "両方残す",
+  "restore.pass": "パスフレーズ",
+  "restore.pass_sub": "暗号化された .stow.enc バックアップを開くために必要です。",
+  "restore.start": "スマホに復元",
+  "archive.title": "バックアップを確認",
+  "archive.sub": ".zip バックアップの中身を見て、すべてのファイルが正常か確認できます。スマホは不要です。",
+  "archive.drop": "Stow のバックアップをここにドロップ",
+  "archive.verify": "すべてのファイルを検証",
+  "archive.restore": "このバックアップを復元",
+  "archive.result": "結果",
+  "archive.contents": "このバックアップの中身",
+  "search": "検索",
+  "archive.summary": {
+    "other": "{n} 個のファイル · {size}"
+  },
+  "archive.no_sums": "このアーカイブにはチェックサムの一覧がないため、Stow はファイルが読めることしか確認できません。スマホの内容と一致するかは確認できません。",
+  "archive.intact": {
+    "other": "すべてのファイルは正常です ({n})"
+  },
+  "archive.intact_sub": "すべてのファイルが、バックアップ時に記録したチェックサムと一致しています。",
+  "archive.readable": {
+    "other": "読み取り可能：{n}"
+  },
+  "archive.problems": "このバックアップには問題があります",
+  "archive.verified": {
+    "other": "正常：{n}"
+  },
+  "archive.mismatched": {
+    "other": "破損：{n}"
+  },
+  "archive.missing": {
+    "other": "不足：{n}"
+  },
+  "archive.unlisted": {
+    "other": "チェックサムなし：{n}"
+  },
+  "more": {
+    "other": "ほか {n} 件"
+  },
+  "archive.show_more": "さらに表示",
+  "cleanup.title": "このスマホに復元したファイル",
+  "cleanup.sub": "Stow がスマホに復元したファイルを一度にすべて削除します。バックアップには一切触れません。",
+  "cleanup.heading": "復元したファイル",
+  "cleanup.now": "現在スマホにあるもの",
+  "cleanup.pair": "先にスマホをペアリングしてください。",
+  "cleanup.count": {
+    "other": "{n} 個のファイル · {size}"
+  },
+  "cleanup.none": "スマホに復元したファイルはありません。",
+  "cleanup.refresh": "更新",
+  "cleanup.scope": "削除されるもの",
+  "cleanup.scope_sub": "Stow が復元したファイル。Documents/StowRestored/ と Download/StowRestoredApks/ フォルダも含みます。新しい写真とバックアップは残ります。",
+  "cleanup.confirm": "完全に削除しますか？",
+  "cleanup.confirm_sub": "DELETE と入力すると、接続中のスマホから復元したファイルをすべて完全に削除します。",
+  "cleanup.delete": "すべて削除",
+  "cleanup.ask": "復元したファイルをすべて削除",
+  "cleanup.type": "確認のため、大文字で DELETE と入力してください。",
+  "cleanup.done": {
+    "other": "復元したファイルを削除しました：{n}。"
+  },
+  "cleanup.failed": {
+    "other": "削除できませんでした：{n}。"
+  },
+  "done": "完了",
+  "picker.sub": "含めたくないものはチェックを外してください。カテゴリは記憶されます。フォルダとファイルの選択は Stow を閉じるまで有効です。",
+  "picker.all": "すべてを選択",
+  "picker.total": {
+    "other": "{n} 個のファイル · {size}"
+  },
+  "picker.pair_first": "先にスマホをペアリングしてください。",
+  "picker.none": "一致するものはありません",
+  "picker.more": {
+    "other": "さらに表示 ({n})"
+  },
+  "picker.open": "{name} を開く",
+  "cat.photos_videos": "写真と動画",
+  "cat.documents": "書類とダウンロード",
+  "cat.audio": "音声と録音",
+  "cat.contacts": "連絡先",
+  "cat.sms": "SMS メッセージ",
+  "cat.call_logs": "通話履歴",
+  "cat.calendar": "カレンダー",
+  "cat.apps": "インストール済みアプリ（APK）",
+  "cat.custom_folders": "追加のフォルダ",
+  "conn.unlock": "スマホのロックを解除し、USB デバッグを許可してください。",
+  "conn.none": "USB で接続された Android スマホが見つかりません。",
+  "conn.found": "接続済み: {model}",
+  "conn.first": "先に、USB デバッグをオンにした Android スマホを接続してください。",
+  "conn.ready": "接続しました。スマホの Stow に表示される 6 桁の PIN を入力してください。",
+  "conn.paired": "{model} とペアリングしました。",
+  "conn.enter_pin": "スマホの Stow に表示される 6 桁の PIN を入力してください。",
+  "progress.backup": "スマホをバックアップ中…",
+  "progress.packing": "アーカイブを作成中…",
+  "progress.verifying": "すべてのファイルを確認中…",
+  "progress.restore": "スマホに復元中…",
+  "progress.finishing": "スマホ側で仕上げ中…",
+  "progress.waiting": "スマホを待っています…",
+  "progress.resumed": {
+    "other": "再開中。コピー済み：{n}"
+  },
+  "progress.speed": "{size}/s",
+  "progress.eta_s": "残り {s} 秒",
+  "progress.eta_m": "残り {m} 分 {s} 秒",
+  "progress.eta_h": "残り {h} 時間 {m} 分",
+  "backup.done": {
+    "other": "バックアップが完了しました：{n} 個のファイル、{size}。すべてのファイルを確認しました。"
+  },
+  "backup.done_saved": "圧縮で {percent}% 節約しました。",
+  "backup.done_left_out": {
+    "other": "選択により除外：{n}。"
+  },
+  "backup.vanished": {
+    "other": "バックアップ中にスマホから削除されたため含まれないもの：{n}。"
+  },
+  "backup.done_path": "保存先：{path}",
+  "restore.done": {
+    "other": "復元が完了しました：{n} 個のファイル。"
+  },
+  "restore.done_skipped": {
+    "other": "すでにあったもの：{n}。"
+  },
+  "restore.done_failed": {
+    "other": "復元できませんでした（{n}）：{list}"
+  },
+  "notify.failed": "Stow が停止しました",
+  "err.cancelled": "キャンセルしました。もう一度開始すると、続きから再開します。",
+  "err.connection_lost": "スマホとの接続が切れました（{detail}）。ケーブルを接続し直してもう一度開始すると、続きから再開します。",
+  "err.file_error": "このパソコンのファイルを読み書きできませんでした：{path}（{detail}）",
+  "err.archive_unreadable": "このアーカイブは破損しているか、.zip バックアップではありません（{detail}）。",
+  "err.archive_encrypted": "暗号化された .stow.enc バックアップは、スマホの Stow でのみ確認できます。復元はここからでもできます。",
+  "err.archive_empty": "このアーカイブに復元できるファイルはありません。",
+  "err.wrong_pin": "PIN が違います。スマホの Stow に表示される PIN を確認してください。",
+  "err.phone_refused": "スマホで実行できませんでした：{detail}",
+  "err.phone_reply_unreadable": "スマホの応答を理解できませんでした。スマホの Stow を更新して、もう一度お試しください。（{detail}）",
+  "err.unsafe_path": "スマホから安全でないファイル名が送られたため停止しました：{path}",
+  "err.nothing_to_back_up": "バックアップするものがありません。選択内容と、スマホの Stow の権限を確認してください。",
+  "err.backup_unverified": "完成したアーカイブがチェックに通らなかったため、信頼しないでください。{path} として残し、コピー済みのファイルも残しています。ドライブを確認して、もう一度開始してください。",
+  "err.adb_missing": "Android Platform Tools (adb) が見つかりません。先にインストールしてください。macOS: brew install --cask android-platform-tools · Windows: winget install Google.PlatformTools · Linux: sudo apt install adb",
+  "err.adb_failed": "USB でスマホと通信できませんでした：{detail}",
+  "err.busy": "実行中のバックアップまたは復元が終わるまでお待ちください。",
+  "err.invalid_input": "入力内容に誤りがあります。確認して、もう一度お試しください。",
+  "err.open_failed": "開けませんでした：{detail}",
+  "err.update_check_failed": "アップデートを確認できませんでした：{detail}",
+  "err.update_download_failed": "アップデートをダウンロードできませんでした：{detail}",
+  "err.update_mismatch": "ダウンロードしたアップデートがチェックサムと一致しなかったため削除しました。もう一度お試しください。",
+  "err.update_no_checksum": "このバージョンには Stow が確認できるファイルがありません。リリースページからダウンロードしてください。",
+  "err.internal": "問題が発生しました：{detail}"
+}

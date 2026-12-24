@@ -89,3 +89,4 @@ val StripPhotos = Color(0xFF9BE3D5)
 val StripDocs = Color(0xFFF6C177)
 val StripComms = Color(0xFFE7F5F2)
 val StripOther = Color(0xFF77B4C9)
+

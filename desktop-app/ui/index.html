@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stow</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32">
+            <rect x="2" y="2" width="32" height="32" rx="8" fill="#165B52"/>
+            <rect x="8" y="13.5" width="20" height="13.5" rx="2.5" fill="#F6F4EE"/>
+            <rect x="7" y="9" width="22" height="4" rx="1.5" fill="#CBE5DF"/>
+            <path d="M14 22 L17 24.5 L22.5 19" fill="none" stroke="#165B52" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="24.5" cy="17" r="1.4" fill="#D9822B"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Stow</div>
+          <div class="brand-sub" data-i18n="brand.sub"></div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Primary">
+        <button class="nav-item active" data-tab="backup" data-i18n="nav.backup"></button>
+        <button class="nav-item" data-tab="restore" data-i18n="nav.restore"></button>
+        <button class="nav-item" data-tab="archive" data-i18n="nav.archive"></button>
+        <button class="nav-item" data-tab="cleanup" data-i18n="nav.cleanup"></button>
+      </nav>
+
+      <div class="connection-box">
+        <div class="conn-head">
+          <span class="conn-title" data-i18n="conn.title"></span>
+          <button id="btn-refresh-usb" class="link-btn" type="button" data-i18n="conn.scan"></button>
+        </div>
+        <div id="device-status" class="conn-status" role="status"></div>
+        <select id="device-select" class="input hidden"></select>
+        <button id="btn-open-tunnel" class="btn tonal full" type="button" data-i18n="conn.tunnel"></button>
+        <div class="pin-row">
+          <input id="pin-input" class="input mono pin-field" maxlength="6" inputmode="numeric" data-i18n-label="conn.pin" />
+          <button id="btn-pair" class="btn primary" type="button" data-i18n="conn.pair"></button>
+        </div>
+        <button id="btn-open-web" class="link-btn subtle hidden" type="button" data-i18n="conn.portal"></button>
+      </div>
+
+      <div class="version-bar">
+        <span id="app-version-label" class="mono"></span>
+        <button id="btn-check-update" class="link-btn" type="button" data-i18n="update.check"></button>
+      </div>
+      <div class="side-options">
+        <label><input id="auto-update" type="checkbox" /> <span data-i18n="update.auto"></span></label>
+        <select id="language" class="input" data-i18n-label="lang.label"></select>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div id="update-banner" class="update-card hidden">
+        <div class="row-grow">
+          <div id="update-title" class="row-title"></div>
+          <div id="update-sub" class="row-sub"></div>
+        </div>
+        <div class="confirm-controls">
+          <button id="btn-download-update" class="btn primary sm" type="button" data-i18n="update.download"></button>
+          <button id="btn-cancel-update" class="btn outlined sm hidden" type="button" data-i18n="cancel"></button>
+          <button id="btn-view-release" class="btn outlined sm" type="button" data-i18n="update.notes"></button>
+          <button id="btn-skip-update" class="link-btn subtle" type="button" data-i18n="update.skip"></button>
+          <button id="btn-dismiss-update" class="link-btn subtle" type="button" data-i18n="update.later"></button>
+        </div>
+      </div>
+
+      <div id="banner-msg" class="banner hidden" role="status"></div>
+
+      <section id="progress-panel" class="progress-card hidden">
+        <div class="progress-head">
+          <div>
+            <div id="progress-title" class="progress-title"></div>
+            <div id="progress-sub" class="progress-sub"></div>
+          </div>
+          <div id="progress-pct" class="progress-pct mono">0%</div>
+        </div>
+        <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+        <div class="progress-meta">
+          <span id="progress-bytes" class="mono">0 B / 0 B</span>
+          <span id="progress-speed" class="mono">—</span>
+          <span id="progress-eta" class="mono"></span>
+          <button id="btn-cancel-transfer" class="btn outlined sm" type="button" data-i18n="cancel"></button>
+        </div>
+      </section>
+
+      <!-- TAB 1: BACK UP PHONE -->
+      <section id="tab-backup" class="tab-panel">
+        <div class="hero">
+          <div>
+            <h1 id="hero-bytes" class="hero-metric"></h1>
+            <p id="hero-sub" class="hero-sub"></p>
+          </div>
+          <span id="hero-badge" class="pill ochre" data-i18n="hero.badge"></span>
+        </div>
+
+        <h2 class="sec-heading" data-i18n="backup.heading"></h2>
+        <div class="ledger">
+          <div class="ledger-row">
+            <div class="row-grow">
+              <div class="row-title" data-i18n="backup.folder"></div>
+              <div id="backup-dir-label" class="row-sub mono ltr"></div>
+            </div>
+            <button id="btn-pick-folder" class="btn tonal" type="button" data-i18n="backup.pick_folder"></button>
+          </div>
+          <div class="ledger-row">
+            <div class="row-grow">
+              <div class="row-title" data-i18n="backup.what"></div>
+              <div id="selection-label" class="row-sub"></div>
+            </div>
+            <button id="btn-choose" class="btn tonal" type="button" data-i18n="backup.choose"></button>
+          </div>
+          <div class="ledger-row">
+            <div class="row-grow">
+              <div class="row-title" data-i18n="backup.compression"></div>
+              <div class="row-sub" data-i18n="backup.compression_sub"></div>
+            </div>
+            <select id="backup-compression" class="input compact">
+              <option value="smart" data-i18n="backup.smart"></option>
+              <option value="all" data-i18n="backup.all"></option>
+            </select>
+          </div>
+          <div class="ledger-row actions-row">
+            <button id="btn-start-backup" class="btn primary lg" type="button" disabled data-i18n="backup.start"></button>
+            <button id="btn-reveal-backup" class="btn outlined hidden" type="button" data-i18n="reveal"></button>
+          </div>
+        </div>
+
+        <h2 class="sec-heading" data-i18n="inventory.heading"></h2>
+        <div id="inventory-ledger" class="ledger">
+          
+        </div>
+      </section>
+
+      <!-- TAB 2: RESTORE TO PHONE -->
+      <section id="tab-restore" class="tab-panel hidden">
+        <div class="hero">
+          <div>
+            <h1 class="hero-metric" data-i18n="restore.title"></h1>
+            <p class="hero-sub" data-i18n="restore.sub"></p>
+          </div>
+        </div>
+
+        <h2 class="sec-heading" data-i18n="restore.heading"></h2>
+        <div class="ledger">
+          <div id="drop-zone" class="drop-zone">
+            <div class="row-title" id="restore-file-title" data-i18n="restore.drop"></div>
+            <div class="row-sub" id="restore-file-sub" data-i18n="restore.drop_sub"></div>
+            <button id="btn-pick-archive" class="btn tonal" type="button" data-i18n="restore.browse"></button>
+          </div>
+          <div class="ledger-row">
+            <div class="row-grow">
+              <div class="row-title" data-i18n="restore.conflict"></div>
+              <div class="row-sub" data-i18n="restore.conflict_sub"></div>
+            </div>
+            <select id="restore-conflict" class="input compact">
+              <option value="skip" data-i18n="restore.skip"></option>
+              <option value="overwrite" data-i18n="restore.overwrite"></option>
+              <option value="keep-both" data-i18n="restore.keep_both"></option>
+            </select>
+          </div>
+          <div id="restore-pass-row" class="ledger-row hidden">
+            <div class="row-grow">
+              <div class="row-title" data-i18n="restore.pass"></div>
+              <div class="row-sub" data-i18n="restore.pass_sub"></div>
+            </div>
+            <input id="restore-passphrase" class="input compact" type="password" data-i18n-label="restore.pass" />
+          </div>
+          <div class="ledger-row actions-row">
+            <button id="btn-start-restore" class="btn primary lg" type="button" disabled data-i18n="restore.start"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CHECK ARCHIVE -->
+      <section id="tab-archive" class="tab-panel hidden">
+        <div class="hero">
+          <div>
+            <h1 class="hero-metric" data-i18n="archive.title"></h1>
+            <p class="hero-sub" data-i18n="archive.sub"></p>
+          </div>
+        </div>
+
+        <h2 class="sec-heading" data-i18n="restore.heading"></h2>
+        <div class="ledger">
+          <div class="drop-zone">
+            <div class="row-title" id="archive-title" data-i18n="archive.drop"></div>
+            <div class="row-sub ltr" id="archive-path"></div>
+            <button id="btn-open-archive" class="btn tonal" type="button" data-i18n="restore.browse"></button>
+          </div>
+          <div id="archive-facts" class="ledger-row hidden">
+            <div class="row-grow">
+              <div id="archive-summary" class="row-title"></div>
+              <div id="archive-about" class="row-sub"></div>
+            </div>
+          </div>
+          <div id="archive-actions" class="ledger-row actions-row hidden">
+            <button id="btn-verify" class="btn primary lg" type="button" data-i18n="archive.verify"></button>
+            <button id="btn-archive-restore" class="btn outlined lg" type="button" data-i18n="archive.restore"></button>
+          </div>
+        </div>
+
+        <div id="archive-report" class="hidden" role="status">
+          <h2 class="sec-heading" data-i18n="archive.result"></h2>
+          <div id="archive-report-list" class="ledger"></div>
+        </div>
+
+        <div id="archive-contents" class="hidden">
+          <h2 class="sec-heading" data-i18n="archive.contents"></h2>
+          <input id="archive-search" class="input full" type="search" data-i18n-label="search" />
+          <div id="archive-list" class="ledger"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PHONE CLEANUP -->
+      <section id="tab-cleanup" class="tab-panel hidden">
+        <div class="hero">
+          <div>
+            <h1 class="hero-metric" data-i18n="cleanup.title"></h1>
+            <p class="hero-sub" data-i18n="cleanup.sub"></p>
+          </div>
+        </div>
+
+        <h2 class="sec-heading" data-i18n="cleanup.heading"></h2>
+        <div class="ledger">
+          <div class="ledger-row">
+            <div class="row-grow">
+              <div class="row-title" data-i18n="cleanup.now"></div>
+              <div id="restored-summary-text" class="row-sub"></div>
+            </div>
+            <button id="btn-refresh-restored" class="btn tonal" type="button" disabled data-i18n="cleanup.refresh"></button>
+          </div>
+          <div class="ledger-row">
+            <div class="row-grow">
+              <div class="row-title" data-i18n="cleanup.scope"></div>
+              <div class="row-sub" data-i18n="cleanup.scope_sub"></div>
+            </div>
+          </div>
+          <div id="delete-confirm-box" class="ledger-row hidden">
+            <div class="row-grow">
+              <div class="row-title danger-text" data-i18n="cleanup.confirm"></div>
+              <div class="row-sub" data-i18n="cleanup.confirm_sub"></div>
+            </div>
+            <div class="confirm-controls">
+              <input id="delete-confirm-input" class="input mono compact-sm" placeholder="DELETE" />
+              <button id="btn-confirm-delete" class="btn danger" type="button" data-i18n="cleanup.delete"></button>
+              <button id="btn-cancel-delete" class="btn outlined" type="button" data-i18n="cancel"></button>
+            </div>
+          </div>
+          <div class="ledger-row actions-row">
+            <button id="btn-ask-delete" class="btn danger-outlined lg" type="button" disabled data-i18n="cleanup.ask"></button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="picker" class="dialog" aria-labelledby="picker-title">
+    <h2 id="picker-title" data-i18n="backup.what"></h2>
+    <p class="row-sub" data-i18n="picker.sub"></p>
+    <input id="picker-search" class="input full" type="search" data-i18n-label="search" />
+    <div id="picker-list" class="ledger picker-list"></div>
+    <div class="dialog-actions">
+      <span id="picker-total" class="row-sub row-grow" role="status"></span>
+      <button id="picker-all" class="btn outlined" type="button" data-i18n="picker.all"></button>
+      <button id="picker-cancel" class="btn outlined" type="button" data-i18n="cancel"></button>
+      <button id="picker-done" class="btn primary" type="button" data-i18n="done"></button>
+    </div>
+  </dialog>
+
+  <dialog id="notes" class="dialog" aria-labelledby="notes-title">
+    <h2 id="notes-title"></h2>
+    <div id="notes-text" class="notes" dir="auto" tabindex="0"></div>
+    <form method="dialog" class="dialog-actions">
+      <button id="notes-page" class="btn outlined" type="button" data-i18n="update.page"></button>
+      <button class="btn primary" data-i18n="close"></button>
+    </form>
+  </dialog>
+
+  <script type="module" src="renderer.js"></script>
+</body>
+</html>

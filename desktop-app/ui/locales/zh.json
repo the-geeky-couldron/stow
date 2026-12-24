@@ -1,0 +1,219 @@
+{
+  "brand.sub": "USB-C 助手",
+  "nav.backup": "备份手机",
+  "nav.restore": "恢复到手机",
+  "nav.archive": "检查压缩包",
+  "nav.cleanup": "清理手机",
+  "conn.title": "已连接的 Android",
+  "conn.scan": "扫描",
+  "conn.scanning": "正在查找手机…",
+  "conn.tunnel": "通过 USB-C 连接",
+  "conn.pair": "配对",
+  "conn.pin": "6 位 PIN",
+  "conn.portal": "在浏览器中打开",
+  "update.check": "检查更新",
+  "update.checking": "正在检查…",
+  "update.auto": "自动检查",
+  "lang.label": "语言",
+  "lang.system": "系统语言",
+  "update.download": "下载更新",
+  "update.retry": "重试",
+  "update.notes": "新功能",
+  "update.skip": "跳过此版本",
+  "update.later": "稍后",
+  "cancel": "取消",
+  "close": "关闭",
+  "update.title": "版本 {version} 已可用",
+  "update.sub": "你使用的是 {current} · {size}",
+  "update.manual": "你使用的是 {current} · 此版本没有 Stow 可检查的文件。请从发布页下载。",
+  "update.page": "打开发布页",
+  "update.none": "你使用的是最新版本（{version}）",
+  "update.downloading": "正在下载，{percent}%",
+  "update.no_notes": "此版本没有说明。",
+  "update.done": "Stow {version} 已下载并通过检查。请从此处完成安装：{path}",
+  "hero.badge": "不占用手机额外空间",
+  "hero.start": "配对手机即可开始",
+  "hero.start_sub": "用 USB-C 连接 Android 手机，点击“通过 USB-C 连接”，然后输入手机上 Stow 显示的 6 位 PIN。",
+  "hero.phone": "{model} · {size}",
+  "hero.phone_sub": {
+    "other": "{android} · {n} 项"
+  },
+  "backup.heading": "备份到这台电脑",
+  "backup.folder": "保存文件夹",
+  "backup.pick_folder": "选择文件夹",
+  "backup.what": "备份内容",
+  "backup.choose": "选择…",
+  "backup.everything": "手机上的所有内容",
+  "backup.some": "仅：{list}",
+  "backup.left_out": {
+    "other": "{list} · 按你的选择未包含：{n}"
+  },
+  "backup.compression": "压缩",
+  "backup.compression_sub": "智能模式会压缩文档和文本，照片和视频本身已压缩，因此原样复制。",
+  "backup.smart": "智能（推荐）",
+  "backup.all": "压缩所有内容",
+  "backup.start": "备份手机",
+  "reveal": "在文件夹中显示",
+  "inventory.heading": "在你的手机上",
+  "inventory.empty": "请先配对手机。",
+  "items": {
+    "other": "{n} 项"
+  },
+  "restore.title": "将备份恢复到手机",
+  "restore.sub": "通过 USB-C 将 .zip 或加密的 .stow.enc 备份发送到手机。手机无需为压缩包预留空间。",
+  "restore.heading": "备份压缩包",
+  "restore.drop": "将 Stow 备份拖到这里",
+  "restore.drop_sub": "或从电脑中选择。",
+  "restore.browse": "选择压缩包",
+  "restore.conflict": "如果手机上已有该文件",
+  "restore.conflict_sub": "手机上已有该文件时 Stow 的处理方式。",
+  "restore.skip": "保留手机上的文件",
+  "restore.overwrite": "替换",
+  "restore.keep_both": "两者都保留",
+  "restore.pass": "密码",
+  "restore.pass_sub": "打开加密的 .stow.enc 备份时需要。",
+  "restore.start": "恢复到手机",
+  "archive.title": "检查备份",
+  "archive.sub": "查看 .zip 备份的内容，并确认每个文件仍然完好。无需手机。",
+  "archive.drop": "将 Stow 备份拖到这里",
+  "archive.verify": "验证每个文件",
+  "archive.restore": "恢复此备份",
+  "archive.result": "结果",
+  "archive.contents": "此备份的内容",
+  "search": "搜索",
+  "archive.summary": {
+    "other": "{n} 个文件 · {size}"
+  },
+  "archive.no_sums": "此压缩包没有校验和列表，因此 Stow 只能检查文件能否读取，无法确认它们与手机上的文件一致。",
+  "archive.intact": {
+    "other": "所有文件完好 ({n})"
+  },
+  "archive.intact_sub": "每个文件都与备份时记录的校验和一致。",
+  "archive.readable": {
+    "other": "可读取：{n}"
+  },
+  "archive.problems": "此备份有问题",
+  "archive.verified": {
+    "other": "完好：{n}"
+  },
+  "archive.mismatched": {
+    "other": "损坏：{n}"
+  },
+  "archive.missing": {
+    "other": "缺失：{n}"
+  },
+  "archive.unlisted": {
+    "other": "无校验和：{n}"
+  },
+  "more": {
+    "other": "另外 {n} 项"
+  },
+  "archive.show_more": "显示更多",
+  "cleanup.title": "这部手机上已恢复的文件",
+  "cleanup.sub": "一次删除 Stow 恢复到手机上的所有文件。绝不会改动你的备份。",
+  "cleanup.heading": "已恢复的文件",
+  "cleanup.now": "目前在手机上",
+  "cleanup.pair": "请先配对手机。",
+  "cleanup.count": {
+    "other": "{n} 个文件 · {size}"
+  },
+  "cleanup.none": "手机上没有已恢复的文件。",
+  "cleanup.refresh": "刷新",
+  "cleanup.scope": "会删除哪些内容",
+  "cleanup.scope_sub": "Stow 恢复的文件，包括 Documents/StowRestored/ 和 Download/StowRestoredApks/ 文件夹。新照片和备份会保留。",
+  "cleanup.confirm": "永久删除？",
+  "cleanup.confirm_sub": "输入 DELETE，即可从已连接的手机永久删除所有已恢复的文件。",
+  "cleanup.delete": "全部删除",
+  "cleanup.ask": "删除所有已恢复的文件",
+  "cleanup.type": "请输入大写的 DELETE 以确认。",
+  "cleanup.done": {
+    "other": "已删除恢复的文件：{n}。"
+  },
+  "cleanup.failed": {
+    "other": "无法删除：{n}。"
+  },
+  "done": "完成",
+  "picker.sub": "取消勾选不需要的内容。类别会被记住；文件夹和文件的选择仅保留到关闭 Stow 为止。",
+  "picker.all": "全部选择",
+  "picker.total": {
+    "other": "{n} 个文件 · {size}"
+  },
+  "picker.pair_first": "请先配对手机。",
+  "picker.none": "没有匹配的内容",
+  "picker.more": {
+    "other": "显示更多 ({n})"
+  },
+  "picker.open": "打开 {name}",
+  "cat.photos_videos": "照片和视频",
+  "cat.documents": "文档和下载",
+  "cat.audio": "音频和录音",
+  "cat.contacts": "联系人",
+  "cat.sms": "短信",
+  "cat.call_logs": "通话记录",
+  "cat.calendar": "日历",
+  "cat.apps": "已安装的应用（APK）",
+  "cat.custom_folders": "其他文件夹",
+  "conn.unlock": "请解锁手机并允许 USB 调试。",
+  "conn.none": "未通过 USB 找到 Android 手机。",
+  "conn.found": "已连接: {model}",
+  "conn.first": "请先连接已开启 USB 调试的 Android 手机。",
+  "conn.ready": "已连接。现在请输入手机上 Stow 显示的 6 位 PIN。",
+  "conn.paired": "已与 {model} 配对。",
+  "conn.enter_pin": "请输入手机上 Stow 显示的 6 位 PIN。",
+  "progress.backup": "正在备份手机…",
+  "progress.packing": "正在创建压缩包…",
+  "progress.verifying": "正在检查每个文件…",
+  "progress.restore": "正在恢复到手机…",
+  "progress.finishing": "正在手机上完成…",
+  "progress.waiting": "正在等待手机…",
+  "progress.resumed": {
+    "other": "正在继续。已复制：{n}"
+  },
+  "progress.speed": "{size}/s",
+  "progress.eta_s": "剩余 {s} 秒",
+  "progress.eta_m": "剩余 {m} 分 {s} 秒",
+  "progress.eta_h": "剩余 {h} 小时 {m} 分",
+  "backup.done": {
+    "other": "备份完成：{n} 个文件，{size}。每个文件都已检查。"
+  },
+  "backup.done_saved": "压缩节省了 {percent}%。",
+  "backup.done_left_out": {
+    "other": "按你的选择未包含：{n}。"
+  },
+  "backup.vanished": {
+    "other": "备份期间从手机上删除，因此未包含：{n}。"
+  },
+  "backup.done_path": "已保存到 {path}",
+  "restore.done": {
+    "other": "恢复完成：{n} 个文件。"
+  },
+  "restore.done_skipped": {
+    "other": "原本已有：{n}。"
+  },
+  "restore.done_failed": {
+    "other": "无法恢复（{n}）：{list}"
+  },
+  "notify.failed": "Stow 已停止",
+  "err.cancelled": "已取消。再次开始即可从中断处继续。",
+  "err.connection_lost": "与手机的连接已断开（{detail}）。请重新接好数据线并再次开始，即可从中断处继续。",
+  "err.file_error": "无法读取或写入这台电脑上的文件：{path}（{detail}）",
+  "err.archive_unreadable": "此压缩包已损坏，或不是 .zip 备份（{detail}）。",
+  "err.archive_encrypted": "加密的 .stow.enc 备份只能在手机上的 Stow 中检查。你仍可从这里恢复它们。",
+  "err.archive_empty": "此压缩包中没有可恢复的文件。",
+  "err.wrong_pin": "PIN 错误。请查看手机上 Stow 显示的 PIN。",
+  "err.phone_refused": "手机无法完成此操作：{detail}",
+  "err.phone_reply_unreadable": "无法理解手机的回应。请更新手机上的 Stow 后重试。（{detail}）",
+  "err.unsafe_path": "已停止，因为手机发送了不安全的文件名：{path}",
+  "err.nothing_to_back_up": "没有可备份的内容。请检查你的选择以及手机上 Stow 的权限。",
+  "err.backup_unverified": "完成的压缩包未通过检查，请不要依赖它。它已保留为 {path}，已复制的文件也已保留。请检查磁盘后再次开始。",
+  "err.adb_missing": "未找到 Android Platform Tools (adb)。请先安装。macOS: brew install --cask android-platform-tools · Windows: winget install Google.PlatformTools · Linux: sudo apt install adb",
+  "err.adb_failed": "无法通过 USB 与手机通信：{detail}",
+  "err.busy": "请等待当前的备份或恢复完成。",
+  "err.invalid_input": "输入的内容无效。请检查后重试。",
+  "err.open_failed": "无法打开：{detail}",
+  "err.update_check_failed": "无法检查更新：{detail}",
+  "err.update_download_failed": "无法下载更新：{detail}",
+  "err.update_mismatch": "下载的更新与校验和不符，已删除。请重试。",
+  "err.update_no_checksum": "此版本没有 Stow 可检查的文件。请从发布页下载。",
+  "err.internal": "出错了：{detail}"
+}

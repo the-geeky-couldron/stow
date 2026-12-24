@@ -1,0 +1,219 @@
+{
+  "brand.sub": "Pendamping USB-C",
+  "nav.backup": "Cadangkan ponsel",
+  "nav.restore": "Pulihkan ke ponsel",
+  "nav.archive": "Periksa arsip",
+  "nav.cleanup": "Bersihkan ponsel",
+  "conn.title": "Android yang terhubung",
+  "conn.scan": "Pindai",
+  "conn.scanning": "Mencari ponsel…",
+  "conn.tunnel": "Hubungkan lewat USB-C",
+  "conn.pair": "Pasangkan",
+  "conn.pin": "PIN 6 digit",
+  "conn.portal": "Buka di browser",
+  "update.check": "Periksa pembaruan",
+  "update.checking": "Memeriksa…",
+  "update.auto": "Periksa otomatis",
+  "lang.label": "Bahasa",
+  "lang.system": "Bahasa sistem",
+  "update.download": "Unduh pembaruan",
+  "update.retry": "Coba lagi",
+  "update.notes": "Yang baru",
+  "update.skip": "Lewati versi ini",
+  "update.later": "Nanti",
+  "cancel": "Batal",
+  "close": "Tutup",
+  "update.title": "Versi {version} tersedia",
+  "update.sub": "Anda memakai {current} · {size}",
+  "update.manual": "Anda memakai {current} · Versi ini tidak punya file yang bisa diperiksa Stow. Unduh dari halaman rilis.",
+  "update.page": "Buka halaman rilis",
+  "update.none": "Anda memakai versi terbaru ({version})",
+  "update.downloading": "Mengunduh, {percent}%",
+  "update.no_notes": "Tidak ada catatan untuk versi ini.",
+  "update.done": "Stow {version} sudah diunduh dan diperiksa. Selesaikan pemasangan dari {path}",
+  "hero.badge": "Tidak butuh ruang tambahan di ponsel",
+  "hero.start": "Pasangkan ponsel untuk memulai",
+  "hero.start_sub": "Sambungkan ponsel Android lewat USB-C, pilih Hubungkan lewat USB-C, lalu masukkan PIN 6 digit yang ditampilkan Stow di ponsel.",
+  "hero.phone": "{model} · {size}",
+  "hero.phone_sub": {
+    "other": "{android} · {n} item"
+  },
+  "backup.heading": "Cadangkan ke komputer ini",
+  "backup.folder": "Folder penyimpanan",
+  "backup.pick_folder": "Pilih folder",
+  "backup.what": "Yang dicadangkan",
+  "backup.choose": "Pilih…",
+  "backup.everything": "Semua isi ponsel",
+  "backup.some": "Hanya: {list}",
+  "backup.left_out": {
+    "other": "{list} · Dikecualikan sesuai pilihan Anda: {n}"
+  },
+  "backup.compression": "Kompresi",
+  "backup.compression_sub": "Mode pintar mengecilkan dokumen dan teks, lalu menyalin foto dan video apa adanya karena sudah terkompresi.",
+  "backup.smart": "Pintar (disarankan)",
+  "backup.all": "Kompres semuanya",
+  "backup.start": "Cadangkan ponsel",
+  "reveal": "Tampilkan di folder",
+  "inventory.heading": "Di ponsel Anda",
+  "inventory.empty": "Pasangkan ponsel Anda dulu.",
+  "items": {
+    "other": "{n} item"
+  },
+  "restore.title": "Pulihkan cadangan ke ponsel",
+  "restore.sub": "Mengirim cadangan .zip atau .stow.enc terenkripsi ke ponsel lewat USB-C. Ponsel tidak perlu ruang untuk arsipnya.",
+  "restore.heading": "Arsip cadangan",
+  "restore.drop": "Letakkan cadangan Stow di sini",
+  "restore.drop_sub": "Atau pilih dari komputer Anda.",
+  "restore.browse": "Pilih arsip",
+  "restore.conflict": "Jika file sudah ada di ponsel",
+  "restore.conflict_sub": "Yang dilakukan Stow bila file itu sudah ada di ponsel.",
+  "restore.skip": "Pertahankan file di ponsel",
+  "restore.overwrite": "Ganti",
+  "restore.keep_both": "Simpan keduanya",
+  "restore.pass": "Frasa sandi",
+  "restore.pass_sub": "Diperlukan untuk membuka cadangan .stow.enc terenkripsi.",
+  "restore.start": "Pulihkan ke ponsel",
+  "archive.title": "Periksa cadangan",
+  "archive.sub": "Lihat isi cadangan .zip dan pastikan setiap file masih utuh. Ponsel tidak diperlukan.",
+  "archive.drop": "Letakkan cadangan Stow di sini",
+  "archive.verify": "Verifikasi setiap file",
+  "archive.restore": "Pulihkan cadangan ini",
+  "archive.result": "Hasil",
+  "archive.contents": "Isi cadangan ini",
+  "search": "Cari",
+  "archive.summary": {
+    "other": "{n} file · {size}"
+  },
+  "archive.no_sums": "Arsip ini tidak punya daftar checksum, jadi Stow hanya bisa memeriksa apakah file-filenya terbaca. Kecocokannya dengan ponsel Anda tidak bisa dipastikan.",
+  "archive.intact": {
+    "other": "Semua file utuh ({n})"
+  },
+  "archive.intact_sub": "Setiap file cocok dengan checksum yang dicatat saat cadangan dibuat.",
+  "archive.readable": {
+    "other": "Terbaca: {n}"
+  },
+  "archive.problems": "Cadangan ini bermasalah",
+  "archive.verified": {
+    "other": "Utuh: {n}"
+  },
+  "archive.mismatched": {
+    "other": "Rusak: {n}"
+  },
+  "archive.missing": {
+    "other": "Hilang: {n}"
+  },
+  "archive.unlisted": {
+    "other": "Tanpa checksum: {n}"
+  },
+  "more": {
+    "other": "dan {n} lagi"
+  },
+  "archive.show_more": "Tampilkan lebih banyak",
+  "cleanup.title": "File hasil pemulihan di ponsel ini",
+  "cleanup.sub": "Menghapus sekaligus semua file yang dipulihkan Stow ke ponsel. Cadangan Anda tidak pernah disentuh.",
+  "cleanup.heading": "File hasil pemulihan",
+  "cleanup.now": "Saat ini di ponsel",
+  "cleanup.pair": "Pasangkan ponsel Anda dulu.",
+  "cleanup.count": {
+    "other": "{n} file · {size}"
+  },
+  "cleanup.none": "Tidak ada file hasil pemulihan di ponsel.",
+  "cleanup.refresh": "Segarkan",
+  "cleanup.scope": "Yang dihapus",
+  "cleanup.scope_sub": "File yang dipulihkan Stow, termasuk folder Documents/StowRestored/ dan Download/StowRestoredApks/. Foto baru dan cadangan tetap ada.",
+  "cleanup.confirm": "Hapus permanen?",
+  "cleanup.confirm_sub": "Ketik DELETE untuk menghapus permanen semua file hasil pemulihan dari ponsel yang terhubung.",
+  "cleanup.delete": "Hapus semua",
+  "cleanup.ask": "Hapus semua file hasil pemulihan",
+  "cleanup.type": "Ketik DELETE dengan huruf besar untuk mengonfirmasi.",
+  "cleanup.done": {
+    "other": "File hasil pemulihan dihapus: {n}."
+  },
+  "cleanup.failed": {
+    "other": "Tidak bisa dihapus: {n}."
+  },
+  "done": "Selesai",
+  "picker.sub": "Hapus centang pada yang tidak diinginkan. Kategori akan diingat; folder dan file hanya sampai Stow ditutup.",
+  "picker.all": "Pilih semuanya",
+  "picker.total": {
+    "other": "{n} file · {size}"
+  },
+  "picker.pair_first": "Pasangkan ponsel Anda dulu.",
+  "picker.none": "Tidak ada yang cocok",
+  "picker.more": {
+    "other": "Tampilkan lebih banyak ({n})"
+  },
+  "picker.open": "Buka {name}",
+  "cat.photos_videos": "Foto & video",
+  "cat.documents": "Dokumen & unduhan",
+  "cat.audio": "Audio & rekaman",
+  "cat.contacts": "Kontak",
+  "cat.sms": "Pesan SMS",
+  "cat.call_logs": "Log panggilan",
+  "cat.calendar": "Kalender",
+  "cat.apps": "Aplikasi terpasang (APK)",
+  "cat.custom_folders": "Folder tambahan",
+  "conn.unlock": "Buka kunci ponsel dan izinkan debugging USB.",
+  "conn.none": "Tidak ada ponsel Android yang ditemukan lewat USB.",
+  "conn.found": "Terhubung: {model}",
+  "conn.first": "Sambungkan dulu ponsel Android dengan debugging USB aktif.",
+  "conn.ready": "Terhubung. Sekarang masukkan PIN 6 digit yang ditampilkan Stow di ponsel Anda.",
+  "conn.paired": "Dipasangkan dengan {model}.",
+  "conn.enter_pin": "Masukkan PIN 6 digit yang ditampilkan Stow di ponsel Anda.",
+  "progress.backup": "Mencadangkan ponsel…",
+  "progress.packing": "Membuat arsip…",
+  "progress.verifying": "Memeriksa setiap file…",
+  "progress.restore": "Memulihkan ke ponsel…",
+  "progress.finishing": "Menyelesaikan di ponsel…",
+  "progress.waiting": "Menunggu ponsel…",
+  "progress.resumed": {
+    "other": "Melanjutkan. Sudah disalin: {n}"
+  },
+  "progress.speed": "{size}/s",
+  "progress.eta_s": "Sisa {s} dtk",
+  "progress.eta_m": "Sisa {m} mnt {s} dtk",
+  "progress.eta_h": "Sisa {h} jam {m} mnt",
+  "backup.done": {
+    "other": "Cadangan selesai: {n} file, {size}. Setiap file sudah diperiksa."
+  },
+  "backup.done_saved": "Kompresi menghemat {percent}%.",
+  "backup.done_left_out": {
+    "other": "Dikecualikan sesuai pilihan Anda: {n}."
+  },
+  "backup.vanished": {
+    "other": "Terhapus dari ponsel saat mencadangkan, jadi tidak disertakan: {n}."
+  },
+  "backup.done_path": "Disimpan di {path}",
+  "restore.done": {
+    "other": "Pemulihan selesai: {n} file."
+  },
+  "restore.done_skipped": {
+    "other": "Sudah ada: {n}."
+  },
+  "restore.done_failed": {
+    "other": "Tidak bisa dipulihkan ({n}): {list}"
+  },
+  "notify.failed": "Stow berhenti",
+  "err.cancelled": "Dibatalkan. Mulai lagi untuk melanjutkan dari titik terakhir.",
+  "err.connection_lost": "Koneksi ke ponsel terputus ({detail}). Sambungkan lagi kabelnya dan mulai lagi untuk melanjutkan dari titik terakhir.",
+  "err.file_error": "File di komputer ini tidak bisa dibaca atau ditulis: {path} ({detail})",
+  "err.archive_unreadable": "Arsip ini rusak atau bukan cadangan .zip ({detail}).",
+  "err.archive_encrypted": "Cadangan .stow.enc terenkripsi hanya bisa diperiksa di Stow pada ponsel. Anda tetap bisa memulihkannya dari sini.",
+  "err.archive_empty": "Tidak ada file yang bisa dipulihkan dalam arsip ini.",
+  "err.wrong_pin": "PIN salah. Periksa PIN yang ditampilkan Stow di ponsel Anda.",
+  "err.phone_refused": "Ponsel tidak bisa melakukannya: {detail}",
+  "err.phone_reply_unreadable": "Jawaban ponsel tidak bisa dipahami. Perbarui Stow di ponsel dan coba lagi. ({detail})",
+  "err.unsafe_path": "Dihentikan karena ponsel mengirim nama file yang tidak aman: {path}",
+  "err.nothing_to_back_up": "Tidak ada yang bisa dicadangkan. Periksa pilihan Anda dan izin Stow di ponsel.",
+  "err.backup_unverified": "Arsip yang selesai tidak lolos pemeriksaan, jadi jangan diandalkan. Arsip disimpan sebagai {path}, begitu juga file yang sudah disalin. Periksa drive, lalu mulai lagi.",
+  "err.adb_missing": "Android Platform Tools (adb) tidak ditemukan. Pasang dulu. macOS: brew install --cask android-platform-tools · Windows: winget install Google.PlatformTools · Linux: sudo apt install adb",
+  "err.adb_failed": "Tidak bisa berkomunikasi dengan ponsel lewat USB: {detail}",
+  "err.busy": "Tunggu cadangan atau pemulihan yang sedang berjalan selesai.",
+  "err.invalid_input": "Ada isian yang tidak valid. Periksa dan coba lagi.",
+  "err.open_failed": "Tidak bisa membuka: {detail}",
+  "err.update_check_failed": "Tidak bisa memeriksa pembaruan: {detail}",
+  "err.update_download_failed": "Pembaruan tidak bisa diunduh: {detail}",
+  "err.update_mismatch": "Pembaruan yang diunduh tidak cocok dengan checksum-nya dan sudah dihapus. Coba lagi.",
+  "err.update_no_checksum": "Versi ini tidak punya file yang bisa diperiksa Stow. Unduh dari halaman rilis.",
+  "err.internal": "Terjadi kesalahan: {detail}"
+}

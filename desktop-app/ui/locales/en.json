@@ -1,0 +1,242 @@
+{
+  "brand.sub": "USB-C Companion",
+  "nav.backup": "Back up phone",
+  "nav.restore": "Restore to phone",
+  "nav.archive": "Check archive",
+  "nav.cleanup": "Phone cleanup",
+  "conn.title": "Connected Android",
+  "conn.scan": "Scan",
+  "conn.scanning": "Looking for a phone…",
+  "conn.tunnel": "Connect over USB-C",
+  "conn.pair": "Pair",
+  "conn.pin": "6-digit PIN",
+  "conn.portal": "Open in browser",
+  "update.check": "Check for updates",
+  "update.checking": "Checking…",
+  "update.auto": "Check automatically",
+  "lang.label": "Language",
+  "lang.system": "System language",
+  "update.download": "Download update",
+  "update.retry": "Try again",
+  "update.notes": "What's new",
+  "update.skip": "Skip this version",
+  "update.later": "Later",
+  "cancel": "Cancel",
+  "close": "Close",
+  "update.title": "Version {version} is available",
+  "update.sub": "You have {current} · {size}",
+  "update.manual": "You have {current} · This version has no file Stow can check. Download it from the release page.",
+  "update.page": "Open release page",
+  "update.none": "You have the latest version ({version})",
+  "update.downloading": "Downloading, {percent}%",
+  "update.no_notes": "No notes for this version.",
+  "update.done": "Stow {version} was downloaded and checked. Finish installing it from {path}",
+  "hero.badge": "No extra space needed on the phone",
+  "hero.start": "Pair a phone to begin",
+  "hero.start_sub": "Connect your Android phone over USB-C, choose Connect over USB-C, then enter the 6-digit PIN shown in Stow on the phone.",
+  "hero.phone": "{model} · {size}",
+  "hero.phone_sub": {
+    "one": "{android} · {n} item",
+    "other": "{android} · {n} items"
+  },
+  "backup.heading": "Backup on this computer",
+  "backup.folder": "Save folder",
+  "backup.pick_folder": "Choose folder",
+  "backup.what": "What to back up",
+  "backup.choose": "Choose…",
+  "backup.everything": "Everything on the phone",
+  "backup.some": "Only: {list}",
+  "backup.left_out": {
+    "one": "{list} · {n} folder or file left out",
+    "other": "{list} · {n} folders or files left out"
+  },
+  "backup.compression": "Compression",
+  "backup.compression_sub": "Smart shrinks documents and text, and copies photos and videos as they are because they are already compressed.",
+  "backup.smart": "Smart (recommended)",
+  "backup.all": "Compress everything",
+  "backup.start": "Back up phone",
+  "reveal": "Show in folder",
+  "inventory.heading": "On your phone",
+  "inventory.empty": "Pair your phone first.",
+  "items": {
+    "one": "{n} item",
+    "other": "{n} items"
+  },
+  "restore.title": "Restore a backup to your phone",
+  "restore.sub": "Sends a .zip or encrypted .stow.enc backup to the phone over USB-C. The phone never needs space for the archive itself.",
+  "restore.heading": "Backup archive",
+  "restore.drop": "Drop a Stow backup here",
+  "restore.drop_sub": "Or choose one from your computer.",
+  "restore.browse": "Choose archive",
+  "restore.conflict": "If a file already exists on the phone",
+  "restore.conflict_sub": "What Stow does when the phone already has the file.",
+  "restore.skip": "Keep the phone's file",
+  "restore.overwrite": "Replace it",
+  "restore.keep_both": "Keep both",
+  "restore.pass": "Passphrase",
+  "restore.pass_sub": "Needed to unlock an encrypted .stow.enc backup.",
+  "restore.start": "Restore to phone",
+  "archive.title": "Check a backup",
+  "archive.sub": "Look inside a .zip backup and make sure every file is still intact. No phone needed.",
+  "archive.drop": "Drop a Stow backup here",
+  "archive.verify": "Verify every file",
+  "archive.restore": "Restore this backup",
+  "archive.result": "Result",
+  "archive.contents": "Inside this backup",
+  "search": "Search",
+  "archive.summary": {
+    "one": "{n} file · {size}",
+    "other": "{n} files · {size}"
+  },
+  "archive.no_sums": "This archive has no checksum list, so Stow can only check that its files can be read. It can't confirm that they match your phone.",
+  "archive.intact": {
+    "one": "The file is intact",
+    "other": "All {n} files are intact"
+  },
+  "archive.intact_sub": "Every file matches the checksum recorded when the backup was made.",
+  "archive.readable": {
+    "one": "{n} file can be read",
+    "other": "{n} files can be read"
+  },
+  "archive.problems": "This backup has problems",
+  "archive.verified": {
+    "one": "{n} file is intact",
+    "other": "{n} files are intact"
+  },
+  "archive.mismatched": {
+    "one": "{n} damaged file",
+    "other": "{n} damaged files"
+  },
+  "archive.missing": {
+    "one": "{n} missing file",
+    "other": "{n} missing files"
+  },
+  "archive.unlisted": {
+    "one": "{n} file without a checksum",
+    "other": "{n} files without a checksum"
+  },
+  "more": {
+    "one": "and {n} more",
+    "other": "and {n} more"
+  },
+  "archive.show_more": "Show more",
+  "cleanup.title": "Restored files on this phone",
+  "cleanup.sub": "Removes every file that Stow restores have put on the phone, in one step. Your backups are never touched.",
+  "cleanup.heading": "Restored files",
+  "cleanup.now": "On the phone now",
+  "cleanup.pair": "Pair your phone first.",
+  "cleanup.count": {
+    "one": "{n} file · {size}",
+    "other": "{n} files · {size}"
+  },
+  "cleanup.none": "No restored files on the phone.",
+  "cleanup.refresh": "Refresh",
+  "cleanup.scope": "What gets deleted",
+  "cleanup.scope_sub": "Files that Stow restored, including the folders Documents/StowRestored/ and Download/StowRestoredApks/. New photos and backups stay.",
+  "cleanup.confirm": "Delete permanently?",
+  "cleanup.confirm_sub": "Type DELETE to permanently remove all restored files from the connected phone.",
+  "cleanup.delete": "Delete All",
+  "cleanup.ask": "Delete all restored files",
+  "cleanup.type": "Type DELETE in capital letters to confirm.",
+  "cleanup.done": {
+    "one": "{n} restored file deleted.",
+    "other": "{n} restored files deleted."
+  },
+  "cleanup.failed": {
+    "one": "{n} file couldn't be deleted.",
+    "other": "{n} files couldn't be deleted."
+  },
+  "done": "Done",
+  "picker.sub": "Untick anything you want to leave out. Categories are remembered; folders and files only until you close Stow.",
+  "picker.all": "Select everything",
+  "picker.total": {
+    "one": "{n} file · {size}",
+    "other": "{n} files · {size}"
+  },
+  "picker.pair_first": "Pair your phone first.",
+  "picker.none": "Nothing found",
+  "picker.more": {
+    "one": "Show {n} more",
+    "other": "Show {n} more"
+  },
+  "picker.open": "Open {name}",
+  "cat.photos_videos": "Photos & Videos",
+  "cat.documents": "Documents & Downloads",
+  "cat.audio": "Audio & Recordings",
+  "cat.contacts": "Contacts",
+  "cat.sms": "SMS Messages",
+  "cat.call_logs": "Call logs",
+  "cat.calendar": "Calendar events",
+  "cat.apps": "Installed apps (APKs)",
+  "cat.custom_folders": "Custom folders",
+  "conn.unlock": "Unlock the phone and allow USB debugging.",
+  "conn.none": "No Android phone found on USB.",
+  "conn.found": "Connected: {model}",
+  "conn.first": "Connect your Android phone with USB debugging turned on first.",
+  "conn.ready": "Connected. Now enter the 6-digit PIN shown in Stow on your phone.",
+  "conn.paired": "Paired with {model}.",
+  "conn.enter_pin": "Enter the 6-digit PIN shown in Stow on your phone.",
+  "progress.backup": "Backing up phone…",
+  "progress.packing": "Creating the archive…",
+  "progress.verifying": "Checking every file…",
+  "progress.restore": "Restoring to phone…",
+  "progress.finishing": "Finishing on the phone…",
+  "progress.waiting": "Waiting for the phone…",
+  "progress.resumed": {
+    "one": "Continuing: {n} file already copied",
+    "other": "Continuing: {n} files already copied"
+  },
+  "progress.speed": "{size}/s",
+  "progress.eta_s": "{s}s left",
+  "progress.eta_m": "{m}m {s}s left",
+  "progress.eta_h": "{h}h {m}m left",
+  "backup.done": {
+    "one": "Backup complete: {n} file, {size}. Every file was checked.",
+    "other": "Backup complete: {n} files, {size}. Every file was checked."
+  },
+  "backup.done_saved": "Compression saved {percent}%.",
+  "backup.done_left_out": {
+    "one": "{n} item was left out by your selection.",
+    "other": "{n} items were left out by your selection."
+  },
+  "backup.vanished": {
+    "one": "{n} file was deleted from the phone during the backup and isn't included.",
+    "other": "{n} files were deleted from the phone during the backup and aren't included."
+  },
+  "backup.done_path": "Saved to {path}",
+  "restore.done": {
+    "one": "Restore complete: {n} file copied.",
+    "other": "Restore complete: {n} files copied."
+  },
+  "restore.done_skipped": {
+    "one": "{n} file was already there.",
+    "other": "{n} files were already there."
+  },
+  "restore.done_failed": {
+    "one": "{n} file couldn't be restored: {list}",
+    "other": "{n} files couldn't be restored: {list}"
+  },
+  "notify.failed": "Stow stopped",
+  "err.cancelled": "Cancelled. Start again to continue where it stopped.",
+  "err.connection_lost": "The connection to the phone was lost ({detail}). Reconnect the cable and start again to continue where it stopped.",
+  "err.file_error": "A file on this computer couldn't be read or written: {path} ({detail})",
+  "err.archive_unreadable": "This archive is damaged or isn't a .zip backup ({detail}).",
+  "err.archive_encrypted": "Encrypted .stow.enc backups can only be checked in Stow on the phone. You can still restore them from here.",
+  "err.archive_empty": "This archive has no files to restore.",
+  "err.wrong_pin": "Wrong PIN. Check the PIN shown in Stow on your phone.",
+  "err.phone_refused": "The phone couldn't do that: {detail}",
+  "err.phone_reply_unreadable": "The phone's answer couldn't be understood. Update Stow on the phone and try again. ({detail})",
+  "err.unsafe_path": "Stopped because the phone sent an unsafe file name: {path}",
+  "err.nothing_to_back_up": "There's nothing to back up. Check your selection and the permissions Stow has on the phone.",
+  "err.backup_unverified": "The finished archive didn't pass its check, so don't rely on it. It was kept as {path}, and the copied files were kept too. Check the drive, then start again.",
+  "err.adb_missing": "Android Platform Tools (adb) wasn't found. Install it first. macOS: brew install --cask android-platform-tools · Windows: winget install Google.PlatformTools · Linux: sudo apt install adb",
+  "err.adb_failed": "Couldn't talk to the phone over USB: {detail}",
+  "err.busy": "Wait for the current backup or restore to finish first.",
+  "err.invalid_input": "Something you entered can't be used. Check it and try again.",
+  "err.open_failed": "Couldn't open it: {detail}",
+  "err.update_check_failed": "Couldn't check for updates: {detail}",
+  "err.update_download_failed": "The update couldn't be downloaded: {detail}",
+  "err.update_mismatch": "The downloaded update didn't match its checksum, so it was deleted. Try again.",
+  "err.update_no_checksum": "This version has no file Stow can check. Download it from the release page.",
+  "err.internal": "Something went wrong: {detail}"
+}

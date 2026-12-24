@@ -6,10 +6,8 @@ import android.os.Environment
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.stow.backup.BuildConfig
+import dev.stow.backup.R
 import dev.stow.backup.StowApplication
-import dev.stow.backup.engine.ApkInstaller
-import dev.stow.backup.engine.AppUpdateInfo
-import dev.stow.backup.engine.RestoredAppPackage
 import dev.stow.backup.data.db.BackupIssueEntity
 import dev.stow.backup.data.db.BackupRunEntity
 import dev.stow.backup.data.model.ActiveTransferState
@@ -31,10 +29,28 @@ import dev.stow.backup.data.model.WiFiPortalState
 import dev.stow.backup.data.prefs.ScheduleCadence
 import dev.stow.backup.data.prefs.StowSettings
 import dev.stow.backup.data.prefs.ThemePreference
+import dev.stow.backup.engine.ApkInstaller
+import dev.stow.backup.engine.AppUpdateInfo
 import dev.stow.backup.engine.BackupForegroundService
+import dev.stow.backup.engine.BackupHealth
+import dev.stow.backup.engine.BackupSelection
 import dev.stow.backup.engine.BackupSinkFactory
+import dev.stow.backup.engine.ChecksumMismatchException
+import dev.stow.backup.engine.PickerItem
+import dev.stow.backup.engine.PickerTree
+import dev.stow.backup.engine.RestoredAppPackage
 import dev.stow.backup.engine.ScheduledBackupWorker
+import dev.stow.backup.engine.SnapshotCleanup
+import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.files
+import dev.stow.backup.util.reason
+import dev.stow.backup.util.tr
+import dev.stow.backup.util.trn
+import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -42,10 +58,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 data class StowUiState(
     val settings: StowSettings = StowSettings(),
@@ -74,9 +91,20 @@ data class StowUiState(
     val isDownloadingUpdate: Boolean = false,
     val updateDownloadPercent: Int = 0,
     val updateCheckMessage: String? = null,
+    val updateError: String? = null,
     val networkTestStatus: String? = null,
-    val isTestingNetwork: Boolean = false
+    val networkTestOk: Boolean = false,
+    val isTestingNetwork: Boolean = false,
+    /** Everything on the phone that can be picked for a backup; null until it has been read. */
+    val backupItems: List<PickerItem>? = null,
+    val isDeletingSnapshot: Boolean = false
 ) {
+    val isTransferring: Boolean
+        get() = activeTransfer.isActive || activeRestore.isActive
+
+    val health: BackupHealth
+        get() = BackupHealth.of(history, settings.scheduleCadence.intervalHours, System.currentTimeMillis())
+
     val selectedDestination: BackupDestination?
         get() = destinations.firstOrNull { it.id == settings.selectedDestinationId }
             ?: destinations.firstOrNull { it.isAvailable }
@@ -88,12 +116,17 @@ data class StowUiState(
     val totalEnabledFiles: Int
         get() = categories.filter { it.enabled }.sumOf { it.itemCount }
 
+    val totalLeftOut: Int
+        get() = categories.filter { it.enabled }.sumOf { it.leftOutCount }
+
     val totalDeltaBytes: Long
         get() = categories.filter { it.enabled }.sumOf { it.deltaBytes }
 
     val totalDeltaFiles: Int
         get() = categories.filter { it.enabled }.sumOf { it.deltaItemCount }
 }
+
+enum class StowScreen { TARGETS, RESTORE, HISTORY }
 
 class StowViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as StowApplication).container
@@ -104,16 +137,23 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
-    private val _openTargetsEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
-    val openTargetsEvents: SharedFlow<Unit> = _openTargetsEvents.asSharedFlow()
+    // Buffered until the UI is ready, so a shortcut that cold-starts the app is not lost.
+    private val _openScreenEvents = Channel<StowScreen>(Channel.BUFFERED)
+    val openScreenEvents: Flow<StowScreen> = _openScreenEvents.receiveAsFlow()
+
+    fun openScreen(screen: StowScreen) {
+        _openScreenEvents.trySend(screen)
+    }
 
     private val _installApkEvents = MutableSharedFlow<File>(extraBufferCapacity = 2)
     val installApkEvents: SharedFlow<File> = _installApkEvents.asSharedFlow()
 
+    private var updateJob: Job? = null
+
     init {
         observeCoreFlows()
         refreshDeviceState()
-        checkForUpdates(userInitiated = false)
+        checkForUpdatesAutomatically()
     }
 
     private fun observeCoreFlows() {
@@ -129,6 +169,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             }.collect { (settings, dests, latest, history, issues) ->
                 val prevSelected = _uiState.value.settings.selectedDestinationId
                 val prevEnabled = _uiState.value.settings.enabledCategories
+                val prevSelection = _uiState.value.settings.selection
                 _uiState.update {
                     it.copy(
                         settings = settings,
@@ -138,7 +179,9 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                         issuesByRunId = issues
                     )
                 }
-                if (prevSelected != settings.selectedDestinationId || prevEnabled != settings.enabledCategories) {
+                if (prevSelected != settings.selectedDestinationId || prevEnabled != settings.enabledCategories ||
+                    prevSelection != settings.selection
+                ) {
                     rescanCategoriesOnly(settings)
                 }
             }
@@ -196,7 +239,8 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             val categories = container.scanner.scanAllCategories(
                 enabledCategoryIds = settings.enabledCategories,
                 customFolders = settings.customFolderPaths,
-                indexedFiles = indexed
+                indexedFiles = indexed,
+                selection = settings.selection
             )
             val restoredSummary = container.restoreEngine.getRestoredFilesSummary()
             val discoveredApps = withContext(Dispatchers.IO) {
@@ -247,14 +291,14 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 refreshDeviceState()
                 val msg = if (result.deletedFiles == 0) {
-                    "No restored files found on this phone"
+                    tr(R.string.restored_none)
                 } else {
-                    "Deleted ${dev.stow.backup.util.Formatters.count(result.deletedFiles)} restored file(s) · freed ${dev.stow.backup.util.Formatters.bytes(result.freedBytes)}"
+                    tr(R.string.msg_deleted_restored, Formatters.count(result.deletedFiles), Formatters.bytes(result.freedBytes))
                 }
                 _messages.tryEmit(msg)
             }.onFailure { err ->
                 _uiState.update { it.copy(isDeletingRestored = false) }
-                _messages.tryEmit("Delete failed: ${err.message ?: "unexpected error"}")
+                _messages.tryEmit(tr(R.string.msg_delete_failed, err.reason))
             }
         }
     }
@@ -267,7 +311,8 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             val categories = container.scanner.scanAllCategories(
                 enabledCategoryIds = settings.enabledCategories,
                 customFolders = settings.customFolderPaths,
-                indexedFiles = indexed
+                indexedFiles = indexed,
+                selection = settings.selection
             )
             _uiState.update { it.copy(categories = categories, isScanning = false) }
         }
@@ -289,7 +334,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             container.preferences.setSelectedDestinationId(saved.id)
             refreshDeviceState()
             loadSnapshotsForDestination(saved)
-            _messages.tryEmit("Linked ${saved.name} (${saved.type.label})")
+            _messages.tryEmit(tr(R.string.msg_linked, saved.name, saved.type.label))
         }
     }
 
@@ -316,7 +361,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             )
             container.preferences.setSelectedDestinationId(saved.id)
             _uiState.update { it.copy(networkTestStatus = null) }
-            _messages.tryEmit("Saved ${saved.name}")
+            _messages.tryEmit(tr(R.string.msg_saved, saved.name))
         }
     }
 
@@ -348,9 +393,10 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update {
                 it.copy(
                     isTestingNetwork = false,
+                    networkTestOk = result.isSuccess,
                     networkTestStatus = result.fold(
-                        onSuccess = { msg -> "Success: $msg" },
-                        onFailure = { err -> "Failed: ${err.message ?: "Unable to reach host"}" }
+                        onSuccess = { it },
+                        onFailure = { it.reason }
                     )
                 )
             }
@@ -367,7 +413,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             if (_uiState.value.settings.selectedDestinationId == id) {
                 container.preferences.setSelectedDestinationId(null)
             }
-            _messages.tryEmit("Destination removed")
+            _messages.tryEmit(tr(R.string.msg_target_removed))
         }
     }
 
@@ -375,6 +421,55 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             container.preferences.setCategoryEnabled(category, enabled)
         }
+    }
+
+    fun loadBackupItems() {
+        _uiState.update { it.copy(backupItems = null) }
+        viewModelScope.launch {
+            val folders = _uiState.value.settings.customFolderPaths
+            val items = withContext(Dispatchers.IO) {
+                val summaries = container.scanner.scanAllCategories(emptySet(), folders, emptyList())
+                val exports = summaries
+                    .filter { it.category in PickerTree.STRUCTURED && it.permissionGranted && it.itemCount > 0 }
+                    .map {
+                        val key = it.category.folderName
+                        PickerItem(it.category, key, it.category.title, it.totalBytes, listOf(key))
+                    }
+                val perms = container.scanner.checkPermissions()
+                val files = BackupCategory.entries.filter { it !in PickerTree.STRUCTURED }
+                    .flatMap { container.scanner.collectCategoryFiles(it, folders, perms) }
+                PickerTree.fromScan(files) + exports
+            }
+            _uiState.update { it.copy(backupItems = items) }
+        }
+    }
+
+    /** What the saved settings back up today, as ticks in the picker. */
+    fun defaultTicks(items: List<PickerItem>): Set<String> {
+        val settings = _uiState.value.settings
+        val rules = BackupSelection(excluded = settings.excludedItems)
+        return items
+            .filter { it.category.id in settings.enabledCategories && rules.includes(it.key, it.sizeBytes) }
+            .mapTo(mutableSetOf()) { it.key }
+    }
+
+    fun saveDefaultSelection(ticked: Set<String>) {
+        val items = _uiState.value.backupItems ?: return
+        val settings = _uiState.value.settings
+        val present = items.groupBy { it.category }
+        // Categories with nothing on the phone right now keep whatever setting they had.
+        val enabled = BackupCategory.entries.filterTo(mutableSetOf()) { cat ->
+            present[cat]?.any { it.key in ticked } ?: (cat.id in settings.enabledCategories)
+        }
+        val excluded = BackupSelection.exclusionsFrom(items, ticked, settings.excludedItems)
+        viewModelScope.launch {
+            container.preferences.setDefaultSelection(enabled, excluded)
+            _messages.tryEmit(tr(R.string.msg_default_saved))
+        }
+    }
+
+    fun setMaxFileBytes(limit: Long?) {
+        viewModelScope.launch { container.preferences.setMaxFileBytes(limit) }
     }
 
     fun setArchivePackaging(packaging: ArchivePackaging) {
@@ -425,8 +520,8 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             container.preferences.setScheduleCadence(cadence)
             ScheduledBackupWorker.schedule(getApplication(), cadence, _uiState.value.settings.wifiOnlyForNetwork)
             _messages.tryEmit(
-                if (cadence == ScheduleCadence.OFF) "Scheduled backups turned off"
-                else "Scheduled backup set: ${cadence.label}"
+                if (cadence == ScheduleCadence.OFF) tr(R.string.msg_schedule_off)
+                else tr(R.string.msg_schedule_set, cadence.label)
             )
         }
     }
@@ -438,10 +533,10 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun startBackup(passphrase: String? = null) {
+    fun startBackup(passphrase: String? = null, onlyThese: Set<String>? = null) {
         val dest = _uiState.value.selectedDestination
         if (dest == null) {
-            _messages.tryEmit("Link a USB drive, microSD card, or Computer folder first.")
+            _messages.tryEmit(tr(R.string.msg_need_target))
             return
         }
         if (dest.type == DestinationType.COMPUTER_WIFI) {
@@ -449,15 +544,17 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         if (!dest.isAvailable) {
-            _messages.tryEmit("${dest.name} is not currently mounted. Reconnect it and try again.")
+            _messages.tryEmit(tr(R.string.msg_not_mounted, dest.name))
             return
         }
         val enabled = _uiState.value.categories.filter { it.enabled }
-        if (enabled.isEmpty()) {
-            _messages.tryEmit("Enable at least one category to back up.")
+        if (enabled.isEmpty() && onlyThese == null) {
+            _messages.tryEmit(tr(R.string.msg_need_category))
             return
         }
-        BackupForegroundService.startBackup(getApplication(), dest.id, passphrase)
+        BackupForegroundService.startBackup(
+            getApplication(), dest.id, passphrase, onlyThese?.let { BackupSelection(only = it) }
+        )
     }
 
     fun togglePauseBackup() {
@@ -481,11 +578,11 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         val current = _uiState.value.wifiPortal
         if (current.isRunning) {
             container.wifiPortalServer.stop()
-            _messages.tryEmit("Computer Link stopped")
+            _messages.tryEmit(tr(R.string.msg_link_stopped))
         } else {
             val s = _uiState.value.settings
             container.wifiPortalServer.start(s.wifiPortalPort, s.customFolderPaths, s.compressionMode)
-            _messages.tryEmit("Computer Link active (USB-C & Wi-Fi)")
+            _messages.tryEmit(tr(R.string.msg_link_started))
         }
     }
 
@@ -494,7 +591,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         if (!_uiState.value.wifiPortal.isRunning) {
             container.wifiPortalServer.start(s.wifiPortalPort, s.customFolderPaths, s.compressionMode)
         }
-        _openTargetsEvents.tryEmit(Unit)
+        openScreen(StowScreen.TARGETS)
     }
 
     fun loadSnapshotsForDestination(destination: BackupDestination? = _uiState.value.selectedDestination) {
@@ -520,11 +617,39 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                         it.copy(
                             discoveredSnapshots = emptyList(),
                             isLoadingSnapshots = false,
-                            snapshotError = err.message ?: "Could not inspect destination"
+                            snapshotError = err.message ?: tr(R.string.msg_inspect_failed)
                         )
                     }
                 }
             )
+        }
+    }
+
+    fun deleteSnapshot(destination: BackupDestination, snapshot: SnapshotSummary) {
+        if (_uiState.value.isDeletingSnapshot) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDeletingSnapshot = true) }
+            val result = container.restoreEngine.deleteSnapshot(destination, snapshot)
+            _uiState.update { it.copy(isDeletingSnapshot = false) }
+            val app = getApplication<Application>()
+            _messages.tryEmit(
+                result.fold(
+                    onSuccess = { check ->
+                        when (check) {
+                            SnapshotCleanup.Check.Safe -> tr(R.string.snapshot_deleted)
+                            is SnapshotCleanup.Check.NeededBy -> trn(
+                                R.plurals.snapshot_needed, check.snapshotIds.size, check.snapshotIds.size
+                            )
+                            is SnapshotCleanup.Check.Unreadable ->
+                                tr(R.string.snapshot_unreadable, check.snapshotId)
+                            SnapshotCleanup.Check.NotABackup -> tr(R.string.snapshot_not_deletable)
+                        }
+                    },
+                    onFailure = { tr(R.string.snapshot_delete_failed, it.message.orEmpty()) }
+                )
+            )
+            loadSnapshotsForDestination(destination)
+            refreshDeviceState()
         }
     }
 
@@ -540,15 +665,15 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                 onSuccess = { audit ->
                     _uiState.update { it.copy(isAuditing = false, auditResult = audit) }
                     val summary = if (audit.corruptedFiles == 0 && audit.missingFiles == 0) {
-                        "SHA-256 verified: all ${audit.verifiedFiles} files intact"
+                        tr(R.string.msg_audit_ok, files(audit.verifiedFiles))
                     } else {
-                        "Audit found ${audit.missingFiles} missing, ${audit.corruptedFiles} mismatched"
+                        tr(R.string.msg_audit_bad, Formatters.count(audit.missingFiles), Formatters.count(audit.corruptedFiles))
                     }
                     _messages.tryEmit(summary)
                 },
                 onFailure = { err ->
                     _uiState.update { it.copy(isAuditing = false) }
-                    _messages.tryEmit("Verification failed: ${err.message ?: "check passphrase or connection"}")
+                    _messages.tryEmit(tr(R.string.msg_verify_failed, err.reason))
                 }
             )
         }
@@ -559,7 +684,8 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         snapshot: SnapshotSummary,
         categories: Set<BackupCategory>,
         conflictStrategy: RestoreConflictStrategy,
-        passphrase: String? = null
+        passphrase: String? = null,
+        selectedPaths: Set<String>? = null
     ) {
         viewModelScope.launch {
             runCatching {
@@ -568,14 +694,15 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                     snapshot = snapshot,
                     selectedCategories = categories,
                     conflictStrategy = conflictStrategy,
-                    passphrase = passphrase?.toCharArray()
+                    passphrase = passphrase?.toCharArray(),
+                    selectedPaths = selectedPaths
                 )
             }.onSuccess { outcome ->
                 refreshDeviceState()
-                _messages.tryEmit(outcome.run.notes ?: "Restore completed")
+                _messages.tryEmit(outcome.run.notes ?: tr(R.string.msg_restore_done))
             }.onFailure { err ->
                 if (err !is kotlinx.coroutines.CancellationException) {
-                    _messages.tryEmit("Restore failed: ${err.message ?: "unexpected error"}")
+                    _messages.tryEmit(tr(R.string.msg_restore_failed, err.reason))
                 }
             }
         }
@@ -587,86 +714,103 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                 container.restoreEngine.restoreFromZipUri(uri, conflictStrategy)
             }.onSuccess { outcome ->
                 refreshDeviceState()
-                _messages.tryEmit(outcome.run.notes ?: "ZIP archive restored")
+                _messages.tryEmit(outcome.run.notes ?: tr(R.string.msg_zip_restored))
             }.onFailure { err ->
                 if (err !is kotlinx.coroutines.CancellationException) {
-                    _messages.tryEmit("ZIP restore failed: ${err.message ?: "unexpected error"}")
+                    _messages.tryEmit(tr(R.string.msg_restore_failed, err.reason))
                 }
             }
         }
     }
 
-    fun checkForUpdates(userInitiated: Boolean = true) {
+    /** At launch: at most once a day, only if allowed, and never for a version the user skipped. */
+    private fun checkForUpdatesAutomatically() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isCheckingUpdate = true, updateCheckMessage = if (userInitiated) "Checking GitHub Releases…" else it.updateCheckMessage) }
-            val result = container.updateChecker.checkForUpdate(BuildConfig.VERSION_NAME)
-            result.fold(
-                onSuccess = { info ->
-                    _uiState.update {
-                        it.copy(
-                            isCheckingUpdate = false,
-                            availableUpdate = info,
-                            updateCheckMessage = when {
-                                info != null -> "Update available: v${info.latestVersion}"
-                                userInitiated -> "You're on the latest version (v${BuildConfig.VERSION_NAME})"
-                                else -> null
-                            }
-                        )
-                    }
-                    if (userInitiated && info == null) {
-                        _messages.tryEmit("Stow v${BuildConfig.VERSION_NAME} is up to date")
-                    }
-                },
-                onFailure = { err ->
-                    _uiState.update {
-                        it.copy(
-                            isCheckingUpdate = false,
-                            updateCheckMessage = if (userInitiated) "Check failed: ${err.message ?: "offline"}" else null
-                        )
-                    }
-                    if (userInitiated) {
-                        _messages.tryEmit("Could not check for updates: ${err.message ?: "check connection"}")
-                    }
+            val settings = container.preferences.settingsFlow.first()
+            val sinceLast = System.currentTimeMillis() - settings.lastUpdateCheckMs
+            if (!settings.autoUpdateCheck || sinceLast in 0 until UPDATE_CHECK_INTERVAL_MS) return@launch
+            container.updateChecker.checkForUpdate(BuildConfig.VERSION_NAME).onSuccess { info ->
+                container.preferences.setLastUpdateCheck(System.currentTimeMillis())
+                if (info != null && info.latestVersion != settings.skippedUpdate) {
+                    _uiState.update { it.copy(availableUpdate = info) }
                 }
-            )
+            }
         }
     }
 
+    fun checkForUpdates() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCheckingUpdate = true, updateCheckMessage = text(R.string.update_checking)) }
+            val result = container.updateChecker.checkForUpdate(BuildConfig.VERSION_NAME)
+            val message = result.fold(
+                onSuccess = { info ->
+                    container.preferences.setLastUpdateCheck(System.currentTimeMillis())
+                    if (info != null) text(R.string.update_available, info.latestVersion)
+                    else text(R.string.update_none, BuildConfig.VERSION_NAME)
+                },
+                onFailure = { text(R.string.update_check_failed) }
+            )
+            _uiState.update {
+                it.copy(isCheckingUpdate = false, updateCheckMessage = message, availableUpdate = result.getOrNull())
+            }
+        }
+    }
+
+    private fun text(id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
+
+    fun setAutoUpdateCheck(enabled: Boolean) {
+        viewModelScope.launch { container.preferences.setAutoUpdateCheck(enabled) }
+    }
+
     fun dismissUpdatePrompt() {
-        _uiState.update { it.copy(availableUpdate = null) }
+        updateJob?.cancel()
+        _uiState.update { it.copy(availableUpdate = null, updateError = null) }
+    }
+
+    fun skipUpdate() {
+        val version = _uiState.value.availableUpdate?.latestVersion ?: return
+        dismissUpdatePrompt()
+        viewModelScope.launch { container.preferences.setSkippedUpdate(version) }
+    }
+
+    fun cancelUpdateDownload() {
+        updateJob?.cancel()
     }
 
     fun downloadAndInstallUpdate() {
         val update = _uiState.value.availableUpdate ?: return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isDownloadingUpdate = true, updateDownloadPercent = 0) }
-            val res = container.updateChecker.downloadApk(update) { done, total ->
-                val pct = if (total > 0L) ((done * 100L) / total).toInt().coerceIn(0, 100) else 0
-                _uiState.update { it.copy(updateDownloadPercent = pct) }
-            }
-            res.fold(
-                onSuccess = { apkFile ->
-                    _uiState.update {
-                        it.copy(
-                            isDownloadingUpdate = false,
-                            updateDownloadPercent = 100,
-                            availableUpdate = null
-                        )
-                    }
-                    _installApkEvents.tryEmit(apkFile)
-                },
-                onFailure = { err ->
-                    _uiState.update { it.copy(isDownloadingUpdate = false) }
-                    _messages.tryEmit("Update download failed: ${err.message ?: "try again"}")
+        if (_uiState.value.isDownloadingUpdate || _uiState.value.isTransferring) return
+        updateJob = viewModelScope.launch {
+            _uiState.update { it.copy(isDownloadingUpdate = true, updateDownloadPercent = 0, updateError = null) }
+            try {
+                val result = container.updateChecker.downloadApk(update) { done, total ->
+                    val pct = if (total > 0L) ((done * 100L) / total).toInt().coerceIn(0, 100) else 0
+                    _uiState.update { it.copy(updateDownloadPercent = pct) }
                 }
-            )
+                val file = result.getOrNull()
+                when {
+                    file == null -> {
+                        val mismatch = result.exceptionOrNull() is ChecksumMismatchException
+                        val reason = if (mismatch) R.string.update_bad_checksum else R.string.update_download_failed
+                        _uiState.update { it.copy(updateError = text(reason)) }
+                    }
+                    // A backup may have started meanwhile. The verified file is kept for the next try.
+                    _uiState.value.isTransferring -> _uiState.update { it.copy(updateError = text(R.string.update_busy)) }
+                    else -> {
+                        _uiState.update { it.copy(availableUpdate = null) }
+                        _installApkEvents.tryEmit(file)
+                    }
+                }
+            } finally {
+                _uiState.update { it.copy(isDownloadingUpdate = false) }
+            }
         }
     }
 
     fun deleteHistoryRun(id: String) {
         viewModelScope.launch {
             container.repository.deleteHistoryRun(id)
-            _messages.tryEmit("History entry removed")
+            _messages.tryEmit(tr(R.string.msg_entry_removed))
         }
     }
 
@@ -676,4 +820,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
     }
 }
 
+private const val UPDATE_CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000
+
 private data class Tuple5<A, B, C, D, E>(val first: A, val second: B, val third: C, val fourth: D, val fifth: E)
+

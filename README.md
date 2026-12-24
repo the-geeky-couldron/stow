@@ -128,12 +128,12 @@ Connect your Android phone over a standard **USB-C cable**—no Wi-Fi required, 
 
 ### 2. Back up or Restore with a MacBook, Windows, or Linux Computer (USB-C Cable)
 1. Install **Stow Desktop** for your OS from [Releases](https://github.com/the-geeky-couldron/stow/releases/latest) (requires `adb` on your computer and **USB Debugging** enabled on Android).
-2. Connect your phone via USB-C cable → open **Stow Desktop** → click **Open USB-C Tunnel** → enter the 6-digit PIN displayed in Stow on your phone.
-3. Click **Back Up Phone over USB-C**, **Restore Archive to Phone** (drag & drop `.zip` or `.stow.enc`), or **Phone Cleanup → Delete All Restored Files**.
+2. Connect your phone via USB-C cable → open **Stow Desktop** → click **Connect over USB-C** → enter the 6-digit PIN displayed in Stow on your phone.
+3. Use **Back up phone**, **Restore to phone** (drag & drop a `.zip` or `.stow.enc`) or **Phone cleanup**. **Check archive** opens and verifies a `.zip` without the phone.
 
 ### 3. Back up via Local Wi-Fi Browser Portal or SMB / SFTP
-- **Zero-install browser portal:** Open **Targets** in Stow → toggle **Start laptop backup & restore link** → scan the QR code or open the LAN URL in any browser to download smart-compressed backups or upload a backup to restore.
-- **Direct NAS / Shared Folder:** Open **Targets → Add share** to configure **SMB2/3** (macOS File Sharing, Windows SMB, Linux Samba) or **SFTP** with live connection testing and optional `WorkManager` schedules.
+- **Zero-install browser portal:** Open **Destination** in Stow → turn on **Computer Link** → scan the QR code or open the LAN URL in any browser to download smart-compressed backups or upload a backup to restore.
+- **Direct NAS / Shared Folder:** Open **Destination → Add folder** to configure **SMB2/3** (macOS File Sharing, Windows SMB, Linux Samba) or **SFTP** with live connection testing and optional `WorkManager` schedules.
 
 ### 4. Lightweight CLI Companion (`desktop/`)
 Prefer Terminal with zero npm installs? Use the zero-dependency Node 18+ bridge:
@@ -157,15 +157,28 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 To build a signed release APK locally, place `storeFile`, `storePassword`, `keyAlias`, and `keyPassword` in `~/.stow-signing/signing.properties` (or pass `ANDROID_KEYSTORE_*` env vars) and run `./gradlew assembleRelease`.
 
 ### Desktop App (`desktop-app/`)
-Requires Node.js 20+:
+Written in Rust with [Tauri 2](https://v2.tauri.app/start/prerequisites/). Requires stable Rust and Node.js 20+ (Node only runs the build tool and page tests). On Linux, install the libraries first:
+```bash
+sudo apt install libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev
+```
 ```bash
 cd desktop-app
 npm ci
-npm start            # Run Electron GUI locally
-npm run dist:mac     # Build macOS .dmg & .zip (arm64 + x64)
-npm run dist:win     # Build Windows Setup & Portable .exe
-npm run dist:linux   # Build Linux .AppImage & .deb
+npm run dev          # Run the app
+npm run build        # Build installers for this computer
+npm test             # Check the page and all languages
+cargo test -p stow-core
 ```
+`core/` holds the transfer, archive and update code, `src-tauri/` the window, and `ui/` the page.
+
+### Languages
+Stow comes in 16 languages: English, Chinese (Simplified), Hindi, Spanish, Arabic, French, Bengali, Portuguese (Brazil), Russian, Indonesian, Urdu, German, Japanese, Marathi, Vietnamese and Italian.
+
+**Help translate:** apart from English, the texts were translated by machine and haven't been checked by native speakers yet. If something reads badly, please open an issue or edit it directly:
+- Android and browser page: `app/src/main/res/values-<language>/strings.xml`
+- Desktop: `desktop-app/ui/locales/<language>.json`
+
+Texts about deleting, encrypting and restoring matter most. Keep placeholders such as `%1$s` and `{size}`; the tests check them. Folder names, manifests and the typed word `DELETE` stay in English, so backups work in every language.
 
 ### Promotional Media & Walkthrough Video (`promo-video/`)
 All banners, showcase graphics, architecture diagrams, and the animated walkthrough GIF/MP4 are authored declaratively in React with **[Remotion](https://www.remotion.dev/)**:
@@ -184,11 +197,12 @@ npx remotion render StowWalkthrough ../docs/media/stow-promo.mp4 --codec=h264
 
 ```text
 ├── app/                     # Native Android app (Kotlin, Jetpack Compose M3, Room, WorkManager)
-├── desktop-app/             # Cross-platform Electron Desktop GUI (macOS, Windows, Linux)
+├── desktop-app/             # Desktop app in Rust with Tauri 2 (macOS, Windows, Linux)
 ├── desktop/                 # Zero-dependency Node CLI USB-C companion & macOS launcher
 ├── promo-video/             # Remotion 4 video, GIF, and promotional showcase compositions
 ├── docs/media/              # Rendered README hero banner, screenshots, architecture, GIF & MP4
 ├── .github/workflows/       # GitHub Actions CI/CD (signed Android APK + Win/Mac/Linux releases)
+├── CHANGELOG.md             # Release notes, published with each version
 ├── PRODUCT.md               # Durable product specification
 └── DESIGN.md                # Archival Conservation Ledger Material 3 design system
 ```

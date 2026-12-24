@@ -12,6 +12,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import dev.stow.backup.MainActivity
+import dev.stow.backup.R
 import dev.stow.backup.StowApplication
 import dev.stow.backup.data.model.ActiveTransferState
 import dev.stow.backup.data.model.BackupCategory
@@ -19,11 +20,14 @@ import dev.stow.backup.data.model.BackupMode
 import dev.stow.backup.data.model.BackupPhase
 import dev.stow.backup.data.model.StorageFormat
 import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.files
+import dev.stow.backup.util.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -49,17 +53,21 @@ class BackupForegroundService : Service() {
             ACTION_START_BACKUP -> {
                 val destId = intent.getStringExtra(EXTRA_DESTINATION_ID)
                 val passphrase = intent.getStringExtra(EXTRA_PASSPHRASE)?.toCharArray()
+                val oneTime = app.container.oneTimeSelection.getAndSet(null)
                 startForegroundWithNotification(buildProgressNotification(ActiveTransferState(phase = BackupPhase.SCANNING)))
-                acquireWakeLock()
-
                 currentJob?.cancel()
                 currentJob = scope.launch {
+                    val keepAwake = launch { holdWakeLock() }
                     try {
                         val settings = app.container.preferences.settingsFlow.first()
                         val destEntity = destId?.let { app.container.database.destinationDao().getById(it) }
                         if (destEntity != null) {
                             val destination = app.container.repository.toModel(destEntity)
-                            val categories = BackupCategory.entries.filter { it.id in settings.enabledCategories }
+                            val selection = oneTime ?: settings.selection
+                            val categories = BackupCategory.entries.filter { cat ->
+                                if (oneTime?.only == null) cat.id in settings.enabledCategories
+                                else oneTime.only.any { it.substringBefore('/') == cat.folderName }
+                            }
                             val req = BackupRequest(
                                 destination = destination,
                                 categories = categories,
@@ -69,18 +77,20 @@ class BackupForegroundService : Service() {
                                 format = settings.storageFormat,
                                 mode = settings.backupMode,
                                 verifySha256 = settings.verifySha256AfterCopy,
-                                passphrase = passphrase
+                                passphrase = passphrase,
+                                selection = selection
                             )
                             val run = app.container.backupEngine.runBackup(req) { state ->
                                 updateNotification(state)
                             }
                             postCompletionNotification(
-                                title = if (run.failedFiles == 0) "Backup verified on ${destination.name}"
-                                else "Backup finished with ${run.failedFiles} issue(s)",
-                                body = "${Formatters.count(run.totalFiles)} files · ${Formatters.bytes(run.totalBytes)} · ${Formatters.shortDigest(run.rootDigestSha256)}"
+                                title = if (run.failedFiles == 0) tr(R.string.done_ok, destination.name)
+                                else tr(R.string.done_issues, Formatters.count(run.failedFiles)),
+                                body = "${files(run.totalFiles)} · ${Formatters.bytes(run.totalBytes)} · ${Formatters.shortDigest(run.rootDigestSha256)}"
                             )
                         }
                     } finally {
+                        keepAwake.cancel()
                         releaseWakeLock()
                         stopForeground(STOP_FOREGROUND_REMOVE)
                         stopSelf()
@@ -135,15 +145,15 @@ class BackupForegroundService : Service() {
 
         return NotificationCompat.Builder(this, StowApplication.CHANNEL_PROGRESS)
             .setSmallIcon(android.R.drawable.stat_sys_upload)
-            .setContentTitle("Stow → ${state.destinationName.ifBlank { "Backup" }}")
+            .setContentTitle("Stow → ${state.destinationName.ifBlank { tr(R.string.direction_backup) }}")
             .setContentText(contentText)
             .setSubText(state.currentItemLabel)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openIntent)
             .setProgress(100, percent, state.totalFiles == 0)
-            .addAction(0, if (state.phase == BackupPhase.PAUSED) "Resume" else "Pause", pauseIntent)
-            .addAction(0, "Cancel", cancelIntent)
+            .addAction(0, if (state.phase == BackupPhase.PAUSED) tr(R.string.action_resume) else tr(R.string.action_pause), pauseIntent)
+            .addAction(0, tr(R.string.action_cancel), cancelIntent)
             .build()
     }
 
@@ -163,10 +173,19 @@ class BackupForegroundService : Service() {
         nm.notify(NOTIFICATION_ID_COMPLETE, notification)
     }
 
-    private fun acquireWakeLock() {
+    /**
+     * Keeps the CPU awake for as long as the job runs. The lock itself is short and renewed, so it
+     * still expires on its own if the process dies.
+     */
+    private suspend fun holdWakeLock() {
         val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
-        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Stow::BackupWakeLock").apply {
-            acquire(2 * 60 * 60 * 1000L) // max 2 hours
+        val lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Stow::BackupWakeLock").apply {
+            setReferenceCounted(false)
+        }
+        wakeLock = lock
+        while (true) {
+            lock.acquire(WAKE_LOCK_TIMEOUT_MS)
+            delay(WAKE_LOCK_TIMEOUT_MS / 2)
         }
     }
 
@@ -189,10 +208,18 @@ class BackupForegroundService : Service() {
         const val ACTION_CANCEL = "dev.stow.backup.ACTION_CANCEL"
         const val EXTRA_DESTINATION_ID = "extra_destination_id"
         const val EXTRA_PASSPHRASE = "extra_passphrase"
+        private const val WAKE_LOCK_TIMEOUT_MS = 10 * 60 * 1000L
         const val NOTIFICATION_ID_PROGRESS = 1001
         const val NOTIFICATION_ID_COMPLETE = 1002
 
-        fun startBackup(context: Context, destinationId: String, passphrase: String? = null) {
+        fun startBackup(
+            context: Context,
+            destinationId: String,
+            passphrase: String? = null,
+            oneTimeSelection: BackupSelection? = null
+        ) {
+            // A hand-picked list can hold thousands of paths, far beyond what an Intent may carry.
+            (context.applicationContext as StowApplication).container.oneTimeSelection.set(oneTimeSelection)
             val intent = Intent(context, BackupForegroundService::class.java).apply {
                 action = ACTION_START_BACKUP
                 putExtra(EXTRA_DESTINATION_ID, destinationId)
@@ -206,3 +233,4 @@ class BackupForegroundService : Service() {
         }
     }
 }
+

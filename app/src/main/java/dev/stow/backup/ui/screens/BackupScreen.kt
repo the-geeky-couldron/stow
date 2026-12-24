@@ -38,6 +38,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -53,10 +54,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.stow.backup.R
 import dev.stow.backup.data.model.BackupCategory
 import dev.stow.backup.data.model.BackupDestination
 import dev.stow.backup.data.model.CategoryScanSummary
 import dev.stow.backup.data.model.DestinationType
+import dev.stow.backup.engine.BackupHealth
+import dev.stow.backup.titleRes
 import dev.stow.backup.ui.StowUiState
 import dev.stow.backup.ui.components.ActiveTransferBanner
 import dev.stow.backup.ui.components.LedgerDivider
@@ -69,6 +73,10 @@ import dev.stow.backup.ui.theme.LocalStowColors
 import dev.stow.backup.ui.theme.StowMonoLabel
 import dev.stow.backup.ui.theme.StowMonoValue
 import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.files
+import dev.stow.backup.util.items
+import dev.stow.backup.util.tr
+import dev.stow.backup.util.trn
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -81,6 +89,7 @@ fun BackupScreen(
     onOpenTargets: () -> Unit,
     onOpenHistory: () -> Unit,
     onToggleCategory: (BackupCategory, Boolean) -> Unit,
+    onChooseItems: () -> Unit,
     onGrantAllFiles: () -> Unit,
     onGrantRuntimePermissions: () -> Unit,
     onTogglePause: () -> Unit,
@@ -135,9 +144,9 @@ fun BackupScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             val heroHeadline = when {
-                                state.isScanning && state.categories.isEmpty() -> "Scanning device…"
-                                state.totalEnabledBytes > 0L -> "${Formatters.bytes(state.totalEnabledBytes)} selected"
-                                else -> "Ready to archive"
+                                state.isScanning && state.categories.isEmpty() -> tr(R.string.hero_scanning)
+                                state.totalEnabledBytes > 0L -> tr(R.string.hero_selected, Formatters.bytes(state.totalEnabledBytes))
+                                else -> tr(R.string.hero_ready)
                             }
                             Text(
                                 text = heroHeadline,
@@ -147,10 +156,9 @@ fun BackupScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Spacer(Modifier.height(4.dp))
-                            val itemWord = if (state.totalEnabledFiles == 1) "item" else "items"
                             val lastSummary = state.latestBackup?.let {
-                                "Last verified ${Formatters.timestamp(it.finishedAtMs)} · ${it.destinationName}"
-                            } ?: "No verified snapshot yet · ${Formatters.count(state.totalEnabledFiles)} $itemWord on phone"
+                                tr(R.string.hero_last, Formatters.timestamp(it.finishedAtMs), it.destinationName)
+                            } ?: tr(R.string.hero_none, items(state.totalEnabledFiles))
                             Text(
                                 text = lastSummary,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -160,11 +168,11 @@ fun BackupScreen(
                         Spacer(Modifier.width(8.dp))
                         IconButton(
                             onClick = onRefreshScan,
-                            modifier = Modifier.semantics { contentDescription = "Rescan device storage" }
+                            modifier = Modifier.semantics { contentDescription = tr(R.string.hero_rescan) }
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
-                                contentDescription = "Rescan storage",
+                                contentDescription = tr(R.string.hero_rescan),
                                 tint = stowColors.heroOnPrimary
                             )
                         }
@@ -174,13 +182,12 @@ fun BackupScreen(
 
                     val deltaLabel = when {
                         state.latestBackup == null && state.totalEnabledFiles > 0 -> {
-                            val w = if (state.totalEnabledFiles == 1) "item" else "items"
-                            "${Formatters.count(state.totalEnabledFiles)} $w awaiting first backup"
+                            tr(R.string.hero_waiting, items(state.totalEnabledFiles))
                         }
                         state.totalDeltaBytes > 0L ->
-                            "+${Formatters.bytes(state.totalDeltaBytes)} new (${Formatters.count(state.totalDeltaFiles)})"
-                        state.latestBackup != null -> "Up to date"
-                        else -> "Grant storage access to scan"
+                            tr(R.string.hero_new, Formatters.bytes(state.totalDeltaBytes), Formatters.count(state.totalDeltaFiles))
+                        state.latestBackup != null -> tr(R.string.hero_no_changes)
+                        else -> tr(R.string.hero_grant)
                     }
                     val needsAttention = state.totalDeltaBytes > 0L || state.latestBackup == null
                     Surface(
@@ -233,7 +240,7 @@ fun BackupScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = "Finish device access for full backups",
+                                text = tr(R.string.access_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = stowColors.deltaOnContainer
                             )
@@ -241,9 +248,9 @@ fun BackupScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = if (!state.permissions.hasAllFilesAccess) {
-                                "Grant All Files Access so Stow can back up photos, documents, downloads, and custom folders offline."
+                                tr(R.string.access_files)
                             } else {
-                                "Enable Contacts, SMS, Call Logs, and Calendar access to include them in your snapshot."
+                                tr(R.string.access_data)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = stowColors.deltaOnContainer
@@ -255,14 +262,14 @@ fun BackupScreen(
                         ) {
                             if (!state.permissions.hasAllFilesAccess) {
                                 FilledTonalButton(onClick = onGrantAllFiles) {
-                                    Text("Allow All Files")
+                                    Text(tr(R.string.access_allow_files))
                                 }
                             }
                             if (!state.permissions.hasContacts || !state.permissions.hasSms ||
                                 !state.permissions.hasCallLogs || !state.permissions.hasCalendar
                             ) {
                                 FilledTonalButton(onClick = onGrantRuntimePermissions) {
-                                    Text("Grant Data Permissions")
+                                    Text(tr(R.string.access_grant_data))
                                 }
                             }
                         }
@@ -271,13 +278,15 @@ fun BackupScreen(
             }
         }
 
+        item(key = "health") { HealthCard(state) }
+
         // Always-visible three-target destination selector (USB-C, microSD, Computer)
         item(key = "destinations_heading") {
             SectionHeading(
-                title = "Destination",
+                title = tr(R.string.backup_destination),
                 trailing = {
                     TextButton(onClick = onOpenTargets) {
-                        Text("Manage")
+                        Text(tr(R.string.backup_manage))
                     }
                 }
             )
@@ -296,24 +305,13 @@ fun BackupScreen(
         // Phone Inventory Ledger
         item(key = "inventory_heading") {
             SectionHeading(
-                title = "Phone inventory",
+                title = tr(R.string.backup_inventory),
                 trailing = {
-                    val itemWord = if (state.totalEnabledFiles == 1) "item" else "items"
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = Formatters.count(state.totalEnabledFiles),
-                            style = StowMonoLabel,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = itemWord,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Text(
+                        text = items(state.totalEnabledFiles),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             )
         }
@@ -332,9 +330,27 @@ fun BackupScreen(
             }
         }
 
+        item(key = "inventory_choose") {
+            Column(Modifier.padding(top = 10.dp)) {
+                OutlinedButton(onClick = onChooseItems, modifier = Modifier.fillMaxWidth()) {
+                    Text(tr(R.string.picker_backup_title))
+                }
+                if (state.totalLeftOut > 0) {
+                    Text(
+                        text = trn(
+                            R.plurals.inventory_left_out, state.totalLeftOut, Formatters.count(state.totalLeftOut)
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp, start = 2.dp)
+                    )
+                }
+            }
+        }
+
         // Inspectable Archival Manifest Receipt Strip
         item(key = "manifest_heading") {
-            SectionHeading(title = "Latest verification receipt")
+            SectionHeading(title = tr(R.string.backup_receipt))
         }
 
         item(key = "manifest_receipt") {
@@ -362,7 +378,7 @@ fun BackupScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = "Manifest",
+                                    text = tr(R.string.manifest),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -374,7 +390,7 @@ fun BackupScreen(
                             }
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = "${latest.destinationName} · ${Formatters.count(latest.totalFiles)} files · ${Formatters.timestamp(latest.finishedAtMs)}",
+                                text = "${latest.destinationName} · ${files(latest.totalFiles)} · ${Formatters.timestamp(latest.finishedAtMs)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
@@ -382,13 +398,13 @@ fun BackupScreen(
                             )
                         } else {
                             Text(
-                                text = "No manifest recorded yet",
+                                text = tr(R.string.manifest_none),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = "Every backup writes a verifiable SHA-256 manifest.json beside your files.",
+                                text = tr(R.string.manifest_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -397,7 +413,7 @@ fun BackupScreen(
                     Spacer(Modifier.width(10.dp))
                     if (latest != null) {
                         StatusPill(
-                            text = if (latest.verifiedSha256 && latest.failedFiles == 0) "Verified" else "${latest.failedFiles} issues",
+                            text = if (latest.verifiedSha256 && latest.failedFiles == 0) tr(R.string.status_verified) else tr(R.string.note_issues, Formatters.count(latest.failedFiles)),
                             containerColor = if (latest.verifiedSha256 && latest.failedFiles == 0) {
                                 MaterialTheme.colorScheme.primaryContainer
                             } else {
@@ -417,7 +433,7 @@ fun BackupScreen(
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.ChevronRight,
-                            contentDescription = "Open history",
+                            contentDescription = tr(R.string.open_history),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -449,31 +465,31 @@ private fun ThreeTargetSelector(
 
     val usbTitle = usbDest?.name ?: "USB-C"
     val usbDetail = when {
-        usbDest != null && !usbDest.isAvailable -> "Disconnected"
-        usbDest?.freeBytes != null && usbDest.freeBytes > 0L -> "${Formatters.bytes(usbDest.freeBytes)} free"
-        usbDest != null -> "Linked"
-        detectedUsb != null && detectedUsb.freeBytes > 0L -> "${Formatters.bytes(detectedUsb.freeBytes)} · Link"
-        detectedUsb != null -> "Detected · Link"
-        else -> "Link drive"
+        usbDest != null && !usbDest.isAvailable -> tr(R.string.disconnected)
+        usbDest?.freeBytes != null && usbDest.freeBytes > 0L -> tr(R.string.size_free, Formatters.bytes(usbDest.freeBytes))
+        usbDest != null -> tr(R.string.linked)
+        detectedUsb != null && detectedUsb.freeBytes > 0L -> tr(R.string.size_link, Formatters.bytes(detectedUsb.freeBytes))
+        detectedUsb != null -> tr(R.string.detected_link)
+        else -> tr(R.string.link_drive)
     }
     val usbError = usbDest != null && !usbDest.isAvailable
 
     val sdTitle = sdDest?.name ?: "microSD"
     val sdDetail = when {
-        sdDest != null && !sdDest.isAvailable -> "Disconnected"
-        sdDest?.freeBytes != null && sdDest.freeBytes > 0L -> "${Formatters.bytes(sdDest.freeBytes)} free"
-        sdDest != null -> "Linked"
-        detectedSd != null && detectedSd.freeBytes > 0L -> "${Formatters.bytes(detectedSd.freeBytes)} · Link"
-        detectedSd != null -> "Detected · Link"
-        else -> "Link card"
+        sdDest != null && !sdDest.isAvailable -> tr(R.string.disconnected)
+        sdDest?.freeBytes != null && sdDest.freeBytes > 0L -> tr(R.string.size_free, Formatters.bytes(sdDest.freeBytes))
+        sdDest != null -> tr(R.string.linked)
+        detectedSd != null && detectedSd.freeBytes > 0L -> tr(R.string.size_link, Formatters.bytes(detectedSd.freeBytes))
+        detectedSd != null -> tr(R.string.detected_link)
+        else -> tr(R.string.link_card)
     }
     val sdError = sdDest != null && !sdDest.isAvailable
 
     val portal = state.wifiPortal
     val compTitle = when {
-        portal.isRunning -> "Laptop Link"
+        portal.isRunning -> tr(R.string.laptop_link)
         computerDest != null -> computerDest.name
-        else -> "Computer"
+        else -> tr(R.string.computer)
     }
     val compDetail = when {
         portal.isRunning -> "PIN ${portal.pin}"
@@ -632,8 +648,8 @@ private fun DestinationChipCard(
             }
             Spacer(Modifier.height(4.dp))
             val detail = when {
-                !destination.isAvailable -> "Disconnected"
-                destination.freeBytes != null && destination.freeBytes > 0L -> "${Formatters.bytes(destination.freeBytes)} free"
+                !destination.isAvailable -> tr(R.string.disconnected)
+                destination.freeBytes != null && destination.freeBytes > 0L -> tr(R.string.size_free, Formatters.bytes(destination.freeBytes))
                 destination.type == DestinationType.COMPUTER_SMB -> "SMB · ${destination.host.orEmpty()}"
                 destination.type == DestinationType.COMPUTER_SFTP -> "SFTP · ${destination.host.orEmpty()}"
                 else -> destination.type.label
@@ -646,6 +662,70 @@ private fun DestinationChipCard(
                 else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun HealthCard(state: StowUiState) {
+    val health = state.health
+    val stowColors = LocalStowColors.current
+    val (container, content) = when (health.level) {
+        BackupHealth.Level.FRESH ->
+            MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        BackupHealth.Level.DUE -> stowColors.deltaContainer to stowColors.deltaOnContainer
+        else -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+    }
+    LedgerSurface(Modifier.padding(top = 14.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = tr(R.string.health_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                StatusPill(
+                    text = tr(health.level.titleRes),
+                    containerColor = container,
+                    contentColor = content
+                )
+            }
+            val last = health.lastBackup
+            Text(
+                text = when {
+                    last == null -> tr(R.string.health_none_detail)
+                    health.ageDays == 0 -> tr(R.string.health_today)
+                    else -> trn(R.plurals.health_age, health.ageDays, health.ageDays)
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
+            if (last != null && last.failedFiles > 0) {
+                Text(
+                    trn(R.plurals.health_failed, last.failedFiles, last.failedFiles),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            if (last != null && state.totalDeltaFiles > 0) {
+                Text(
+                    trn(
+                        R.plurals.health_changed, state.totalDeltaFiles,
+                        Formatters.count(state.totalDeltaFiles), Formatters.bytes(state.totalDeltaBytes)
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            val off = state.categories.filter { !it.enabled && it.itemCount > 0 }.map { it.category.title }
+            if (off.isNotEmpty()) {
+                Text(
+                    tr(R.string.health_not_covered, off.joinToString(", ")),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Text(
+                tr(R.string.health_computer_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -684,12 +764,11 @@ private fun CategoryLedgerRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            val countWord = if (summary.itemCount == 1) "item" else "items"
             val subtitle = when {
-                !summary.permissionGranted -> "Permission needed · ${summary.category.subtitle}"
+                !summary.permissionGranted -> tr(R.string.inv_permission, summary.category.subtitle)
                 summary.itemCount == 0 -> summary.category.subtitle
-                summary.deltaItemCount > 0 -> "${Formatters.count(summary.itemCount)} $countWord · +${Formatters.count(summary.deltaItemCount)} new"
-                else -> "${Formatters.count(summary.itemCount)} $countWord · Synced"
+                summary.deltaItemCount > 0 -> tr(R.string.inv_new, items(summary.itemCount), Formatters.count(summary.deltaItemCount))
+                else -> tr(R.string.inv_synced, items(summary.itemCount))
             }
             Text(
                 text = subtitle,
@@ -744,7 +823,7 @@ private fun StorageAllocationStrip(
     }.sumOf { it.totalBytes }
     val total = (photos + docs + comms + other).coerceAtLeast(1L)
 
-    val a11yBreakdown = "Storage breakdown: Media ${Formatters.bytes(photos)}, Documents ${Formatters.bytes(docs)}, Communications ${Formatters.bytes(comms)}, Apps and Audio ${Formatters.bytes(other)}"
+    val a11yBreakdown = tr(R.string.breakdown, Formatters.bytes(photos), Formatters.bytes(docs), Formatters.bytes(comms), Formatters.bytes(other))
 
     Column(
         modifier = Modifier.semantics(mergeDescendants = true) {
@@ -778,10 +857,10 @@ private fun StorageAllocationStrip(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            LegendDot(photosColor, "Media", Formatters.bytes(photos), legendTextColor)
-            LegendDot(docsColor, "Docs", Formatters.bytes(docs), legendTextColor)
-            LegendDot(commsColor, "Comms", Formatters.bytes(comms), legendTextColor)
-            LegendDot(otherColor, "Apps & Audio", Formatters.bytes(other), legendTextColor)
+            LegendDot(photosColor, tr(R.string.legend_media), Formatters.bytes(photos), legendTextColor)
+            LegendDot(docsColor, tr(R.string.legend_docs), Formatters.bytes(docs), legendTextColor)
+            LegendDot(commsColor, tr(R.string.legend_comms), Formatters.bytes(comms), legendTextColor)
+            LegendDot(otherColor, tr(R.string.legend_other), Formatters.bytes(other), legendTextColor)
         }
     }
 }
@@ -797,3 +876,4 @@ private fun LegendDot(color: Color, label: String, value: String, textColor: Col
         Text(text = value, style = StowMonoLabel, color = textColor)
     }
 }
+

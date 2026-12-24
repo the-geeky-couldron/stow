@@ -1,12 +1,16 @@
 package dev.stow.backup.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,11 +24,9 @@ import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -32,7 +34,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -40,18 +41,11 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import dev.stow.backup.ui.theme.StowMonoLabel
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -68,18 +62,23 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import dev.stow.backup.R
 import dev.stow.backup.data.model.ArchivePackaging
 import dev.stow.backup.data.model.RestoreConflictStrategy
 import dev.stow.backup.data.model.StorageFormat
 import dev.stow.backup.engine.RestoredAppPackage
-import java.io.File
+import dev.stow.backup.ui.components.ItemPicker
 import dev.stow.backup.ui.components.PassphrasePromptDialog
+import dev.stow.backup.ui.components.UpdateDialog
 import dev.stow.backup.ui.screens.BackupScreen
 import dev.stow.backup.ui.screens.HistoryScreen
 import dev.stow.backup.ui.screens.RestoreScreen
@@ -87,17 +86,22 @@ import dev.stow.backup.ui.screens.SettingsScreen
 import dev.stow.backup.ui.screens.TargetsScreen
 import dev.stow.backup.ui.theme.StowTheme
 import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.tr
+import java.io.File
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private enum class StowTab(
     val route: String,
-    val label: String,
+    @StringRes private val labelRes: Int,
     val icon: ImageVector
 ) {
-    BACKUP("backup", "Backup", Icons.Rounded.Inventory2),
-    TARGETS("targets", "Targets", Icons.Rounded.Usb),
-    RESTORE("restore", "Restore", Icons.Rounded.Unarchive),
-    HISTORY("history", "History", Icons.AutoMirrored.Rounded.ReceiptLong)
+    BACKUP("backup", R.string.direction_backup, Icons.Rounded.Inventory2),
+    TARGETS("targets", R.string.tab_targets, Icons.Rounded.Usb),
+    RESTORE("restore", R.string.direction_restore, Icons.Rounded.Unarchive),
+    HISTORY("history", R.string.shortcut_history, Icons.AutoMirrored.Rounded.ReceiptLong);
+
+    val label: String get() = tr(labelRes)
 }
 
 private const val ROUTE_SETTINGS = "settings"
@@ -112,6 +116,7 @@ fun StowApp(
     onRequestImportZip: (RestoreConflictStrategy) -> Unit,
     onInstallRestoredApp: (RestoredAppPackage) -> Unit,
     onInstallSingleApk: (File) -> Unit,
+    onChooseLanguage: (String?) -> Unit,
     onRequestAllFilesAccess: () -> Unit,
     onRequestRuntimePermissions: () -> Unit
 ) {
@@ -126,6 +131,8 @@ fun StowApp(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     var showVaultPassphraseDialog by remember { mutableStateOf(false) }
+    var showBackupPicker by remember { mutableStateOf(false) }
+    var oneTimeItems by remember { mutableStateOf<Set<String>?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.messages.collect { msg ->
@@ -142,8 +149,15 @@ fun StowApp(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.openTargetsEvents.collect {
-            navigateToTab(StowTab.TARGETS)
+        navController.currentBackStackEntryFlow.first() // The graph must exist before navigating.
+        viewModel.openScreenEvents.collect { screen ->
+            navigateToTab(
+                when (screen) {
+                    StowScreen.TARGETS -> StowTab.TARGETS
+                    StowScreen.RESTORE -> StowTab.RESTORE
+                    StowScreen.HISTORY -> StowTab.HISTORY
+                }
+            )
         }
     }
 
@@ -218,7 +232,7 @@ fun StowApp(
                                             val next = if (isZip) ArchivePackaging.FOLDER_MIRROR else ArchivePackaging.COMPRESSED_ARCHIVE
                                             viewModel.setArchivePackaging(next)
                                             scope.launch {
-                                                snackbarHostState.showSnackbar("Archive packaging: ${next.label}")
+                                                snackbarHostState.showSnackbar(tr(R.string.packaging_changed, next.label))
                                             }
                                         },
                                         leadingIcon = {
@@ -245,7 +259,7 @@ fun StowApp(
                                 IconButton(onClick = { navController.navigate(ROUTE_SETTINGS) }) {
                                     Icon(
                                         imageVector = Icons.Rounded.Settings,
-                                        contentDescription = "Backup settings",
+                                        contentDescription = tr(R.string.settings_title),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -263,10 +277,10 @@ fun StowApp(
                         val portalLive = state.wifiPortal.isRunning
                         val ctaText = when {
                             hasSelectedDest && state.totalDeltaBytes > 0L && state.latestBackup != null ->
-                                "Back up +${Formatters.bytes(state.totalDeltaBytes)}"
-                            hasSelectedDest -> "Back up now"
-                            portalLive -> "Open Portal"
-                            else -> "Link Target"
+                                tr(R.string.cta_backup_new, Formatters.bytes(state.totalDeltaBytes))
+                            hasSelectedDest -> tr(R.string.cta_backup)
+                            portalLive -> tr(R.string.cta_portal)
+                            else -> tr(R.string.cta_link)
                         }
                         val ctaIcon = when {
                             hasSelectedDest -> Icons.Rounded.SaveAlt
@@ -278,6 +292,7 @@ fun StowApp(
                                 if (!hasSelectedDest) {
                                     navigateToTab(StowTab.TARGETS)
                                 } else if (state.settings.storageFormat == StorageFormat.ENCRYPTED_VAULT) {
+                                    oneTimeItems = null
                                     showVaultPassphraseDialog = true
                                 } else {
                                     viewModel.startBackup(null)
@@ -302,7 +317,16 @@ fun StowApp(
                                     selected = selected,
                                     onClick = { navigateToTab(tab) },
                                     icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                    label = { Text(tab.label, maxLines = 1) },
+                                    label = {
+                                        // Four tabs share the width, so long names in some languages get smaller letters.
+                                        Text(
+                                            text = tab.label,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            fontSize = if (tab.label.length > 12) 10.sp else TextUnit.Unspecified,
+                                            letterSpacing = if (tab.label.length > 12) 0.sp else TextUnit.Unspecified
+                                        )
+                                    },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                         selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -339,6 +363,10 @@ fun StowApp(
                                 onOpenTargets = { navigateToTab(StowTab.TARGETS) },
                                 onOpenHistory = { navigateToTab(StowTab.HISTORY) },
                                 onToggleCategory = viewModel::toggleCategory,
+                                onChooseItems = {
+                                    viewModel.loadBackupItems()
+                                    showBackupPicker = true
+                                },
                                 onGrantAllFiles = onRequestAllFilesAccess,
                                 onGrantRuntimePermissions = onRequestRuntimePermissions,
                                 onTogglePause = viewModel::togglePauseBackup,
@@ -378,6 +406,7 @@ fun StowApp(
                                 onReloadSnapshots = { viewModel.loadSnapshotsForDestination() },
                                 onVerifySnapshot = viewModel::auditSnapshot,
                                 onStartRestore = viewModel::startRestore,
+                                onDeleteSnapshot = viewModel::deleteSnapshot,
                                 onCancelRestore = viewModel::cancelRestore,
                                 onDismissRestoreStatus = viewModel::dismissCompletedTransfer,
                                 onDeleteAllRestoredFiles = viewModel::deleteAllRestoredFiles,
@@ -404,11 +433,14 @@ fun StowApp(
                                 onSetMode = viewModel::setBackupMode,
                                 onSetVerifySha256 = viewModel::setVerifySha256,
                                 onToggleCustomFolder = viewModel::toggleCustomFolder,
+                                onSetMaxFileBytes = viewModel::setMaxFileBytes,
                                 onSetSchedule = viewModel::setScheduleCadence,
                                 onSetWifiOnly = viewModel::setWifiOnlyForNetwork,
                                 onSetTheme = viewModel::setThemePreference,
                                 onSetDynamicColor = viewModel::setUseDynamicColor,
-                                onCheckForUpdates = { viewModel.checkForUpdates(userInitiated = true) },
+                                onChooseLanguage = onChooseLanguage,
+                                onCheckForUpdates = { viewModel.checkForUpdates() },
+                                onSetAutoUpdateCheck = viewModel::setAutoUpdateCheck,
                                 onGrantAllFiles = onRequestAllFilesAccess,
                                 onGrantRuntimePermissions = onRequestRuntimePermissions
                             )
@@ -419,69 +451,69 @@ fun StowApp(
         }
 
         state.availableUpdate?.let { update ->
-            AlertDialog(
-                onDismissRequest = { if (!state.isDownloadingUpdate) viewModel.dismissUpdatePrompt() },
-                icon = { Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                title = { Text("Update available: v${update.latestVersion}") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = "Installed: v${update.currentVersion} → New: v${update.latestVersion}" +
-                                if (update.apkSizeBytes > 0L) " (${Formatters.bytes(update.apkSizeBytes)})" else "",
-                            style = StowMonoLabel,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = update.releaseNotes.take(400),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        if (state.isDownloadingUpdate) {
-                            LinearProgressIndicator(
-                                progress = { state.updateDownloadPercent / 100f },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(8.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                            )
-                            Text(
-                                text = "Downloading APK… ${state.updateDownloadPercent}%",
-                                style = StowMonoLabel,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                },
-                confirmButton = {
-                    Button(
-                        enabled = !state.isDownloadingUpdate && update.apkDownloadUrl != null,
-                        onClick = viewModel::downloadAndInstallUpdate
-                    ) {
-                        Text(if (state.isDownloadingUpdate) "Downloading…" else "Download & Install")
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        enabled = !state.isDownloadingUpdate,
-                        onClick = viewModel::dismissUpdatePrompt
-                    ) {
-                        Text("Later")
-                    }
-                }
+            UpdateDialog(
+                state = state,
+                update = update,
+                onInstall = viewModel::downloadAndInstallUpdate,
+                onCancelDownload = viewModel::cancelUpdateDownload,
+                onSkip = viewModel::skipUpdate,
+                onLater = viewModel::dismissUpdatePrompt
             )
+        }
+
+        if (showBackupPicker) {
+            val items = state.backupItems
+            ItemPicker(
+                title = tr(R.string.picker_backup_title),
+                items = items,
+                initiallyTicked = remember(items) { items?.let(viewModel::defaultTicks).orEmpty() },
+                onDismiss = { showBackupPicker = false }
+            ) { ticked ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        enabled = ticked.isNotEmpty() && !state.activeTransfer.isActive,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            showBackupPicker = false
+                            if (state.selectedDestination == null) {
+                                navigateToTab(StowTab.TARGETS)
+                            } else if (state.settings.storageFormat == StorageFormat.ENCRYPTED_VAULT) {
+                                oneTimeItems = ticked
+                                showVaultPassphraseDialog = true
+                            } else {
+                                viewModel.startBackup(null, ticked)
+                            }
+                        }
+                    ) { Text(tr(R.string.picker_backup_once)) }
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            viewModel.saveDefaultSelection(ticked)
+                            showBackupPicker = false
+                        }
+                    ) { Text(tr(R.string.picker_save_default)) }
+                    Text(
+                        text = tr(R.string.picker_backup_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
 
         if (showVaultPassphraseDialog) {
             PassphrasePromptDialog(
-                title = "Encrypt Backup Vault",
-                subtitle = "Choose a passphrase for AES-256-GCM encryption. Keep it safe — Stow cannot recover a lost passphrase.",
+                title = tr(R.string.encrypt_title),
+                subtitle = tr(R.string.encrypt_hint),
                 confirmPassphrase = true,
-                confirmLabel = "Start Encrypted Backup",
+                confirmLabel = tr(R.string.encrypt_start),
                 onDismiss = { showVaultPassphraseDialog = false },
                 onConfirm = { pass ->
                     showVaultPassphraseDialog = false
-                    viewModel.startBackup(pass)
+                    viewModel.startBackup(pass, oneTimeItems)
                 }
             )
         }
     }
 }
+

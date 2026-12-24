@@ -32,7 +32,7 @@ interface BackupRunDao {
     @Query("SELECT * FROM backup_runs ORDER BY startedAtMs DESC")
     fun observeAll(): Flow<List<BackupRunEntity>>
 
-    @Query("SELECT * FROM backup_runs WHERE direction = 'BACKUP' ORDER BY startedAtMs DESC LIMIT 1")
+    @Query("SELECT * FROM backup_runs WHERE direction = 'BACKUP' AND status IN ('VERIFIED', 'PARTIAL') ORDER BY startedAtMs DESC LIMIT 1")
     fun observeLatestBackup(): Flow<BackupRunEntity?>
 
     @Query("SELECT * FROM backup_runs WHERE id = :id LIMIT 1")
@@ -71,6 +71,9 @@ interface IndexedFileDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entry: IndexedFileEntity)
 
+    @Query("DELETE FROM indexed_files WHERE destinationId = :destinationId AND lastSnapshotId = :snapshotId")
+    suspend fun clearForSnapshot(destinationId: String, snapshotId: String)
+
     @Query("DELETE FROM indexed_files WHERE destinationId = :destinationId")
     suspend fun clearForDestination(destinationId: String)
 }
@@ -92,3 +95,4 @@ interface RestoredFileDao {
     @Query("DELETE FROM restored_files")
     suspend fun deleteAll()
 }
+

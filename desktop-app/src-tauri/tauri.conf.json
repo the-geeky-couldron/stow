@@ -1,0 +1,46 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Stow",
+  "mainBinaryName": "stow-desktop",
+  "identifier": "dev.stow.desktop",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Stow",
+        "width": 1020,
+        "height": 760,
+        "minWidth": 780,
+        "minHeight": 620,
+        "backgroundColor": "#F6F4EE"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "publisher": "The Geeky Couldron",
+    "homepage": "https://github.com/the-geeky-couldron/stow",
+    "category": "Utility",
+    "shortDescription": "Offline Android backup and restore over USB-C",
+    "longDescription": "Stow backs up and restores an Android phone over USB-C, without the cloud.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "macOS": {
+      "signingIdentity": "-",
+      "minimumSystemVersion": "11.0"
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "windows/hooks.nsh"
+      }
+    }
+  }
+}

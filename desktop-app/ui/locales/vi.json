@@ -1,0 +1,219 @@
+{
+  "brand.sub": "Bạn đồng hành USB-C",
+  "nav.backup": "Sao lưu điện thoại",
+  "nav.restore": "Khôi phục vào điện thoại",
+  "nav.archive": "Kiểm tra tệp nén",
+  "nav.cleanup": "Dọn dẹp điện thoại",
+  "conn.title": "Android đang kết nối",
+  "conn.scan": "Quét",
+  "conn.scanning": "Đang tìm điện thoại…",
+  "conn.tunnel": "Kết nối qua USB-C",
+  "conn.pair": "Ghép nối",
+  "conn.pin": "PIN 6 chữ số",
+  "conn.portal": "Mở trong trình duyệt",
+  "update.check": "Kiểm tra cập nhật",
+  "update.checking": "Đang kiểm tra…",
+  "update.auto": "Tự động kiểm tra",
+  "lang.label": "Ngôn ngữ",
+  "lang.system": "Ngôn ngữ hệ thống",
+  "update.download": "Tải bản cập nhật",
+  "update.retry": "Thử lại",
+  "update.notes": "Có gì mới",
+  "update.skip": "Bỏ qua phiên bản này",
+  "update.later": "Để sau",
+  "cancel": "Hủy",
+  "close": "Đóng",
+  "update.title": "Đã có phiên bản {version}",
+  "update.sub": "Bạn đang dùng {current} · {size}",
+  "update.manual": "Bạn đang dùng {current} · Phiên bản này không có tệp mà Stow kiểm tra được. Hãy tải từ trang phát hành.",
+  "update.page": "Mở trang phát hành",
+  "update.none": "Bạn đang dùng phiên bản mới nhất ({version})",
+  "update.downloading": "Đang tải xuống, {percent}%",
+  "update.no_notes": "Không có ghi chú cho phiên bản này.",
+  "update.done": "Stow {version} đã được tải xuống và kiểm tra. Hoàn tất cài đặt từ {path}",
+  "hero.badge": "Không cần thêm dung lượng trên điện thoại",
+  "hero.start": "Ghép nối điện thoại để bắt đầu",
+  "hero.start_sub": "Cắm điện thoại Android qua USB-C, chọn Kết nối qua USB-C, rồi nhập PIN 6 chữ số mà Stow hiển thị trên điện thoại.",
+  "hero.phone": "{model} · {size}",
+  "hero.phone_sub": {
+    "other": "{android} · {n} mục"
+  },
+  "backup.heading": "Sao lưu vào máy tính này",
+  "backup.folder": "Thư mục lưu",
+  "backup.pick_folder": "Chọn thư mục",
+  "backup.what": "Nội dung sao lưu",
+  "backup.choose": "Chọn…",
+  "backup.everything": "Mọi thứ trên điện thoại",
+  "backup.some": "Chỉ: {list}",
+  "backup.left_out": {
+    "other": "{list} · Bỏ ra theo lựa chọn của bạn: {n}"
+  },
+  "backup.compression": "Nén",
+  "backup.compression_sub": "Chế độ thông minh thu nhỏ tài liệu và văn bản, còn ảnh và video được giữ nguyên vì vốn đã nén.",
+  "backup.smart": "Thông minh (nên dùng)",
+  "backup.all": "Nén mọi thứ",
+  "backup.start": "Sao lưu điện thoại",
+  "reveal": "Hiện trong thư mục",
+  "inventory.heading": "Trên điện thoại của bạn",
+  "inventory.empty": "Hãy ghép nối điện thoại trước.",
+  "items": {
+    "other": "{n} mục"
+  },
+  "restore.title": "Khôi phục bản sao lưu vào điện thoại",
+  "restore.sub": "Gửi bản sao lưu .zip hoặc .stow.enc đã mã hóa tới điện thoại qua USB-C. Điện thoại không cần chỗ trống cho tệp nén.",
+  "restore.heading": "Tệp sao lưu",
+  "restore.drop": "Thả bản sao lưu Stow vào đây",
+  "restore.drop_sub": "Hoặc chọn từ máy tính của bạn.",
+  "restore.browse": "Chọn tệp nén",
+  "restore.conflict": "Nếu tệp đã có trên điện thoại",
+  "restore.conflict_sub": "Stow làm gì khi điện thoại đã có tệp đó.",
+  "restore.skip": "Giữ tệp trên điện thoại",
+  "restore.overwrite": "Thay thế",
+  "restore.keep_both": "Giữ cả hai",
+  "restore.pass": "Cụm mật khẩu",
+  "restore.pass_sub": "Cần để mở bản sao lưu .stow.enc đã mã hóa.",
+  "restore.start": "Khôi phục vào điện thoại",
+  "archive.title": "Kiểm tra bản sao lưu",
+  "archive.sub": "Xem bên trong bản sao lưu .zip và chắc chắn mọi tệp còn nguyên vẹn. Không cần điện thoại.",
+  "archive.drop": "Thả bản sao lưu Stow vào đây",
+  "archive.verify": "Xác minh từng tệp",
+  "archive.restore": "Khôi phục bản sao lưu này",
+  "archive.result": "Kết quả",
+  "archive.contents": "Bên trong bản sao lưu này",
+  "search": "Tìm kiếm",
+  "archive.summary": {
+    "other": "{n} tệp · {size}"
+  },
+  "archive.no_sums": "Tệp nén này không có danh sách mã kiểm tra nên Stow chỉ kiểm tra được các tệp có đọc được hay không. Không thể xác nhận chúng khớp với điện thoại.",
+  "archive.intact": {
+    "other": "Mọi tệp đều nguyên vẹn ({n})"
+  },
+  "archive.intact_sub": "Mọi tệp đều khớp với mã kiểm tra được ghi lại khi sao lưu.",
+  "archive.readable": {
+    "other": "Đọc được: {n}"
+  },
+  "archive.problems": "Bản sao lưu này có vấn đề",
+  "archive.verified": {
+    "other": "Nguyên vẹn: {n}"
+  },
+  "archive.mismatched": {
+    "other": "Hỏng: {n}"
+  },
+  "archive.missing": {
+    "other": "Thiếu: {n}"
+  },
+  "archive.unlisted": {
+    "other": "Không có mã kiểm tra: {n}"
+  },
+  "more": {
+    "other": "và {n} mục nữa"
+  },
+  "archive.show_more": "Hiện thêm",
+  "cleanup.title": "Tệp đã khôi phục trên điện thoại này",
+  "cleanup.sub": "Xóa cùng lúc mọi tệp Stow đã khôi phục vào điện thoại. Các bản sao lưu không bao giờ bị ảnh hưởng.",
+  "cleanup.heading": "Tệp đã khôi phục",
+  "cleanup.now": "Hiện có trên điện thoại",
+  "cleanup.pair": "Hãy ghép nối điện thoại trước.",
+  "cleanup.count": {
+    "other": "{n} tệp · {size}"
+  },
+  "cleanup.none": "Không có tệp khôi phục nào trên điện thoại.",
+  "cleanup.refresh": "Làm mới",
+  "cleanup.scope": "Nội dung bị xóa",
+  "cleanup.scope_sub": "Các tệp do Stow khôi phục, gồm cả thư mục Documents/StowRestored/ và Download/StowRestoredApks/. Ảnh mới và bản sao lưu vẫn được giữ.",
+  "cleanup.confirm": "Xóa vĩnh viễn?",
+  "cleanup.confirm_sub": "Nhập DELETE để xóa vĩnh viễn mọi tệp đã khôi phục khỏi điện thoại đang kết nối.",
+  "cleanup.delete": "Xóa tất cả",
+  "cleanup.ask": "Xóa mọi tệp đã khôi phục",
+  "cleanup.type": "Nhập DELETE bằng chữ hoa để xác nhận.",
+  "cleanup.done": {
+    "other": "Đã xóa tệp khôi phục: {n}."
+  },
+  "cleanup.failed": {
+    "other": "Không thể xóa: {n}."
+  },
+  "done": "Xong",
+  "picker.sub": "Bỏ đánh dấu những gì bạn không muốn đưa vào. Loại sẽ được ghi nhớ; thư mục và tệp chỉ được nhớ đến khi đóng Stow.",
+  "picker.all": "Chọn mọi thứ",
+  "picker.total": {
+    "other": "{n} tệp · {size}"
+  },
+  "picker.pair_first": "Hãy ghép nối điện thoại trước.",
+  "picker.none": "Không có kết quả",
+  "picker.more": {
+    "other": "Hiện thêm ({n})"
+  },
+  "picker.open": "Mở {name}",
+  "cat.photos_videos": "Ảnh và video",
+  "cat.documents": "Tài liệu và tệp tải xuống",
+  "cat.audio": "Âm thanh và bản ghi",
+  "cat.contacts": "Danh bạ",
+  "cat.sms": "Tin nhắn SMS",
+  "cat.call_logs": "Nhật ký cuộc gọi",
+  "cat.calendar": "Lịch",
+  "cat.apps": "Ứng dụng đã cài (APK)",
+  "cat.custom_folders": "Thư mục bổ sung",
+  "conn.unlock": "Mở khóa điện thoại và cho phép gỡ lỗi USB.",
+  "conn.none": "Không tìm thấy điện thoại Android nào qua USB.",
+  "conn.found": "Đã kết nối: {model}",
+  "conn.first": "Trước tiên hãy cắm điện thoại Android đã bật gỡ lỗi USB.",
+  "conn.ready": "Đã kết nối. Bây giờ hãy nhập PIN 6 chữ số mà Stow hiển thị trên điện thoại.",
+  "conn.paired": "Đã ghép nối với {model}.",
+  "conn.enter_pin": "Nhập PIN 6 chữ số mà Stow hiển thị trên điện thoại.",
+  "progress.backup": "Đang sao lưu điện thoại…",
+  "progress.packing": "Đang tạo tệp nén…",
+  "progress.verifying": "Đang kiểm tra từng tệp…",
+  "progress.restore": "Đang khôi phục vào điện thoại…",
+  "progress.finishing": "Đang hoàn tất trên điện thoại…",
+  "progress.waiting": "Đang chờ điện thoại…",
+  "progress.resumed": {
+    "other": "Đang tiếp tục. Đã sao chép: {n}"
+  },
+  "progress.speed": "{size}/s",
+  "progress.eta_s": "Còn {s} giây",
+  "progress.eta_m": "Còn {m} phút {s} giây",
+  "progress.eta_h": "Còn {h} giờ {m} phút",
+  "backup.done": {
+    "other": "Sao lưu xong: {n} tệp, {size}. Mọi tệp đã được kiểm tra."
+  },
+  "backup.done_saved": "Nén đã tiết kiệm {percent}%.",
+  "backup.done_left_out": {
+    "other": "Bỏ ra theo lựa chọn của bạn: {n}."
+  },
+  "backup.vanished": {
+    "other": "Đã bị xóa khỏi điện thoại trong lúc sao lưu nên không được đưa vào: {n}."
+  },
+  "backup.done_path": "Đã lưu tại {path}",
+  "restore.done": {
+    "other": "Khôi phục xong: {n} tệp."
+  },
+  "restore.done_skipped": {
+    "other": "Đã có sẵn: {n}."
+  },
+  "restore.done_failed": {
+    "other": "Không thể khôi phục ({n}): {list}"
+  },
+  "notify.failed": "Stow đã dừng",
+  "err.cancelled": "Đã hủy. Bắt đầu lại để tiếp tục từ chỗ đã dừng.",
+  "err.connection_lost": "Mất kết nối với điện thoại ({detail}). Cắm lại cáp và bắt đầu lại để tiếp tục từ chỗ đã dừng.",
+  "err.file_error": "Không thể đọc hoặc ghi một tệp trên máy tính này: {path} ({detail})",
+  "err.archive_unreadable": "Tệp nén này bị hỏng hoặc không phải bản sao lưu .zip ({detail}).",
+  "err.archive_encrypted": "Bản sao lưu .stow.enc đã mã hóa chỉ kiểm tra được trong Stow trên điện thoại. Bạn vẫn có thể khôi phục chúng từ đây.",
+  "err.archive_empty": "Không có tệp nào để khôi phục trong tệp nén này.",
+  "err.wrong_pin": "PIN sai. Hãy xem lại PIN mà Stow hiển thị trên điện thoại.",
+  "err.phone_refused": "Điện thoại không thực hiện được: {detail}",
+  "err.phone_reply_unreadable": "Không hiểu được phản hồi của điện thoại. Hãy cập nhật Stow trên điện thoại rồi thử lại. ({detail})",
+  "err.unsafe_path": "Đã dừng vì điện thoại gửi một tên tệp không an toàn: {path}",
+  "err.nothing_to_back_up": "Không có gì để sao lưu. Hãy kiểm tra lựa chọn và quyền của Stow trên điện thoại.",
+  "err.backup_unverified": "Tệp nén hoàn tất không vượt qua kiểm tra, vì vậy đừng dựa vào nó. Nó được giữ tại {path}, cùng với các tệp đã sao chép. Hãy kiểm tra ổ rồi bắt đầu lại.",
+  "err.adb_missing": "Không tìm thấy Android Platform Tools (adb). Hãy cài đặt trước. macOS: brew install --cask android-platform-tools · Windows: winget install Google.PlatformTools · Linux: sudo apt install adb",
+  "err.adb_failed": "Không thể giao tiếp với điện thoại qua USB: {detail}",
+  "err.busy": "Hãy đợi lần sao lưu hoặc khôi phục hiện tại hoàn tất.",
+  "err.invalid_input": "Có thông tin nhập không hợp lệ. Hãy kiểm tra rồi thử lại.",
+  "err.open_failed": "Không thể mở: {detail}",
+  "err.update_check_failed": "Không thể kiểm tra cập nhật: {detail}",
+  "err.update_download_failed": "Không thể tải bản cập nhật: {detail}",
+  "err.update_mismatch": "Bản cập nhật tải về không khớp mã kiểm tra và đã bị xóa. Hãy thử lại.",
+  "err.update_no_checksum": "Phiên bản này không có tệp mà Stow kiểm tra được. Hãy tải từ trang phát hành.",
+  "err.internal": "Đã xảy ra lỗi: {detail}"
+}

@@ -1,0 +1,15 @@
+{
+  "productName": "stow-desktop",
+  "bundle": {
+    "targets": ["deb", "appimage"],
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/stow-desktop.desktop",
+        "preInstallScript": "linux/preinst.sh",
+        "files": {
+          "/usr/share/metainfo/dev.stow.desktop.appdata.xml": "linux/dev.stow.desktop.appdata.xml"
+        }
+      }
+    }
+  }
+}

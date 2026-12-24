@@ -21,3 +21,6 @@ promo-video/build/
 .impeccable/questions/
 .impeccable/mocks/
 .impeccable/review/
+.kotlin/
+/desktop-app/target/
+/desktop-app/src-tauri/gen/

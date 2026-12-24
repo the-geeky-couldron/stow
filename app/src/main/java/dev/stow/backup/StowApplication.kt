@@ -3,16 +3,21 @@ package dev.stow.backup
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.res.Configuration
 import android.os.Build
 import dev.stow.backup.data.StowRepository
 import dev.stow.backup.data.db.StowDatabase
 import dev.stow.backup.data.prefs.StowPreferences
 import dev.stow.backup.engine.BackupEngine
+import dev.stow.backup.engine.BackupSelection
 import dev.stow.backup.engine.DeviceScanner
 import dev.stow.backup.engine.RestoreEngine
 import dev.stow.backup.engine.StructuredDataExporter
 import dev.stow.backup.engine.UpdateChecker
 import dev.stow.backup.engine.WiFiPortalServer
+import dev.stow.backup.util.Strings
+import dev.stow.backup.util.tr
+import java.util.concurrent.atomic.AtomicReference
 
 class AppContainer(application: Application) {
     val database: StowDatabase = StowDatabase.getInstance(application)
@@ -24,6 +29,9 @@ class AppContainer(application: Application) {
     val restoreEngine: RestoreEngine = RestoreEngine(application, database, exporter)
     val wifiPortalServer: WiFiPortalServer = WiFiPortalServer(application, scanner, exporter, restoreEngine)
     val updateChecker: UpdateChecker = UpdateChecker(application)
+
+    /** Items picked for the next backup only; taken by the service when that backup starts. */
+    val oneTimeSelection = AtomicReference<BackupSelection?>(null)
 }
 
 class StowApplication : Application() {
@@ -32,40 +40,43 @@ class StowApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Strings.init(this)
         container = AppContainer(this)
         createNotificationChannels()
     }
 
-    private fun createNotificationChannels() {
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Strings.refresh()
+        createNotificationChannels()
+    }
+
+    /** Also renames the channels when the language changes. */
+    fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_PROGRESS,
-                "Backup & Restore Progress",
+                tr(R.string.channel_progress),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Live transfer status while Stow backs up or restores your phone."
                 setShowBadge(false)
             }
         )
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_COMPLETE,
-                "Backup Verification",
+                tr(R.string.channel_done),
                 NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = "Completion summaries and SHA-256 verification receipts."
-            }
+            )
         )
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_SCHEDULE,
-                "Scheduled Backup Reminders",
+                tr(R.string.channel_schedule),
                 NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = "Periodic reminders to back up to USB-OTG, microSD, or Computer."
-            }
+            )
         )
     }
 
@@ -75,3 +86,4 @@ class StowApplication : Application() {
         const val CHANNEL_SCHEDULE = "stow_schedule"
     }
 }
+

@@ -131,3 +131,4 @@ object CompressionPolicy {
         return (((originalBytes - archivedBytes) * 100L) / originalBytes).toInt().coerceIn(0, 99)
     }
 }
+
