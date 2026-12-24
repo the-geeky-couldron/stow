@@ -340,6 +340,7 @@ class BackupEngine(
                     }
                 } else {
                     // BROWSEABLE FOLDER MIRROR (supports incremental unchanged skip + per-file encryption)
+                    val reuse = MirrorReuse(sink, deviceFolder)
                     for (item in workItems) {
                         while (pauseRequested.get() && !cancelRequested.get() && isActive) {
                             delay(200)
@@ -360,7 +361,8 @@ class BackupEngine(
                             existing != null &&
                             existing.encrypted == isEncrypted &&
                             existing.sizeBytes == item.sizeBytes &&
-                            existing.lastModifiedMs == item.lastModifiedMs
+                            existing.lastModifiedMs == item.lastModifiedMs &&
+                            reuse.isStoredOnDestination(existing)
 
                         if (canSkip) {
                             val prev = existing!!

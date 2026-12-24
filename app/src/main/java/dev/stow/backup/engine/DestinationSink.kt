@@ -2,6 +2,7 @@ package dev.stow.backup.engine
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
 import com.hierynomus.msdtyp.AccessMask
 import com.hierynomus.msfscc.FileAttributes
@@ -22,6 +23,7 @@ import java.io.Closeable
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -36,6 +38,9 @@ interface BackupSink : Closeable {
     fun exists(relativePath: String): Boolean
     fun listSnapshots(deviceFolder: String): List<String>
     fun listAllManifestPaths(): List<String>
+
+    /** Names and sizes of the files directly inside [relativeDir]; empty when it does not exist. */
+    fun listFileSizes(relativeDir: String): Map<String, Long>
     fun getFreeAndTotalBytes(): Pair<Long, Long>? = null
     override fun close() {}
 }
@@ -196,6 +201,28 @@ class SafDocumentSink(
         }.getOrNull()
     }
 
+    override fun listFileSizes(relativeDir: String): Map<String, Long> {
+        val dir = findDir(normalizePath(relativeDir).split("/").filter { it.isNotBlank() }) ?: return emptyMap()
+        // A single query for the whole folder; DocumentFile would issue one per file and attribute.
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(
+            dir.uri, DocumentsContract.getDocumentId(dir.uri)
+        )
+        val projection = arrayOf(
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_MIME_TYPE
+        )
+        val sizes = HashMap<String, Long>()
+        context.contentResolver.query(children, projection, null, null, null)?.use { cursor ->
+            while (cursor.moveToNext()) {
+                if (cursor.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                val name = cursor.getString(0) ?: continue
+                sizes[name] = if (cursor.isNull(1)) -1L else cursor.getLong(1)
+            }
+        }
+        return sizes
+    }
+
     private fun ensureDirectory(segments: List<String>): DocumentFile {
         var current = rootDoc
         val keyBuilder = StringBuilder()
@@ -296,8 +323,8 @@ class SmbDestinationSink(
             SMB2CreateDisposition.FILE_OPEN,
             null
         )
-        val bytes = smbFile.use { it.inputStream.readBytes() }
-        return bytes.inputStream()
+        // Streamed, never buffered whole: archives are routinely larger than the app's heap.
+        return OwnedInputStream(smbFile.inputStream) { smbFile.close() }
     }
 
     override fun exists(relativePath: String): Boolean = share.fileExists(joinSmbPath(relativePath))
@@ -328,6 +355,14 @@ class SmbDestinationSink(
             }
         }
         return results
+    }
+
+    override fun listFileSizes(relativeDir: String): Map<String, Long> {
+        val dir = joinSmbPath(relativeDir)
+        if (!share.folderExists(dir)) return emptyMap()
+        return share.list(dir)
+            .filter { it.fileAttributes and FileAttributes.FILE_ATTRIBUTE_DIRECTORY.value == 0L }
+            .associate { it.fileName to it.endOfFile }
     }
 
     override fun getFreeAndTotalBytes(): Pair<Long, Long>? {
@@ -408,9 +443,7 @@ class SftpDestinationSink(
 
     override fun readFile(relativePath: String): InputStream? {
         val full = joinRemote(relativePath)
-        return runCatching {
-            sftp.get(full).use { it.readBytes() }.inputStream()
-        }.getOrNull()
+        return runCatching { sftp.get(full) }.getOrNull()
     }
 
     override fun exists(relativePath: String): Boolean {
@@ -450,6 +483,15 @@ class SftpDestinationSink(
             }
         }
         return results
+    }
+
+    override fun listFileSizes(relativeDir: String): Map<String, Long> {
+        return runCatching {
+            @Suppress("UNCHECKED_CAST")
+            (sftp.ls(joinRemote(relativeDir)) as VectorCompat)
+                .filter { !it.attrs.isDir }
+                .associate { it.filename to it.attrs.size }
+        }.getOrDefault(emptyMap())
     }
 
     private fun joinRemote(relativePath: String): String {
@@ -526,6 +568,25 @@ class LocalDirectorySink(
             }
         }
         return results
+    }
+
+    override fun listFileSizes(relativeDir: String): Map<String, Long> =
+        File(rootDir, normalizePath(relativeDir)).listFiles()
+            ?.filter { it.isFile }
+            ?.associate { it.name to it.length() }
+            .orEmpty()
+}
+
+/** Closes the remote handle behind a stream together with the stream itself. */
+private class OwnedInputStream(input: InputStream, private val onClose: () -> Unit) : FilterInputStream(input) {
+    override fun read(b: ByteArray, off: Int, len: Int): Int = `in`.read(b, off, len)
+
+    override fun close() {
+        try {
+            super.close()
+        } finally {
+            onClose()
+        }
     }
 }
 

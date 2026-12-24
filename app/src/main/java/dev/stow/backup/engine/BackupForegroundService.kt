@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -50,10 +51,9 @@ class BackupForegroundService : Service() {
                 val destId = intent.getStringExtra(EXTRA_DESTINATION_ID)
                 val passphrase = intent.getStringExtra(EXTRA_PASSPHRASE)?.toCharArray()
                 startForegroundWithNotification(buildProgressNotification(ActiveTransferState(phase = BackupPhase.SCANNING)))
-                acquireWakeLock()
-
                 currentJob?.cancel()
                 currentJob = scope.launch {
+                    val keepAwake = launch { holdWakeLock() }
                     try {
                         val settings = app.container.preferences.settingsFlow.first()
                         val destEntity = destId?.let { app.container.database.destinationDao().getById(it) }
@@ -81,6 +81,7 @@ class BackupForegroundService : Service() {
                             )
                         }
                     } finally {
+                        keepAwake.cancel()
                         releaseWakeLock()
                         stopForeground(STOP_FOREGROUND_REMOVE)
                         stopSelf()
@@ -163,10 +164,19 @@ class BackupForegroundService : Service() {
         nm.notify(NOTIFICATION_ID_COMPLETE, notification)
     }
 
-    private fun acquireWakeLock() {
+    /**
+     * Keeps the CPU awake for as long as the job runs. The lock itself is short and renewed, so it
+     * still expires on its own if the process dies.
+     */
+    private suspend fun holdWakeLock() {
         val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
-        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Stow::BackupWakeLock").apply {
-            acquire(2 * 60 * 60 * 1000L) // max 2 hours
+        val lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Stow::BackupWakeLock").apply {
+            setReferenceCounted(false)
+        }
+        wakeLock = lock
+        while (true) {
+            lock.acquire(WAKE_LOCK_TIMEOUT_MS)
+            delay(WAKE_LOCK_TIMEOUT_MS / 2)
         }
     }
 
@@ -189,6 +199,7 @@ class BackupForegroundService : Service() {
         const val ACTION_CANCEL = "dev.stow.backup.ACTION_CANCEL"
         const val EXTRA_DESTINATION_ID = "extra_destination_id"
         const val EXTRA_PASSPHRASE = "extra_passphrase"
+        private const val WAKE_LOCK_TIMEOUT_MS = 10 * 60 * 1000L
         const val NOTIFICATION_ID_PROGRESS = 1001
         const val NOTIFICATION_ID_COMPLETE = 1002
 
