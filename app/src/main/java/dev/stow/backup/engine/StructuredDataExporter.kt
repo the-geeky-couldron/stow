@@ -54,6 +54,8 @@ data class MmsExportRecord(
     val to: List<String>,
     /** Files beside this one, such as "MMS/12-photo.jpg". */
     val attachments: List<String>,
+    /** The kind of each attachment, such as "image/jpeg". Empty in backups made by 1.2.1. */
+    val attachmentTypes: List<String> = emptyList(),
     val notDownloaded: Boolean = false
 )
 
@@ -268,6 +270,7 @@ class StructuredDataExporter(private val context: Context) {
                 val dateMs = c.getLong(2) * 1000L // Unlike SMS, MMS dates are in seconds.
                 val texts = mutableListOf<String>()
                 val files = mutableListOf<String>()
+                val types = mutableListOf<String>()
                 for (part in parts[id].orEmpty()) {
                     val uri = ContentUris.withAppendedId(MMS_PARTS, part.id)
                     if (part.type == "text/plain") {
@@ -288,6 +291,7 @@ class StructuredDataExporter(private val context: Context) {
                         continue
                     }
                     files += path
+                    types += part.type
                     attachments += ScannedFileItem(
                         category = BackupCategory.SMS,
                         file = File("/mms/$path"),
@@ -309,6 +313,7 @@ class StructuredDataExporter(private val context: Context) {
                     from = people.filter { it.first == MMS_FROM }.map { it.second }.firstOrNull().orEmpty(),
                     to = people.filter { it.first != MMS_FROM }.map { it.second }.distinct(),
                     attachments = files,
+                    attachmentTypes = types,
                     notDownloaded = c.getInt(7) == MMS_NOT_DOWNLOADED
                 )
             }
@@ -651,7 +656,10 @@ class StructuredDataExporter(private val context: Context) {
         val records = runCatching {
             json.decodeFromString<List<CallLogExportRecord>>(jsonFile.readText(Charsets.UTF_8))
         }.getOrElse { return ImportResult(0, 1) }
+        return importCallLogs(records, skipDuplicates)
+    }
 
+    fun importCallLogs(records: List<CallLogExportRecord>, skipDuplicates: Boolean = true): ImportResult {
         val existingKeys = if (skipDuplicates) loadExistingCallLogKeys() else emptySet()
         var imported = 0
         var failed = 0

@@ -83,6 +83,7 @@ import dev.stow.backup.ui.screens.BackupScreen
 import dev.stow.backup.ui.screens.HistoryScreen
 import dev.stow.backup.ui.screens.RestoreScreen
 import dev.stow.backup.ui.screens.SettingsScreen
+import dev.stow.backup.ui.screens.SetupScreen
 import dev.stow.backup.ui.screens.TargetsScreen
 import dev.stow.backup.ui.theme.StowTheme
 import dev.stow.backup.util.Formatters
@@ -105,6 +106,7 @@ private enum class StowTab(
 }
 
 private const val ROUTE_SETTINGS = "settings"
+private const val ROUTE_SETUP = "setup"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,6 +117,9 @@ fun StowApp(
     onRequestLinkSd: () -> Unit,
     onRequestImportZip: (RestoreConflictStrategy) -> Unit,
     onInstallRestoredApp: (RestoredAppPackage) -> Unit,
+    onAddMessageFile: () -> Unit,
+    onStartMessages: () -> Unit,
+    onSwitchMessagingAppBack: () -> Unit,
     onInstallSingleApk: (File) -> Unit,
     onChooseLanguage: (String?) -> Unit,
     onRequestAllFilesAccess: () -> Unit,
@@ -126,7 +131,8 @@ fun StowApp(
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route ?: StowTab.BACKUP.route
-    val isSettingsRoute = currentRoute == ROUTE_SETTINGS
+    // These two bring their own top bar with a way back.
+    val isSettingsRoute = currentRoute == ROUTE_SETTINGS || currentRoute == ROUTE_SETUP
     val useRail = windowWidthSizeClass != WindowWidthSizeClass.Compact
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
@@ -148,16 +154,19 @@ fun StowApp(
         }
     }
 
+    fun openSetup() {
+        navController.navigate(ROUTE_SETUP) { launchSingleTop = true }
+    }
+
     LaunchedEffect(Unit) {
         navController.currentBackStackEntryFlow.first() // The graph must exist before navigating.
         viewModel.openScreenEvents.collect { screen ->
-            navigateToTab(
-                when (screen) {
-                    StowScreen.TARGETS -> StowTab.TARGETS
-                    StowScreen.RESTORE -> StowTab.RESTORE
-                    StowScreen.HISTORY -> StowTab.HISTORY
-                }
-            )
+            when (screen) {
+                StowScreen.TARGETS -> navigateToTab(StowTab.TARGETS)
+                StowScreen.RESTORE -> navigateToTab(StowTab.RESTORE)
+                StowScreen.HISTORY -> navigateToTab(StowTab.HISTORY)
+                StowScreen.SETUP -> openSetup()
+            }
         }
     }
 
@@ -362,6 +371,7 @@ fun StowApp(
                                 onLinkSdCard = onRequestLinkSd,
                                 onOpenTargets = { navigateToTab(StowTab.TARGETS) },
                                 onOpenHistory = { navigateToTab(StowTab.HISTORY) },
+                                onOpenSetup = ::openSetup,
                                 onToggleCategory = viewModel::toggleCategory,
                                 onChooseItems = {
                                     viewModel.loadBackupItems()
@@ -401,6 +411,7 @@ fun StowApp(
                                 state = state,
                                 onSelectDestination = viewModel::selectDestination,
                                 onBrowseFolderViaSaf = onRequestLinkUsb,
+                                onOpenSetup = ::openSetup,
                                 onImportZipBackup = onRequestImportZip,
                                 onInstallRestoredApp = onInstallRestoredApp,
                                 onReloadSnapshots = { viewModel.loadSnapshotsForDestination() },
@@ -420,6 +431,29 @@ fun StowApp(
                                 onDeleteRun = viewModel::deleteHistoryRun,
                                 onCopiedNotice = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
                                 contentPadding = innerPadding
+                            )
+                        }
+
+                        composable(ROUTE_SETUP) {
+                            SetupScreen(
+                                state = state,
+                                onBack = { navController.popBackStack() },
+                                onGrantAllFiles = onRequestAllFilesAccess,
+                                onGrantRuntimePermissions = onRequestRuntimePermissions,
+                                onSelectDestination = viewModel::selectDestination,
+                                onLinkFolder = onRequestLinkUsb,
+                                onImportZip = onRequestImportZip,
+                                onOpenRestore = { navigateToTab(StowTab.RESTORE) },
+                                onOpenComputerLink = { navigateToTab(StowTab.TARGETS) },
+                                onReloadSnapshots = { viewModel.loadSnapshotsForDestination() },
+                                onStartRestore = viewModel::startRestore,
+                                onCancelRestore = viewModel::cancelRestore,
+                                onDismissRestoreStatus = viewModel::dismissCompletedTransfer,
+                                onAddMessageFile = onAddMessageFile,
+                                onStartMessages = onStartMessages,
+                                onCancelMessages = viewModel::cancelMessageImport,
+                                onSwitchBack = onSwitchMessagingAppBack,
+                                onInstallApp = onInstallRestoredApp
                             )
                         }
 

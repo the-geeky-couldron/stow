@@ -11,6 +11,7 @@ import dev.stow.backup.data.prefs.StowPreferences
 import dev.stow.backup.engine.BackupEngine
 import dev.stow.backup.engine.BackupSelection
 import dev.stow.backup.engine.DeviceScanner
+import dev.stow.backup.engine.MessageImporter
 import dev.stow.backup.engine.RestoreEngine
 import dev.stow.backup.engine.StructuredDataExporter
 import dev.stow.backup.engine.UpdateChecker
@@ -28,6 +29,7 @@ class AppContainer(application: Application) {
     val backupEngine: BackupEngine = BackupEngine(application, database, scanner, exporter)
     val restoreEngine: RestoreEngine = RestoreEngine(application, database, exporter)
     val wifiPortalServer: WiFiPortalServer = WiFiPortalServer(application, scanner, exporter, restoreEngine)
+    val messageImporter: MessageImporter = MessageImporter(application, exporter)
     val updateChecker: UpdateChecker = UpdateChecker(application)
 
     /** Items picked for the next backup only; taken by the service when that backup starts. */

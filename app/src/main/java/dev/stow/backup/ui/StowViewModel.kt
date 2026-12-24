@@ -30,6 +30,9 @@ import dev.stow.backup.data.prefs.ScheduleCadence
 import dev.stow.backup.data.prefs.StowSettings
 import dev.stow.backup.data.prefs.ThemePreference
 import dev.stow.backup.engine.ApkInstaller
+import dev.stow.backup.engine.ForeignBackup
+import dev.stow.backup.engine.MessageImportState
+import dev.stow.backup.engine.MessagingRole
 import dev.stow.backup.engine.AppUpdateInfo
 import dev.stow.backup.engine.BackupForegroundService
 import dev.stow.backup.engine.BackupHealth
@@ -97,10 +100,20 @@ data class StowUiState(
     val isTestingNetwork: Boolean = false,
     /** Everything on the phone that can be picked for a backup; null until it has been read. */
     val backupItems: List<PickerItem>? = null,
-    val isDeletingSnapshot: Boolean = false
+    val isDeletingSnapshot: Boolean = false,
+    val messageImport: MessageImportState = MessageImportState(),
+    /** Backups from other apps, waiting to be put back: where they are and what they are called. */
+    val messageFiles: List<Pair<Uri, String>> = emptyList(),
+    val restoredMessageFolders: Int = 0,
+    /** Stow has temporarily taken over from the phone's messaging app. */
+    val isMessagingApp: Boolean = false,
+    val previousMessagingApp: String? = null,
+    val roleRefused: Boolean = false,
+    val canPutMessagesBack: Boolean = true,
+    val installedPackages: Set<String> = emptySet()
 ) {
     val isTransferring: Boolean
-        get() = activeTransfer.isActive || activeRestore.isActive
+        get() = activeTransfer.isActive || activeRestore.isActive || messageImport.isRunning
 
     val health: BackupHealth
         get() = BackupHealth.of(history, settings.scheduleCadence.intervalHours, System.currentTimeMillis())
@@ -126,7 +139,7 @@ data class StowUiState(
         get() = categories.filter { it.enabled }.sumOf { it.deltaItemCount }
 }
 
-enum class StowScreen { TARGETS, RESTORE, HISTORY }
+enum class StowScreen { TARGETS, RESTORE, HISTORY, SETUP }
 
 class StowViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as StowApplication).container
@@ -220,6 +233,12 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         viewModelScope.launch {
+            container.messageImporter.state.collect { import ->
+                _uiState.update { it.copy(messageImport = import) }
+            }
+        }
+
+        viewModelScope.launch {
             container.wifiPortalServer.state.collect { portal ->
                 _uiState.update { it.copy(wifiPortal = portal) }
             }
@@ -264,6 +283,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshRestoredFilesSummary() {
+        refreshSetup()
         viewModelScope.launch {
             val summary = container.restoreEngine.getRestoredFilesSummary()
             val discoveredApps = withContext(Dispatchers.IO) {
@@ -722,6 +742,63 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    // ---- Setting up a new phone ----
+
+    /** Call when the screen comes back: the user may have changed the messaging app or installed something. */
+    fun refreshMessagingRole() {
+        val app = getApplication<Application>()
+        val held = MessagingRole.refresh(app)
+        _uiState.update {
+            it.copy(
+                isMessagingApp = held,
+                previousMessagingApp = MessagingRole.previousAppName(app),
+                canPutMessagesBack = MessagingRole.isAvailable(app)
+            )
+        }
+        refreshSetup()
+    }
+
+    private fun refreshSetup() {
+        viewModelScope.launch {
+            val (folders, installed) = withContext(Dispatchers.IO) {
+                container.messageImporter.restoredFolders().size to
+                    getApplication<Application>().packageManager.getInstalledPackages(0).mapTo(mutableSetOf()) { it.packageName }
+            }
+            _uiState.update { it.copy(restoredMessageFolders = folders, installedPackages = installed) }
+        }
+    }
+
+    fun addMessageFile(uri: Uri, name: String) {
+        viewModelScope.launch {
+            when (container.messageImporter.kindOf(uri)) {
+                ForeignBackup.MESSAGES -> _uiState.update { s ->
+                    s.copy(messageFiles = s.messageFiles.filter { it.first != uri } + (uri to name))
+                }
+                ForeignBackup.CALLS -> runCatching { container.messageImporter.importCalls(uri) }
+                    .onSuccess {
+                        _messages.tryEmit(tr(R.string.msg_calls_added, Formatters.count(it.imported), Formatters.count(it.failed)))
+                    }
+                    .onFailure { _messages.tryEmit(tr(R.string.msg_restore_failed, it.reason)) }
+                ForeignBackup.UNKNOWN -> _messages.tryEmit(tr(R.string.msg_file_unknown))
+            }
+        }
+    }
+
+    /** After Android asked whether Stow may take over from the messaging app. */
+    fun onMessagingRoleAnswered() {
+        refreshMessagingRole()
+        val held = _uiState.value.isMessagingApp
+        _uiState.update { it.copy(roleRefused = !held) }
+        if (held) startMessageImport()
+    }
+
+    fun startMessageImport() {
+        if (_uiState.value.isTransferring) return
+        container.messageImporter.start(_uiState.value.messageFiles.map { it.first })
+    }
+
+    fun cancelMessageImport() = container.messageImporter.cancel()
 
     /** At launch: at most once a day, only if allowed, and never for a version the user skipped. */
     private fun checkForUpdatesAutomatically() {

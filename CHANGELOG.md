@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0
+
+Moving to a new phone, or starting again after a reset, is now one guided screen.
+
+- **Set up this phone** walks you through everything: allow access, restore your newest backup, put messages back, install your apps, and a checklist of what Android keeps private and you need to do by hand. It's on the Restore tab, and on the home screen until your first backup.
+- **SMS and MMS go back into your messaging app**, including pictures and group messages. Android only lets the messaging app add messages, so Stow takes over that job for a moment and then asks you to switch back. Messages already on the phone are not added twice, and messages that were waiting to be sent are never sent.
+- **While Stow is standing in,** new SMS are saved and shown as notifications. Picture messages wait until you're back in your own app. Stow can't send messages, so switch back when it's done.
+- **Backups from other apps:** add files from SMS Backup & Restore (`.xml`, messages and calls) and SMS Import / Export (`.zip`, and call logs in `.json`). Encrypted files need to be unlocked in the app that made them first.
+- **New permissions:** receiving SMS and MMS. They are only used while Stow is the messaging app.
+- **If Android blocks the switch,** which newer versions may do for apps installed outside an app store, open Stow's App info, tap ⋮ and choose **Allow restricted settings**.
+
 ## 1.2.1
 
 This version fixes data that was lost when moving to a new phone. **Please make a new backup from your old phone after updating:** older backups don't contain the missing details.

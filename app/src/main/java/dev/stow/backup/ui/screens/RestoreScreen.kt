@@ -90,6 +90,7 @@ fun RestoreScreen(
     state: StowUiState,
     onSelectDestination: (String) -> Unit,
     onBrowseFolderViaSaf: () -> Unit,
+    onOpenSetup: () -> Unit,
     onImportZipBackup: (RestoreConflictStrategy) -> Unit,
     onInstallRestoredApp: (RestoredAppPackage) -> Unit,
     onReloadSnapshots: () -> Unit,
@@ -142,6 +143,8 @@ fun RestoreScreen(
                 onDismiss = onDismissRestoreStatus
             )
         }
+
+        item(key = "setup") { SetupCard(onOpenSetup) }
 
         item(key = "source_heading") {
             SectionHeading(

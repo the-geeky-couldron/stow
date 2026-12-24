@@ -113,7 +113,7 @@ Connect your Android phone over a standard **USB-C cable**—no Wi-Fi required, 
 | **Call Logs** | Structured JSON & CSV | Imported directly into Android Call Log (`WRITE_CALL_LOG`) with deduplication |
 | **Calendar Events** | Standard iCalendar (`.ics`) with repeats, all-day events and reminders | Imported directly into Android Calendar with deduplication; a calendar is created if the phone has none |
 | **Installed Apps (APKs)** | Universal `.apk` **and** Play Store Split-APK bundles (`*.apks/`) | Staged in `Download/StowRestoredApks/` and installed atomically via Android's native `PackageInstaller.Session` |
-| **SMS & MMS** | Readable JSON & XML transcripts, plus MMS pictures and other attachments | Restored to `Documents/StowRestored/` *(Android only lets the default messaging app write messages)* |
+| **SMS & MMS** | Readable JSON & XML transcripts, plus MMS pictures and other attachments | Restored to `Documents/StowRestored/`, then put back into your messaging app with **Set up this phone** |
 
 > **Honest non-root Android boundary:** Private `/data/data/<package>` app databases remain sandboxed by Android on non-rooted devices. Stow transparently backs up user APKs (including all split APKs) plus shared app media/folders without claiming root-only private state cloning.
 
