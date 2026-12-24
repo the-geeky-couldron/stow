@@ -34,8 +34,8 @@ android {
         applicationId = "dev.stow.backup"
         minSdk = 26
         targetSdk = 35
-        versionCode = (project.findProperty("stowVersionCode") as String?)?.toIntOrNull() ?: 4
-        versionName = (project.findProperty("stowVersionName") as String?) ?: "1.1.2"
+        versionCode = (project.findProperty("stowVersionCode") as String?)?.toIntOrNull() ?: 5
+        versionName = (project.findProperty("stowVersionName") as String?) ?: "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
