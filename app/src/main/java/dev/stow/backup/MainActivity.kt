@@ -15,10 +15,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.lifecycleScope
 import dev.stow.backup.data.model.DestinationType
 import dev.stow.backup.data.model.RestoreConflictStrategy
 import dev.stow.backup.engine.ApkInstaller
+import dev.stow.backup.engine.MessagingRole
 import dev.stow.backup.engine.RestoredAppPackage
 import dev.stow.backup.ui.StowApp
 import dev.stow.backup.ui.StowScreen
@@ -54,6 +56,21 @@ class MainActivity : ComponentActivity() {
         if (uri != null) {
             viewModel.restoreFromZip(uri, pendingZipConflictStrategy)
         }
+    }
+
+    private val messageFileLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val name = runCatching { DocumentFile.fromSingleUri(this, uri)?.name }.getOrNull()
+            viewModel.addMessageFile(uri, name ?: uri.lastPathSegment.orEmpty())
+        }
+    }
+
+    private val messagingRoleLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        viewModel.onMessagingRoleAnswered()
     }
 
     private val allFilesLauncher = registerForActivityResult(
@@ -98,6 +115,10 @@ class MainActivity : ComponentActivity() {
                 },
                 onInstallRestoredApp = { pkg -> installAppPackage(pkg) },
                 onInstallSingleApk = { apkFile -> installAppPackage(ApkInstaller.fromSingleApk(apkFile, packageManager)) },
+                // Other apps' backups come with all kinds of file types, so the content decides.
+                onAddMessageFile = { messageFileLauncher.launch(arrayOf("*/*")) },
+                onStartMessages = { startMessages() },
+                onSwitchMessagingAppBack = { switchMessagingAppBack() },
                 onChooseLanguage = { chooseLanguage(it) },
                 onRequestAllFilesAccess = { requestAllFilesAccess() },
                 onRequestRuntimePermissions = { requestRuntimePermissions() }
@@ -121,17 +142,33 @@ class MainActivity : ComponentActivity() {
             "restore" -> viewModel.openScreen(StowScreen.RESTORE)
             "computer" -> viewModel.openScreen(StowScreen.TARGETS)
             "history" -> viewModel.openScreen(StowScreen.HISTORY)
+            "setup" -> viewModel.openScreen(StowScreen.SETUP)
         }
     }
 
     override fun onResume() {
         super.onResume()
+        viewModel.refreshMessagingRole()
         viewModel.refreshDeviceState()
     }
 
     private fun launchSafPicker(type: DestinationType) {
         pendingSafType = type
         openDocumentTreeLauncher.launch(null)
+    }
+
+    private fun startMessages() {
+        if (MessagingRole.isHeld(this)) {
+            viewModel.startMessageImport()
+        } else {
+            runCatching { messagingRoleLauncher.launch(MessagingRole.requestIntent(this)) }
+                .onFailure { viewModel.onMessagingRoleAnswered() }
+        }
+    }
+
+    private fun switchMessagingAppBack() {
+        runCatching { startActivity(MessagingRole.giveBackIntent(this)) }
+            .onFailure { startActivity(Intent(Settings.ACTION_SETTINGS)) }
     }
 
     private fun chooseLanguage(tag: String?) {

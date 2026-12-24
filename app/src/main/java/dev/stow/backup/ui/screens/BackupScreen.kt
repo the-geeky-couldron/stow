@@ -88,6 +88,7 @@ fun BackupScreen(
     onLinkSdCard: () -> Unit,
     onOpenTargets: () -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenSetup: () -> Unit,
     onToggleCategory: (BackupCategory, Boolean) -> Unit,
     onChooseItems: () -> Unit,
     onGrantAllFiles: () -> Unit,
@@ -275,6 +276,15 @@ fun BackupScreen(
                         }
                     }
                 }
+            }
+        }
+
+        // On a phone Stow has never backed up, people may be here to bring an old one back. While Stow
+        // stands in for the messaging app, this is the way to hand that job back.
+        if (state.history.isEmpty() || state.isMessagingApp) {
+            item(key = "setup") {
+                Spacer(Modifier.height(14.dp))
+                SetupCard(onOpenSetup, switchBack = state.isMessagingApp)
             }
         }
 

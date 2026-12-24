@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.3.0
+
+Moving to a new phone, or starting again after a reset, is now one guided screen.
+
+- **Set up this phone** walks you through everything: allow access, restore your newest backup, put messages back, install your apps, and a checklist of what Android keeps private and you need to do by hand. It's on the Restore tab, and on the home screen until your first backup.
+- **SMS and MMS go back into your messaging app**, including pictures and group messages. Android only lets the messaging app add messages, so Stow takes over that job for a moment and then asks you to switch back. Messages already on the phone are not added twice, and messages that were waiting to be sent are never sent.
+- **While Stow is standing in,** new SMS are saved and shown as notifications. Picture messages wait until you're back in your own app. Stow can't send messages, so switch back when it's done.
+- **Backups from other apps:** add files from SMS Backup & Restore (`.xml`, messages and calls) and SMS Import / Export (`.zip`, and call logs in `.json`). Encrypted files need to be unlocked in the app that made them first.
+- **New permissions:** receiving SMS and MMS. They are only used while Stow is the messaging app.
+- **If Android blocks the switch,** which newer versions may do for apps installed outside an app store, open Stow's App info, tap ⋮ and choose **Allow restricted settings**.
+
+### More of your data is kept
+
+This also fixes data that was lost when moving to a new phone. **Please make a new backup from your old phone after updating:** older backups don't contain the missing details.
+
+- **Calendar on phones without one:** events were not restored, with no warning, if the new phone had no calendar set up, as on GrapheneOS. Stow now creates a calendar called "Stow" on the phone. You need a calendar app to see it.
+- **Repeating events** keep repeating. Changed and removed occurrences, all-day events, time zones and reminders are kept, and so are events that began before 1970, such as birthdays.
+- **Contacts** keep their photo, addresses, birthday and other dates, company, job title, notes, websites, nickname and custom labels.
+- **MMS:** picture and group messages are now backed up with their attachments. RCS chats are not included.
+- If Android refuses some contacts, events or calls during a restore, Stow says so and keeps a full copy in `Documents/StowRestored/`.
+
 ## 1.2.0
 
 **Please make a new backup after updating if you have ever switched from Zip to Mirror.** Earlier versions could skip files in a Mirror backup because an older Zip backup already had them. Those files are missing from the Mirror backup, even though it said "Verified". The next backup copies them. Keep your older Zip backups until then. **Restore → Verify** shows whether a backup is complete.

@@ -25,6 +25,8 @@ import dev.stow.backup.data.model.PermissionOverview
 import dev.stow.backup.data.model.StorageVolumeInfo
 import dev.stow.backup.util.tr
 import java.io.File
+import java.io.FileInputStream
+import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -35,8 +37,12 @@ data class ScannedFileItem(
     val sizeBytes: Long,
     val lastModifiedMs: Long,
     /** Identifies the item in a [BackupSelection]; apps use their package name, which never changes. */
-    val selectionKey: String = relativePath
-)
+    val selectionKey: String = relativePath,
+    /** Where the bytes come from when they aren't an ordinary file, such as MMS attachments. */
+    val source: (() -> InputStream)? = null
+) {
+    fun open(): InputStream = source?.invoke() ?: FileInputStream(file)
+}
 
 class DeviceScanner(private val context: Context) {
 
@@ -177,8 +183,9 @@ class DeviceScanner(private val context: Context) {
                     )
                 }
                 BackupCategory.SMS -> {
-                    val count = if (perms.hasSms) queryCount(Telephony.Sms.CONTENT_URI) else 0
-                    val estBytes = count * 512L
+                    val smsCount = if (perms.hasSms) queryCount(Telephony.Sms.CONTENT_URI) else 0
+                    val count = smsCount + if (perms.hasSms) queryCount(Telephony.Mms.CONTENT_URI) else 0
+                    val estBytes = smsCount * 512L + if (perms.hasSms) mmsBytes() else 0L
                     val hasPrior = indexMap.keys.any { it.startsWith("${category.folderName}/") }
                     CategoryScanSummary(
                         category = category,
@@ -452,6 +459,14 @@ class DeviceScanner(private val context: Context) {
             context.contentResolver.query(uri, arrayOf("_id"), null, null, null)?.use { it.count } ?: 0
         }.getOrDefault(0)
     }
+
+    private fun mmsBytes(): Long = runCatching {
+        context.contentResolver.query(Telephony.Mms.CONTENT_URI, arrayOf(Telephony.Mms.MESSAGE_SIZE), null, null, null)?.use { c ->
+            var sum = 0L
+            while (c.moveToNext()) sum += c.getLong(0)
+            sum
+        } ?: 0L
+    }.getOrDefault(0L)
 
     private fun readStatFs(path: String): Pair<Long, Long> {
         return runCatching {

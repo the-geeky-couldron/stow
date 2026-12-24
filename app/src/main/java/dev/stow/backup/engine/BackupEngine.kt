@@ -24,7 +24,6 @@ import dev.stow.backup.util.Formatters
 import dev.stow.backup.util.tr
 import dev.stow.backup.util.trn
 import java.io.File
-import java.io.FileInputStream
 import java.io.FilterOutputStream
 import java.io.OutputStream
 import java.util.UUID
@@ -270,7 +269,9 @@ class BackupEngine(
                                         zos = zos,
                                         entryPath = item.relativePath,
                                         file = item.file,
-                                        mode = request.compressionMode
+                                        mode = request.compressionMode,
+                                        lastModifiedMs = item.lastModifiedMs,
+                                        open = item::open
                                     ) { delta ->
                                         processedBytes += delta
                                         transferredBytes += delta
@@ -368,7 +369,8 @@ class BackupEngine(
                         val targetRelName = if (isEncrypted) "${item.relativePath}.stowenc" else item.relativePath
                         val targetPath = "$snapshotBase/$targetRelName"
 
-                        val isStructured = item.category in listOf(
+                        // Exports are written afresh each time; MMS attachments never change.
+                        val isStructured = item.source == null && item.category in listOf(
                             BackupCategory.CONTACTS, BackupCategory.SMS, BackupCategory.CALL_LOGS, BackupCategory.CALENDAR
                         )
                         val existing = priorIndex[item.relativePath]
@@ -406,7 +408,7 @@ class BackupEngine(
                             var sha = ""
                             sink.writeFile(targetPath) { out ->
                                 val counter = CountingOutputStream(out)
-                                FileInputStream(item.file).use { input ->
+                                item.open().use { input ->
                                     val result = if (isEncrypted && passphrase != null) {
                                         CryptoEngine.encryptStreamAndHashPlaintext(input, counter, passphrase) { delta ->
                                             processedBytes += delta
@@ -642,6 +644,14 @@ class BackupEngine(
                     workItems += ScannedFileItem(BackupCategory.SMS, jsonF, "${BackupCategory.SMS.folderName}/sms_messages.json", jsonF.length(), jsonF.lastModified())
                     workItems += ScannedFileItem(BackupCategory.SMS, xmlF, "${BackupCategory.SMS.folderName}/sms_messages.xml", xmlF.length(), xmlF.lastModified())
                 }.onFailure { issues += ManifestIssue(BackupCategory.SMS.id, "Messages", it.message ?: tr(R.string.err_file_failed)) }
+                runCatching {
+                    val mms = File(stagingDir, "mms_messages.json")
+                    val attachments = exporter.exportMms(mms) { path ->
+                        issues += ManifestIssue(BackupCategory.SMS.id, path, tr(R.string.err_file_failed))
+                    }
+                    workItems += ScannedFileItem(BackupCategory.SMS, mms, "${BackupCategory.SMS.folderName}/mms_messages.json", mms.length(), mms.lastModified())
+                    workItems += attachments
+                }.onFailure { issues += ManifestIssue(BackupCategory.SMS.id, "Messages/MMS", tr(R.string.err_file_failed)) }
             } else {
                 issues += ManifestIssue(BackupCategory.SMS.id, "Messages", tr(R.string.err_no_permission))
             }

@@ -3,6 +3,7 @@ package dev.stow.backup.engine
 import dev.stow.backup.data.model.CompressionMode
 import java.io.File
 import java.io.FileInputStream
+import java.io.InputStream
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.zip.CRC32
@@ -51,30 +52,32 @@ object CompressionPolicy {
         entryPath: String,
         file: File,
         mode: CompressionMode,
+        lastModifiedMs: Long = file.lastModified(),
+        open: () -> InputStream = { FileInputStream(file) },
         onBytesProcessed: ((Long) -> Unit)? = null
     ): Pair<Long, String> {
         val deflate = shouldDeflate(file.name, mode)
         val entry = ZipEntry(entryPath).apply {
-            time = file.lastModified().takeIf { it > 0L } ?: System.currentTimeMillis()
+            time = lastModifiedMs.takeIf { it > 0L } ?: System.currentTimeMillis()
         }
 
         if (deflate) {
             entry.method = ZipEntry.DEFLATED
             zos.putNextEntry(entry)
-            val result = FileInputStream(file).use { fis ->
+            val result = open().use { fis ->
                 copyAndHashToZip(fis, zos, onBytesProcessed)
             }
             zos.closeEntry()
             return result
         } else {
             // STORED entry requires size + CRC-32 before putNextEntry; compute in RAM (64 KB buffer, 0 disk writes)
-            val (size, crc) = computeLengthAndCrc32(file)
+            val (size, crc) = computeLengthAndCrc32(open)
             entry.method = ZipEntry.STORED
             entry.size = size
             entry.compressedSize = size
             entry.crc = crc
             zos.putNextEntry(entry)
-            val result = FileInputStream(file).use { fis ->
+            val result = open().use { fis ->
                 copyAndHashToZip(fis, zos, onBytesProcessed)
             }
             zos.closeEntry()
@@ -93,11 +96,11 @@ object CompressionPolicy {
         zos.closeEntry()
     }
 
-    private fun computeLengthAndCrc32(file: File): Pair<Long, Long> {
+    private fun computeLengthAndCrc32(open: () -> InputStream): Pair<Long, Long> {
         val crc = CRC32()
         val buf = ByteArray(BUFFER_SIZE)
         var total = 0L
-        FileInputStream(file).use { fis ->
+        open().use { fis ->
             var read: Int
             while (fis.read(buf).also { read = it } != -1) {
                 crc.update(buf, 0, read)
@@ -108,7 +111,7 @@ object CompressionPolicy {
     }
 
     private fun copyAndHashToZip(
-        input: FileInputStream,
+        input: InputStream,
         zos: ZipOutputStream,
         onBytesProcessed: ((Long) -> Unit)?
     ): Pair<Long, String> {
