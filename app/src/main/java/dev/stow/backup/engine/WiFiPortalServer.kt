@@ -2,24 +2,18 @@ package dev.stow.backup.engine
 
 import android.content.Context
 import android.os.Build
+import android.text.TextUtils
+import android.view.View
+import androidx.annotation.StringRes
+import androidx.core.text.htmlEncode
+import dev.stow.backup.R
 import dev.stow.backup.data.model.BackupCategory
 import dev.stow.backup.data.model.CompressionMode
 import dev.stow.backup.data.model.RestoreConflictStrategy
 import dev.stow.backup.data.model.WiFiPortalState
 import dev.stow.backup.util.Formatters
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
+import dev.stow.backup.util.Strings
+import dev.stow.backup.util.tr
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
@@ -35,6 +29,20 @@ import java.net.URLDecoder
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
 data class PortalSummaryJson(
@@ -180,7 +188,7 @@ class WiFiPortalServer(
         if (socket == null) {
             _state.value = WiFiPortalState(
                 isRunning = false,
-                errorMessage = "Could not bind local server port. Check network settings and retry."
+                errorMessage = tr(R.string.err_port)
             )
             return
         }
@@ -321,9 +329,9 @@ class WiFiPortalServer(
                     runCatching {
                         val res = runBlocking { restoreEngine.deleteAllRestoredFiles() }
                         val note = if (res.deletedFiles == 0) {
-                            "No restored files found on phone"
+                            tr(R.string.restored_none)
                         } else {
-                            "Deleted ${Formatters.count(res.deletedFiles)} restored file(s) · freed ${Formatters.bytes(res.freedBytes)}"
+                            tr(R.string.msg_deleted_restored, Formatters.count(res.deletedFiles), Formatters.bytes(res.freedBytes))
                         }
                         _state.value = _state.value.copy(lastRestoreSummary = note)
                         sendJson(
@@ -339,7 +347,7 @@ class WiFiPortalServer(
                             )
                         )
                     }.onFailure { err ->
-                        sendJsonError(out, 500, err.message ?: "Failed to delete restored files")
+                        sendJsonError(out, 500, err.message ?: tr(R.string.err_delete_restored))
                     }
                 }
                 else -> sendText(out, 404, "Not found")
@@ -509,7 +517,7 @@ class WiFiPortalServer(
             }
             sendJson(out, """{"ok":true,"writtenBytes":$written}""")
         } catch (t: Throwable) {
-            sendJsonError(out, 500, t.message ?: "Resumable restore chunk failed")
+            sendJsonError(out, 500, t.message ?: tr(R.string.err_restore_failed))
         } finally {
             _state.value = _state.value.copy(activeRestores = (_state.value.activeRestores - 1).coerceAtLeast(0))
         }
@@ -535,7 +543,7 @@ class WiFiPortalServer(
                 startedAtMs = req.startedAtMs
             )
         }
-        val summary = run.notes ?: "Restore complete"
+        val summary = run.notes ?: tr(R.string.msg_restore_done)
         _state.value = _state.value.copy(lastRestoreSummary = summary)
         sendJson(out, """{"ok":true,"summary":"${summary.replace("\"", "'")}","copiedFiles":${run.copiedFiles},"skippedFiles":${run.skippedUnchangedFiles}}""")
     }
@@ -577,7 +585,7 @@ class WiFiPortalServer(
             }
             val resp = PortalRestoreResponseJson(
                 ok = outcome.run.failedFiles == 0,
-                summary = outcome.run.notes ?: "Restore finished",
+                summary = outcome.run.notes ?: tr(R.string.msg_restore_done),
                 copiedFiles = outcome.run.copiedFiles,
                 skippedFiles = outcome.run.skippedUnchangedFiles,
                 failedFiles = outcome.run.failedFiles,
@@ -590,7 +598,7 @@ class WiFiPortalServer(
             _state.value = _state.value.copy(lastRestoreSummary = resp.summary)
             sendJson(out, json.encodeToString(resp))
         } catch (t: Throwable) {
-            sendJsonError(out, 500, t.message ?: "Restore failed")
+            sendJsonError(out, 500, t.message ?: tr(R.string.err_restore_failed))
         } finally {
             passphrase?.fill('\u0000')
             _state.value = _state.value.copy(activeRestores = (_state.value.activeRestores - 1).coerceAtLeast(0))
@@ -624,7 +632,7 @@ class WiFiPortalServer(
                 val manifestLines = StringBuilder().apply {
                     appendLine("Stow Computer Backup Manifest")
                     appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
-                    appendLine("Compression: ${mode.label}")
+                    appendLine("Compression: ${mode.englishLabel}")
                     appendLine("Exported: ${Formatters.exactTimestamp(System.currentTimeMillis())}")
                     appendLine()
                 }
@@ -708,16 +716,22 @@ class WiFiPortalServer(
         return PortalSummaryJson(
             deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
             androidVersion = "Android ${Build.VERSION.RELEASE}",
-            compressionMode = compressionMode.label,
+            compressionMode = compressionMode.englishLabel,
             totalFiles = cats.sumOf { it.fileCount },
             totalBytes = cats.sumOf { it.totalBytes },
             categories = cats
         )
     }
 
+    /** Text for the web page, in the phone app's language. */
+    private fun html(@StringRes id: Int, vararg args: Any): String = tr(id, *args).htmlEncode()
+
+    /** The same as a JavaScript string. A %s in it is filled in by the page. */
+    private fun js(@StringRes id: Int): String = JsonPrimitive(tr(id)).toString().replace("<", "\\u003c")
+
     private fun buildPinEntryHtml(invalidPin: Boolean): String = """
-        <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Stow — Laptop Backup &amp; Restore</title>
+        <!doctype html><html lang="${Strings.locale.language}" dir="${if (TextUtils.getLayoutDirectionFromLocale(Strings.locale) == View.LAYOUT_DIRECTION_RTL) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Stow · ${html(R.string.laptop_link)}</title>
         <style>
           body{margin:0;background:#F6F4EE;color:#1A2220;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:grid;place-items:center;min-height:100vh;padding:20px}
           .card{background:#FFFDF9;border:1px solid #D6D1C4;border-radius:18px;padding:28px;max-width:400px;width:100%}
@@ -726,10 +740,10 @@ class WiFiPortalServer(
           button{width:100%;padding:14px;background:#165B52;color:#fff;border:0;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer}
           .err{color:#B3261E;font-size:13px;margin-bottom:12px}
         </style></head><body><div class="card">
-        <h1>Stow Laptop Link</h1>
-        <p>Enter the 6-digit PIN shown on your Android device (${Build.MODEL}) to back up or restore directly over USB-C or Wi-Fi.</p>
-        ${if (invalidPin) "<div class='err'>Incorrect PIN. Check the code on your phone and try again.</div>" else ""}
-        <form method="GET" action="/"><input name="pin" maxlength="6" inputmode="numeric" placeholder="000000" required autofocus /><button type="submit">Unlock Link</button></form>
+        <h1>${html(R.string.laptop_link)}</h1>
+        <p>${html(R.string.portal_enter)}</p>
+        ${if (invalidPin) "<div class='err'>${html(R.string.portal_wrong_pin)}</div>" else ""}
+        <form method="GET" action="/"><input name="pin" maxlength="6" inputmode="numeric" placeholder="000000" required autofocus /><button type="submit">${html(R.string.portal_unlock)}</button></form>
         </div></body></html>
     """.trimIndent()
 
@@ -737,14 +751,14 @@ class WiFiPortalServer(
         val summary = buildPortalSummary()
         val rows = summary.categories.joinToString("\n") { c ->
             """<tr>
-              <td><strong>${c.title}</strong></td>
+              <td><strong>${c.title.htmlEncode()}</strong></td>
               <td class="mono">${Formatters.count(c.fileCount)}</td>
               <td class="mono">${Formatters.bytes(c.totalBytes)}</td>
-              <td style="text-align:right"><a class="dl" href="/download/category/${c.id}.zip?pin=$pin">Download ZIP</a></td>
+              <td style="text-align:end"><a class="dl" href="/download/category/${c.id}.zip?pin=$pin">${html(R.string.portal_download)}</a></td>
             </tr>"""
         }
         return """
-            <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+            <!doctype html><html lang="${Strings.locale.language}" dir="${if (TextUtils.getLayoutDirectionFromLocale(Strings.locale) == View.LAYOUT_DIRECTION_RTL) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
             <title>Stow — ${summary.deviceModel}</title>
             <style>
               body{margin:0;background:#F6F4EE;color:#1A2220;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:32px 20px}
@@ -755,10 +769,10 @@ class WiFiPortalServer(
               .btn-pri{background:#165B52;color:#fff}
               .ledger{background:#FFFDF9;border:1px solid #D6D1C4;border-radius:18px;overflow:hidden}
               table{width:100%;border-collapse:collapse}
-              th,td{padding:14px 18px;border-bottom:1px solid #ECE8DF;text-align:left;font-size:14px}
+              th,td{padding:14px 18px;border-bottom:1px solid #ECE8DF;text-align:start;font-size:14px}
               th{background:#F0EDE5;color:#4E5A57;font-size:12px;font-weight:600}
               tr:last-child td{border-bottom:none}
-              .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+              .mono{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
               .dl{color:#165B52;font-weight:600;text-decoration:none}
               .restore-box{padding:20px;display:flex;flex-direction:column;gap:12px}
               .restore-box h2{margin:0;font-size:18px}
@@ -767,27 +781,27 @@ class WiFiPortalServer(
               #rstatus{font-size:13px;color:#4E5A57}
             </style></head><body><div class="wrap">
             <div class="hero">
-              <div><h1>${summary.deviceModel}</h1><p>${summary.androidVersion} · ${summary.compressionMode} · Zero temp space on phone</p></div>
-              <a class="btn" href="/download/all.zip?pin=$pin">Download Full Backup (.zip)</a>
+              <div><h1>${summary.deviceModel}</h1><p>${summary.androidVersion} · ${compressionMode.label.htmlEncode()}</p></div>
+              <a class="btn" href="/download/all.zip?pin=$pin">${html(R.string.portal_download_all)}</a>
             </div>
             <div class="ledger"><table>
-              <thead><tr><th>Category</th><th>Items</th><th>Size</th><th style="text-align:right">Export</th></tr></thead>
+              <thead><tr><th>${html(R.string.portal_category)}</th><th>${html(R.string.portal_items)}</th><th>${html(R.string.portal_size)}</th><th></th></tr></thead>
               <tbody>$rows</tbody>
             </table></div>
             <div class="ledger"><div class="restore-box">
-              <h2>Restore Backup to Phone</h2>
-              <p style="margin:0;font-size:14px;color:#4E5A57">Stream a Stow <code>.zip</code> or encrypted <code>.stow.enc</code> archive from this laptop straight onto your phone without copying the archive to phone storage first.</p>
+              <h2>${html(R.string.portal_restore_title)}</h2>
+              <p style="margin:0;font-size:14px;color:#4E5A57">${html(R.string.portal_restore_hint)}</p>
               <div class="row">
                 <input id="rfile" type="file" accept=".zip,.enc" />
-                <select id="rconflict"><option value="skip">Skip existing</option><option value="overwrite">Overwrite existing</option><option value="keep-both">Keep both</option></select>
-                <input id="rpass" type="password" placeholder="Passphrase (if .stow.enc)" />
-                <button class="btn btn-pri" id="rbtn" onclick="startRestore()">Restore to Phone</button>
+                <select id="rconflict"><option value="skip">${html(R.string.conflict_skip)}</option><option value="overwrite">${html(R.string.conflict_overwrite)}</option><option value="keep-both">${html(R.string.conflict_both)}</option></select>
+                <input id="rpass" type="password" placeholder="${html(R.string.portal_pass)}" />
+                <button class="btn btn-pri" id="rbtn" onclick="startRestore()">${html(R.string.portal_restore)}</button>
               </div>
-              <div id="rstatus">Ready.</div>
+              <div id="rstatus">${html(R.string.phase_ready)}</div>
               <hr style="border:0;border-top:1px solid #ECE8DF;margin:6px 0" />
               <div class="row" style="justify-content:space-between">
-                <span style="font-size:13px;color:#4E5A57">Remove every file written by Stow restores from your phone (does not touch this laptop's backups).</span>
-                <button class="btn" id="dbtn" style="background:#FCEAE8;color:#B3261E;border:1px solid #B3261E" onclick="deleteRestored()">Delete All Restored Files</button>
+                <span style="font-size:13px;color:#4E5A57">${html(R.string.portal_remove_hint)}</span>
+                <button class="btn" id="dbtn" style="background:#FCEAE8;color:#B3261E;border:1px solid #B3261E" onclick="deleteRestored()">${html(R.string.restored_delete)}</button>
               </div>
             </div></div>
             </div>
@@ -798,32 +812,32 @@ class WiFiPortalServer(
               try {
                 const infoRes = await fetch('/api/restored-files?pin=$pin', { headers: { 'X-Stow-Pin': '$pin' } });
                 const info = await infoRes.json();
-                if (!info.fileCount) { st.textContent = 'No restored files found on your phone.'; return; }
-                if (!confirm('Delete all ' + info.fileCount + ' restored file(s) from your phone? This cannot be undone.')) return;
+                if (!info.fileCount) { st.textContent = ${js(R.string.restored_none)}; return; }
+                if (!confirm(${js(R.string.portal_confirm)}.replace('%s', () => info.fileCount))) return;
                 btn.disabled = true;
-                st.textContent = 'Deleting restored files from phone…';
+                st.textContent = ${js(R.string.restored_deleting)};
                 const res = await fetch('/api/restored-files/delete?pin=$pin', { method: 'POST', headers: { 'X-Stow-Pin': '$pin' } });
                 const data = await res.json();
-                st.textContent = data.summary || (data.ok ? 'Deleted.' : 'Error deleting files.');
-              } catch (e) { st.textContent = 'Delete failed: ' + e.message; }
+                st.textContent = data.summary || data.error;
+              } catch (e) { st.textContent = ${js(R.string.msg_delete_failed)}.replace('%s', () => e.message); }
               btn.disabled = false;
             }
             async function startRestore() {
               const f = document.getElementById('rfile').files[0];
               const st = document.getElementById('rstatus');
-              if (!f) { st.textContent = 'Select a .zip or .stow.enc backup file first.'; return; }
+              if (!f) { st.textContent = ${js(R.string.portal_choose_file)}; return; }
               const conflict = document.getElementById('rconflict').value;
               const pass = document.getElementById('rpass').value;
               const enc = f.name.endsWith('.enc') ? 'true' : 'false';
-              st.textContent = 'Streaming ' + f.name + ' to phone… keep Stow open.';
+              st.textContent = ${js(R.string.portal_streaming)}.replace('%s', () => f.name);
               document.getElementById('rbtn').disabled = true;
               try {
                 const headers = { 'X-Stow-Pin': '$pin', 'X-Stow-Conflict': conflict, 'X-Stow-Encrypted': enc };
                 if (pass) headers['X-Stow-Passphrase'] = pass;
                 const res = await fetch('/api/restore?pin=$pin&conflict=' + conflict + '&encrypted=' + enc, { method: 'POST', headers, body: f });
                 const data = await res.json();
-                st.textContent = data.ok ? ('Restored: ' + data.summary) : ('Finished with error: ' + (data.error || data.summary));
-              } catch (e) { st.textContent = 'Transfer failed: ' + e.message; }
+                st.textContent = data.ok ? (data.summary) : ${js(R.string.portal_finished_error)}.replace('%s', () => (data.error || data.summary));
+              } catch (e) { st.textContent = ${js(R.string.portal_transfer_failed)}.replace('%s', () => e.message); }
               document.getElementById('rbtn').disabled = false;
             }
             </script></body></html>
@@ -942,3 +956,4 @@ private class BoundedInputStream(
         return n
     }
 }
+

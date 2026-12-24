@@ -7,12 +7,14 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
+import dev.stow.backup.R
+import dev.stow.backup.util.tr
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withContext
-import java.io.File
 
 data class RestoredAppPackage(
     val id: String,
@@ -127,7 +129,7 @@ object ApkInstaller {
     suspend fun installPackage(context: Context, pkg: RestoredAppPackage): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val validFiles = pkg.apkFiles.filter { it.exists() && it.isFile && it.length() > 0L }
-            require(validFiles.isNotEmpty()) { "APK file no longer exists on device." }
+            require(validFiles.isNotEmpty()) { tr(R.string.apk_gone) }
 
             val pi = context.packageManager.packageInstaller
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
@@ -192,33 +194,34 @@ class ApkInstallStatusReceiver : BroadcastReceiver() {
                 if (confirmIntent != null) {
                     confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     runCatching { context.startActivity(confirmIntent) }.onFailure {
-                        ApkInstaller.emitEvent("Could not open Android installer prompt for $appLabel")
+                        ApkInstaller.emitEvent(tr(R.string.apk_no_prompt, appLabel))
                     }
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> {
-                ApkInstaller.emitEvent("Installed $appLabel")
+                ApkInstaller.emitEvent(tr(R.string.apk_installed, appLabel))
             }
             PackageInstaller.STATUS_FAILURE_ABORTED -> {
-                ApkInstaller.emitEvent("Install cancelled for $appLabel")
+                ApkInstaller.emitEvent(tr(R.string.apk_cancelled, appLabel))
             }
             PackageInstaller.STATUS_FAILURE_CONFLICT -> {
-                ApkInstaller.emitEvent("$appLabel conflicts with an existing installed version (different signature)")
+                ApkInstaller.emitEvent(tr(R.string.apk_conflict, appLabel))
             }
             PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> {
-                ApkInstaller.emitEvent("$appLabel is incompatible with this device or missing split APKs")
+                ApkInstaller.emitEvent(tr(R.string.apk_incompatible, appLabel))
             }
             PackageInstaller.STATUS_FAILURE_INVALID -> {
-                val hint = if (statusMsg.contains("split", ignoreCase = true)) " (split APK missing — re-backup with Stow v1.1.1+)" else ""
-                ApkInstaller.emitEvent("Invalid package for $appLabel$hint")
+                val missingSplit = statusMsg.contains("split", ignoreCase = true)
+                ApkInstaller.emitEvent(tr(if (missingSplit) R.string.apk_incompatible else R.string.apk_invalid, appLabel))
             }
             PackageInstaller.STATUS_FAILURE_STORAGE -> {
-                ApkInstaller.emitEvent("Not enough storage space to install $appLabel")
+                ApkInstaller.emitEvent(tr(R.string.apk_no_space, appLabel))
             }
             else -> {
                 val detail = statusMsg.takeIf { it.isNotBlank() }?.let { ": $it" } ?: ""
-                ApkInstaller.emitEvent("Could not install $appLabel$detail")
+                ApkInstaller.emitEvent(tr(R.string.apk_error, appLabel + detail))
             }
         }
     }
 }
+

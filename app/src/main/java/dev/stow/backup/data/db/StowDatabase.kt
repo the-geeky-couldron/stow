@@ -37,3 +37,4 @@ abstract class StowDatabase : RoomDatabase() {
         }
     }
 }
+

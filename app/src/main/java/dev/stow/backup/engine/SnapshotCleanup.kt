@@ -1,9 +1,11 @@
 package dev.stow.backup.engine
 
+import dev.stow.backup.R
 import dev.stow.backup.data.model.BackupManifest
+import dev.stow.backup.util.tr
+import java.io.IOException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.json.Json
-import java.io.IOException
 
 /** Deletes one backup from a destination, but only when nothing else needs it. */
 class SnapshotCleanup(private val sink: BackupSink) {
@@ -41,14 +43,14 @@ class SnapshotCleanup(private val sink: BackupSink) {
 
     /** Removes the backup. The manifest goes last, so an interrupted deletion can simply be repeated. */
     fun delete(snapshotPath: String) {
-        if (check(snapshotPath) != Check.Safe) throw IOException("This backup cannot be deleted safely.")
+        if (check(snapshotPath) != Check.Safe) throw IOException(tr(R.string.err_delete_unsafe))
         val (device, snapshotId) = parse(snapshotPath)!!
         val dir = "$ROOT/$device/$snapshotId"
         for (child in sink.listChildren(dir)) {
             if (child.name != MANIFEST) sink.delete("$dir/${child.name}")
         }
         if (sink.listChildren(dir).any { it.name != MANIFEST }) {
-            throw IOException("Some files could not be deleted. Try again.")
+            throw IOException(tr(R.string.err_delete_some))
         }
         sink.delete("$dir/$MANIFEST")
         sink.delete(dir)
@@ -56,7 +58,7 @@ class SnapshotCleanup(private val sink: BackupSink) {
 
     private fun readManifest(path: String): BackupManifest {
         val raw = sink.readFile(path)?.use { it.readBytes().toString(Charsets.UTF_8) }
-            ?: throw IOException("Cannot read $path")
+            ?: throw IOException(tr(R.string.err_read, path))
         return json.decodeFromString(raw)
     }
 
@@ -82,3 +84,4 @@ class SnapshotCleanup(private val sink: BackupSink) {
                 .sumOf { it.sizeBytes }
     }
 }
+

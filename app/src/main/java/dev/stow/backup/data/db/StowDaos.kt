@@ -95,3 +95,4 @@ interface RestoredFileDao {
     @Query("DELETE FROM restored_files")
     suspend fun deleteAll()
 }
+

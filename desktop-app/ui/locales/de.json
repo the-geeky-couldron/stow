@@ -1,0 +1,242 @@
+{
+  "brand.sub": "USB-C-Begleiter",
+  "nav.backup": "Handy sichern",
+  "nav.restore": "Auf dem Handy wiederherstellen",
+  "nav.archive": "Archiv prüfen",
+  "nav.cleanup": "Handy aufräumen",
+  "conn.title": "Verbundenes Android",
+  "conn.scan": "Suchen",
+  "conn.scanning": "Handy wird gesucht…",
+  "conn.tunnel": "Über USB-C verbinden",
+  "conn.pair": "Koppeln",
+  "conn.pin": "6-stellige PIN",
+  "conn.portal": "Im Browser öffnen",
+  "update.check": "Nach Updates suchen",
+  "update.checking": "Wird geprüft…",
+  "update.auto": "Automatisch suchen",
+  "lang.label": "Sprache",
+  "lang.system": "Systemsprache",
+  "update.download": "Update laden",
+  "update.retry": "Erneut versuchen",
+  "update.notes": "Neuerungen",
+  "update.skip": "Diese Version überspringen",
+  "update.later": "Später",
+  "cancel": "Abbrechen",
+  "close": "Schließen",
+  "update.title": "Version {version} ist verfügbar",
+  "update.sub": "Du hast {current} · {size}",
+  "update.manual": "Du hast {current} · Diese Version hat keine Datei, die Stow prüfen kann. Lade sie von der Versionsseite.",
+  "update.page": "Versionsseite öffnen",
+  "update.none": "Du hast die neueste Version ({version})",
+  "update.downloading": "Wird geladen, {percent}%",
+  "update.no_notes": "Keine Hinweise zu dieser Version.",
+  "update.done": "Stow {version} wurde geladen und geprüft. Schließe die Installation hier ab: {path}",
+  "hero.badge": "Kein zusätzlicher Platz auf dem Handy nötig",
+  "hero.start": "Kopple ein Handy, um zu beginnen",
+  "hero.start_sub": "Schließe dein Android-Handy über USB-C an, wähle „Über USB-C verbinden“ und gib die 6-stellige PIN ein, die Stow auf dem Handy zeigt.",
+  "hero.phone": "{model} · {size}",
+  "hero.phone_sub": {
+    "one": "{android} · {n} Element",
+    "other": "{android} · {n} Elemente"
+  },
+  "backup.heading": "Backup auf diesem Computer",
+  "backup.folder": "Zielordner",
+  "backup.pick_folder": "Ordner wählen",
+  "backup.what": "Was gesichert wird",
+  "backup.choose": "Auswählen…",
+  "backup.everything": "Alles auf dem Handy",
+  "backup.some": "Nur: {list}",
+  "backup.left_out": {
+    "one": "{list} · Auf deinen Wunsch ausgelassen: {n}",
+    "other": "{list} · Auf deinen Wunsch ausgelassen: {n}"
+  },
+  "backup.compression": "Komprimierung",
+  "backup.compression_sub": "Smart verkleinert Dokumente und Texte. Fotos und Videos werden unverändert kopiert, weil sie schon komprimiert sind.",
+  "backup.smart": "Smart (empfohlen)",
+  "backup.all": "Alles komprimieren",
+  "backup.start": "Handy sichern",
+  "reveal": "Im Ordner zeigen",
+  "inventory.heading": "Auf deinem Handy",
+  "inventory.empty": "Kopple zuerst dein Handy.",
+  "items": {
+    "one": "{n} Element",
+    "other": "{n} Elemente"
+  },
+  "restore.title": "Backup auf dem Handy wiederherstellen",
+  "restore.sub": "Sendet ein .zip- oder verschlüsseltes .stow.enc-Backup über USB-C ans Handy. Für das Archiv selbst braucht das Handy keinen Platz.",
+  "restore.heading": "Backup-Archiv",
+  "restore.drop": "Stow-Backup hier ablegen",
+  "restore.drop_sub": "Oder wähle eines von deinem Computer.",
+  "restore.browse": "Archiv wählen",
+  "restore.conflict": "Wenn eine Datei schon auf dem Handy ist",
+  "restore.conflict_sub": "Was Stow tut, wenn das Handy die Datei schon hat.",
+  "restore.skip": "Datei auf dem Handy behalten",
+  "restore.overwrite": "Ersetzen",
+  "restore.keep_both": "Beide behalten",
+  "restore.pass": "Passphrase",
+  "restore.pass_sub": "Nötig, um ein verschlüsseltes .stow.enc-Backup zu öffnen.",
+  "restore.start": "Auf dem Handy wiederherstellen",
+  "archive.title": "Backup prüfen",
+  "archive.sub": "Sieh in ein .zip-Backup hinein und prüfe, ob jede Datei noch intakt ist. Ganz ohne Handy.",
+  "archive.drop": "Stow-Backup hier ablegen",
+  "archive.verify": "Jede Datei prüfen",
+  "archive.restore": "Dieses Backup wiederherstellen",
+  "archive.result": "Ergebnis",
+  "archive.contents": "In diesem Backup",
+  "search": "Suchen",
+  "archive.summary": {
+    "one": "{n} Datei · {size}",
+    "other": "{n} Dateien · {size}"
+  },
+  "archive.no_sums": "Dieses Archiv hat keine Prüfsummenliste. Stow kann nur prüfen, ob die Dateien lesbar sind, aber nicht, ob sie mit deinem Handy übereinstimmen.",
+  "archive.intact": {
+    "one": "Alle Dateien sind intakt ({n})",
+    "other": "Alle Dateien sind intakt ({n})"
+  },
+  "archive.intact_sub": "Jede Datei stimmt mit der Prüfsumme überein, die beim Sichern gespeichert wurde.",
+  "archive.readable": {
+    "one": "Lesbar: {n}",
+    "other": "Lesbar: {n}"
+  },
+  "archive.problems": "Dieses Backup hat Probleme",
+  "archive.verified": {
+    "one": "Intakt: {n}",
+    "other": "Intakt: {n}"
+  },
+  "archive.mismatched": {
+    "one": "Beschädigt: {n}",
+    "other": "Beschädigt: {n}"
+  },
+  "archive.missing": {
+    "one": "Fehlend: {n}",
+    "other": "Fehlend: {n}"
+  },
+  "archive.unlisted": {
+    "one": "Ohne Prüfsumme: {n}",
+    "other": "Ohne Prüfsumme: {n}"
+  },
+  "more": {
+    "one": "und {n} weitere",
+    "other": "und {n} weitere"
+  },
+  "archive.show_more": "Mehr anzeigen",
+  "cleanup.title": "Wiederhergestellte Dateien auf diesem Handy",
+  "cleanup.sub": "Entfernt alle von Stow wiederhergestellten Dateien auf einmal vom Handy. Deine Backups werden nie angerührt.",
+  "cleanup.heading": "Wiederhergestellte Dateien",
+  "cleanup.now": "Jetzt auf dem Handy",
+  "cleanup.pair": "Kopple zuerst dein Handy.",
+  "cleanup.count": {
+    "one": "{n} Datei · {size}",
+    "other": "{n} Dateien · {size}"
+  },
+  "cleanup.none": "Keine wiederhergestellten Dateien auf dem Handy.",
+  "cleanup.refresh": "Aktualisieren",
+  "cleanup.scope": "Was gelöscht wird",
+  "cleanup.scope_sub": "Von Stow wiederhergestellte Dateien, auch die Ordner Documents/StowRestored/ und Download/StowRestoredApks/. Neue Fotos und Backups bleiben.",
+  "cleanup.confirm": "Endgültig löschen?",
+  "cleanup.confirm_sub": "Gib DELETE ein, um alle wiederhergestellten Dateien endgültig vom verbundenen Handy zu löschen.",
+  "cleanup.delete": "Alle löschen",
+  "cleanup.ask": "Alle wiederhergestellten Dateien löschen",
+  "cleanup.type": "Gib zur Bestätigung DELETE in Großbuchstaben ein.",
+  "cleanup.done": {
+    "one": "Wiederhergestellte Dateien gelöscht: {n}.",
+    "other": "Wiederhergestellte Dateien gelöscht: {n}."
+  },
+  "cleanup.failed": {
+    "one": "Konnten nicht gelöscht werden: {n}.",
+    "other": "Konnten nicht gelöscht werden: {n}."
+  },
+  "done": "Fertig",
+  "picker.sub": "Entferne den Haken bei allem, was fehlen soll. Kategorien werden gemerkt, Ordner und Dateien nur, bis du Stow schließt.",
+  "picker.all": "Alles auswählen",
+  "picker.total": {
+    "one": "{n} Datei · {size}",
+    "other": "{n} Dateien · {size}"
+  },
+  "picker.pair_first": "Kopple zuerst dein Handy.",
+  "picker.none": "Nichts gefunden",
+  "picker.more": {
+    "one": "Mehr anzeigen ({n})",
+    "other": "Mehr anzeigen ({n})"
+  },
+  "picker.open": "{name} öffnen",
+  "cat.photos_videos": "Fotos & Videos",
+  "cat.documents": "Dokumente & Downloads",
+  "cat.audio": "Audio & Aufnahmen",
+  "cat.contacts": "Kontakte",
+  "cat.sms": "SMS-Nachrichten",
+  "cat.call_logs": "Anrufliste",
+  "cat.calendar": "Kalender",
+  "cat.apps": "Installierte Apps (APKs)",
+  "cat.custom_folders": "Weitere Ordner",
+  "conn.unlock": "Entsperre das Handy und erlaube USB-Debugging.",
+  "conn.none": "Kein Android-Handy über USB gefunden.",
+  "conn.found": "Verbunden: {model}",
+  "conn.first": "Schließe zuerst dein Android-Handy mit eingeschaltetem USB-Debugging an.",
+  "conn.ready": "Verbunden. Gib jetzt die 6-stellige PIN ein, die Stow auf deinem Handy zeigt.",
+  "conn.paired": "Mit {model} gekoppelt.",
+  "conn.enter_pin": "Gib die 6-stellige PIN ein, die Stow auf deinem Handy zeigt.",
+  "progress.backup": "Handy wird gesichert…",
+  "progress.packing": "Archiv wird erstellt…",
+  "progress.verifying": "Jede Datei wird geprüft…",
+  "progress.restore": "Wird auf dem Handy wiederhergestellt…",
+  "progress.finishing": "Wird auf dem Handy abgeschlossen…",
+  "progress.waiting": "Warten auf das Handy…",
+  "progress.resumed": {
+    "one": "Wird fortgesetzt. Schon kopiert: {n}",
+    "other": "Wird fortgesetzt. Schon kopiert: {n}"
+  },
+  "progress.speed": "{size}/s",
+  "progress.eta_s": "Noch {s} s",
+  "progress.eta_m": "Noch {m} min {s} s",
+  "progress.eta_h": "Noch {h} h {m} min",
+  "backup.done": {
+    "one": "Backup fertig: {n} Datei, {size}. Jede Datei wurde geprüft.",
+    "other": "Backup fertig: {n} Dateien, {size}. Jede Datei wurde geprüft."
+  },
+  "backup.done_saved": "Durch Komprimierung gespart: {percent}%.",
+  "backup.done_left_out": {
+    "one": "Auf deinen Wunsch ausgelassen: {n}.",
+    "other": "Auf deinen Wunsch ausgelassen: {n}."
+  },
+  "backup.vanished": {
+    "one": "Während des Backups vom Handy gelöscht, daher nicht enthalten: {n}.",
+    "other": "Während des Backups vom Handy gelöscht, daher nicht enthalten: {n}."
+  },
+  "backup.done_path": "Gespeichert unter {path}",
+  "restore.done": {
+    "one": "Wiederherstellung fertig: {n} Datei.",
+    "other": "Wiederherstellung fertig: {n} Dateien."
+  },
+  "restore.done_skipped": {
+    "one": "Schon vorhanden: {n}.",
+    "other": "Schon vorhanden: {n}."
+  },
+  "restore.done_failed": {
+    "one": "Konnten nicht wiederhergestellt werden ({n}): {list}",
+    "other": "Konnten nicht wiederhergestellt werden ({n}): {list}"
+  },
+  "notify.failed": "Stow wurde angehalten",
+  "err.cancelled": "Abgebrochen. Starte erneut, um dort weiterzumachen.",
+  "err.connection_lost": "Die Verbindung zum Handy ging verloren ({detail}). Stecke das Kabel wieder ein und starte erneut, um dort weiterzumachen.",
+  "err.file_error": "Eine Datei auf diesem Computer konnte nicht gelesen oder geschrieben werden: {path} ({detail})",
+  "err.archive_unreadable": "Dieses Archiv ist beschädigt oder kein .zip-Backup ({detail}).",
+  "err.archive_encrypted": "Verschlüsselte .stow.enc-Backups lassen sich nur in Stow auf dem Handy prüfen. Wiederherstellen kannst du sie trotzdem von hier.",
+  "err.archive_empty": "Dieses Archiv enthält keine Dateien zum Wiederherstellen.",
+  "err.wrong_pin": "Falsche PIN. Prüfe die PIN, die Stow auf deinem Handy zeigt.",
+  "err.phone_refused": "Das Handy konnte das nicht ausführen: {detail}",
+  "err.phone_reply_unreadable": "Die Antwort des Handys war unverständlich. Aktualisiere Stow auf dem Handy und versuche es erneut. ({detail})",
+  "err.unsafe_path": "Angehalten, weil das Handy einen unsicheren Dateinamen gesendet hat: {path}",
+  "err.nothing_to_back_up": "Es gibt nichts zu sichern. Prüfe deine Auswahl und die Berechtigungen von Stow auf dem Handy.",
+  "err.backup_unverified": "Das fertige Archiv hat die Prüfung nicht bestanden, verlass dich also nicht darauf. Es liegt unter {path}, auch die kopierten Dateien wurden behalten. Prüfe das Laufwerk und starte erneut.",
+  "err.adb_missing": "Android Platform Tools (adb) wurde nicht gefunden. Installiere es zuerst. macOS: brew install --cask android-platform-tools · Windows: winget install Google.PlatformTools · Linux: sudo apt install adb",
+  "err.adb_failed": "Keine Verbindung zum Handy über USB: {detail}",
+  "err.busy": "Warte, bis das laufende Backup oder die Wiederherstellung fertig ist.",
+  "err.invalid_input": "Eine Eingabe ist ungültig. Prüfe sie und versuche es erneut.",
+  "err.open_failed": "Öffnen nicht möglich: {detail}",
+  "err.update_check_failed": "Suche nach Updates nicht möglich: {detail}",
+  "err.update_download_failed": "Das Update konnte nicht geladen werden: {detail}",
+  "err.update_mismatch": "Das geladene Update passte nicht zu seiner Prüfsumme und wurde gelöscht. Versuche es erneut.",
+  "err.update_no_checksum": "Diese Version hat keine Datei, die Stow prüfen kann. Lade sie von der Versionsseite.",
+  "err.internal": "Etwas ist schiefgelaufen: {detail}"
+}

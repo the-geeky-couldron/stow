@@ -17,8 +17,11 @@ import com.hierynomus.smbj.session.Session
 import com.hierynomus.smbj.share.DiskShare
 import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.JSch
+import dev.stow.backup.R
 import dev.stow.backup.data.model.BackupDestination
 import dev.stow.backup.data.model.DestinationType
+import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.tr
 import java.io.Closeable
 import java.io.File
 import java.io.FileInputStream
@@ -54,7 +57,7 @@ object BackupSinkFactory {
     fun open(context: Context, destination: BackupDestination): BackupSink {
         return when (destination.type) {
             DestinationType.USB_OTG, DestinationType.MICRO_SD -> {
-                val uriStr = destination.treeUri ?: throw IOException("No storage folder linked for ${destination.name}.")
+                val uriStr = destination.treeUri ?: throw IOException(tr(R.string.err_no_folder, destination.name))
                 SafDocumentSink(context, Uri.parse(uriStr), destination.name)
             }
             DestinationType.COMPUTER_SMB -> {
@@ -100,8 +103,8 @@ object BackupSinkFactory {
                         password = destination.password.orEmpty()
                     ).use { sink ->
                         val info = sink.getFreeAndTotalBytes()
-                        if (info != null) "Connected · ${dev.stow.backup.util.Formatters.bytes(info.first)} available"
-                        else "Connected to SMB share ${destination.shareName}"
+                        if (info != null) tr(R.string.net_connected_free, Formatters.bytes(info.first))
+                        else tr(R.string.net_connected, destination.shareName.orEmpty())
                     }
                 }
                 DestinationType.COMPUTER_SFTP -> {
@@ -113,7 +116,7 @@ object BackupSinkFactory {
                         username = destination.username.orEmpty(),
                         password = destination.password.orEmpty()
                     ).use {
-                        "Connected to SFTP host ${destination.host}"
+                        tr(R.string.net_connected, destination.host.orEmpty())
                     }
                 }
                 else -> "Local volume"
@@ -133,12 +136,12 @@ class SafDocumentSink(
 ) : BackupSink {
 
     private val rootDoc: DocumentFile = DocumentFile.fromTreeUri(context, treeUri)
-        ?: throw IOException("Cannot access linked USB/SD folder. Please reconnect and grant access.")
+        ?: throw IOException(tr(R.string.err_folder_access))
     private val dirCache = mutableMapOf<String, DocumentFile>()
 
     init {
         if (!rootDoc.exists() || !rootDoc.canWrite()) {
-            throw IOException("Linked folder '$label' is unavailable or read-only.")
+            throw IOException(tr(R.string.err_read_only, label))
         }
         dirCache[""] = rootDoc
     }
@@ -151,9 +154,9 @@ class SafDocumentSink(
         val parentDir = ensureDirectory(segments.dropLast(1))
         val existing = parentDir.findFile(fileName)
         val target = existing ?: parentDir.createFile("application/octet-stream", fileName)
-            ?: throw IOException("Could not create '$fileName' on $label")
+            ?: throw IOException(tr(R.string.err_create, fileName))
         val out = context.contentResolver.openOutputStream(target.uri, "wt")
-            ?: throw IOException("Could not open output stream for '$fileName'")
+            ?: throw IOException(tr(R.string.err_create, fileName))
         out.use { writer(it) }
     }
 
@@ -208,7 +211,7 @@ class SafDocumentSink(
 
     override fun listChildren(relativeDir: String): List<StoredItem> {
         val dir = findDir(normalizePath(relativeDir).split("/").filter { it.isNotBlank() })
-            ?: throw IOException("Folder not found: $relativeDir")
+            ?: throw IOException(tr(R.string.err_read, relativeDir))
         // A single query for the whole folder; DocumentFile would issue one per file and attribute.
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(
             dir.uri, DocumentsContract.getDocumentId(dir.uri)
@@ -220,7 +223,7 @@ class SafDocumentSink(
         )
         val items = mutableListOf<StoredItem>()
         val cursor = context.contentResolver.query(children, projection, null, null, null)
-            ?: throw IOException("Could not read $relativeDir on $label")
+            ?: throw IOException(tr(R.string.err_read, relativeDir))
         cursor.use {
             while (it.moveToNext()) {
                 items += StoredItem(
@@ -236,7 +239,7 @@ class SafDocumentSink(
     override fun delete(relativePath: String) {
         val doc = findFile(relativePath) ?: return
         dirCache.keys.removeAll { it == relativePath || it.startsWith("$relativePath/") }
-        if (!doc.delete()) throw IOException("Could not delete $relativePath on $label")
+        if (!doc.delete()) throw IOException(tr(R.string.err_delete, relativePath))
     }
 
     private fun ensureDirectory(segments: List<String>): DocumentFile {
@@ -252,7 +255,7 @@ class SafDocumentSink(
             } else {
                 val found = current.findFile(seg)?.takeIf { it.isDirectory }
                     ?: current.createDirectory(seg)
-                    ?: throw IOException("Unable to create folder '$seg' on $label")
+                    ?: throw IOException(tr(R.string.err_create, seg))
                 dirCache[key] = found
                 found
             }
@@ -295,8 +298,8 @@ class SmbDestinationSink(
     private val share: DiskShare
 
     init {
-        require(host.isNotBlank()) { "Computer IP or hostname is required." }
-        require(shareName.isNotBlank()) { "SMB shared folder name is required." }
+        require(host.isNotBlank()) { tr(R.string.net_need_host) }
+        require(shareName.isNotBlank()) { tr(R.string.net_need_share) }
         val config = SmbConfig.builder()
             .withTimeout(30, TimeUnit.SECONDS)
             .withSoTimeout(60, TimeUnit.SECONDS)
@@ -307,7 +310,7 @@ class SmbDestinationSink(
         else AuthenticationContext(username.trim(), password.toCharArray(), "")
         session = connection.authenticate(auth)
         share = session.connectShare(shareName.trim()) as? DiskShare
-            ?: throw IOException("SMB share '$shareName' is not a writable disk share.")
+            ?: throw IOException(tr(R.string.err_not_disk, shareName))
         ensureRemoteDirs(toSmbPath(basePath))
     }
 
@@ -439,8 +442,8 @@ class SftpDestinationSink(
     private val sftp: ChannelSftp
 
     init {
-        require(host.isNotBlank()) { "Computer IP or hostname is required." }
-        require(username.isNotBlank()) { "SSH username is required." }
+        require(host.isNotBlank()) { tr(R.string.net_need_host) }
+        require(username.isNotBlank()) { tr(R.string.err_need_ssh_user) }
         val jsch = JSch()
         session = jsch.getSession(username.trim(), host.trim(), port)
         session.setPassword(password)
@@ -600,11 +603,11 @@ class LocalDirectorySink(
     override fun listChildren(relativeDir: String): List<StoredItem> =
         File(rootDir, normalizePath(relativeDir)).listFiles()
             ?.map { StoredItem(it.name, it.isDirectory, it.length()) }
-            ?: throw IOException("Could not read $relativeDir")
+            ?: throw IOException(tr(R.string.err_read, relativeDir))
 
     override fun delete(relativePath: String) {
         val target = File(rootDir, normalizePath(relativePath))
-        if (!target.deleteRecursively()) throw IOException("Could not delete $relativePath")
+        if (!target.deleteRecursively()) throw IOException(tr(R.string.err_delete, relativePath))
     }
 }
 
@@ -623,3 +626,4 @@ private class OwnedInputStream(input: InputStream, private val onClose: () -> Un
 
 private fun normalizePath(path: String): String =
     path.replace('\\', '/').trimStart('/').replace(Regex("/+"), "/")
+

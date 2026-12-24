@@ -7,6 +7,7 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import dev.stow.backup.engine.BackupHealth
+import dev.stow.backup.util.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,9 +31,9 @@ class StowTileService : TileService() {
             val tile = qsTile ?: return@launch
             val status = getString(health.level.titleRes)
             tile.state = if (health.level == BackupHealth.Level.FRESH) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-            tile.label = getString(R.string.app_name)
+            tile.label = tr(R.string.app_name)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = status
-            tile.contentDescription = "${getString(R.string.app_name)}, $status"
+            tile.contentDescription = "${tr(R.string.app_name)}, $status"
             tile.updateTile()
         }
     }
@@ -65,3 +66,4 @@ val BackupHealth.Level.titleRes: Int
         BackupHealth.Level.DUE -> R.string.health_due
         BackupHealth.Level.FRESH -> R.string.health_fresh
     }
+

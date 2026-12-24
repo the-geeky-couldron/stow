@@ -1,6 +1,7 @@
 package dev.stow.backup.data.prefs
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -10,28 +11,34 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.stow.backup.R
 import dev.stow.backup.data.model.ArchivePackaging
 import dev.stow.backup.data.model.BackupCategory
 import dev.stow.backup.data.model.BackupMode
 import dev.stow.backup.data.model.CompressionMode
 import dev.stow.backup.data.model.StorageFormat
 import dev.stow.backup.engine.BackupSelection
+import dev.stow.backup.util.tr
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 private val Context.stowDataStore: DataStore<Preferences> by preferencesDataStore(name = "stow_settings")
 
-enum class ThemePreference(val label: String) {
-    SYSTEM("Match system"),
-    LIGHT("Light linen"),
-    DARK("Dark basalt")
+enum class ThemePreference(@StringRes private val labelRes: Int) {
+    SYSTEM(R.string.theme_system),
+    LIGHT(R.string.theme_light),
+    DARK(R.string.theme_dark);
+
+    val label: String get() = tr(labelRes)
 }
 
-enum class ScheduleCadence(val label: String, val intervalHours: Long) {
-    OFF("Manual only", 0L),
-    DAILY("Every day", 24L),
-    WEEKLY("Every week", 168L),
-    MONTHLY("Every 30 days", 720L)
+enum class ScheduleCadence(@StringRes private val labelRes: Int, val intervalHours: Long) {
+    OFF(R.string.cadence_off, 0L),
+    DAILY(R.string.cadence_daily, 24L),
+    WEEKLY(R.string.cadence_weekly, 168L),
+    MONTHLY(R.string.cadence_monthly, 720L);
+
+    val label: String get() = tr(labelRes)
 }
 
 data class StowSettings(
@@ -62,16 +69,10 @@ data class StowSettings(
 
     val shortFormatChipLabel: String
         get() = when {
-            archivePackaging == ArchivePackaging.COMPRESSED_ARCHIVE && encryptBackups -> "Zip · Lock"
+            archivePackaging == ArchivePackaging.COMPRESSED_ARCHIVE && encryptBackups -> tr(R.string.chip_zip_locked)
             archivePackaging == ArchivePackaging.COMPRESSED_ARCHIVE -> "Zip"
-            encryptBackups -> "Mirror · Lock"
-            else -> "Mirror"
-        }
-
-    val fullFormatLabel: String
-        get() = buildString {
-            append(archivePackaging.label)
-            if (encryptBackups) append(" · AES-256")
+            encryptBackups -> tr(R.string.chip_mirror_locked)
+            else -> tr(R.string.pack_mirror_short)
         }
 }
 
@@ -229,3 +230,4 @@ class StowPreferences(private val context: Context) {
         context.stowDataStore.edit { it[Keys.WIFI_ONLY_NETWORK] = enabled }
     }
 }
+

@@ -3,6 +3,21 @@
 /** Languages in the picker, each named in its own script. */
 export const LANGUAGES = [
   ['en', 'English'],
+  ['zh', '简体中文'],
+  ['hi', 'हिन्दी'],
+  ['es', 'Español'],
+  ['ar', 'العربية'],
+  ['fr', 'Français'],
+  ['bn', 'বাংলা'],
+  ['pt', 'Português (Brasil)'],
+  ['ru', 'Русский'],
+  ['id', 'Bahasa Indonesia'],
+  ['ur', 'اردو'],
+  ['de', 'Deutsch'],
+  ['ja', '日本語'],
+  ['mr', 'मराठी'],
+  ['vi', 'Tiếng Việt'],
+  ['it', 'Italiano'],
 ];
 
 const RTL = new Set(['ar', 'ur']);

@@ -7,6 +7,7 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Environment
 import androidx.core.content.ContextCompat
+import dev.stow.backup.R
 import dev.stow.backup.data.db.BackupIssueEntity
 import dev.stow.backup.data.db.BackupRunEntity
 import dev.stow.backup.data.db.RestoredFileEntity
@@ -29,14 +30,7 @@ import dev.stow.backup.data.model.RunStatus
 import dev.stow.backup.data.model.SnapshotSummary
 import dev.stow.backup.data.model.StorageFormat
 import dev.stow.backup.util.Formatters
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
+import dev.stow.backup.util.tr
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -45,6 +39,14 @@ import java.io.RandomAccessFile
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipInputStream
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 
 data class RestoreOutcome(
     val run: BackupRunEntity,
@@ -110,7 +112,7 @@ class RestoreEngine(
     ): Result<SnapshotCleanup.Check> = withContext(Dispatchers.IO) {
         runCatching {
             if (_restoreState.value.isActive || !SnapshotCleanup.destinationLock.tryLock()) {
-                throw IOException("Wait for the current backup or restore to finish first.")
+                throw IOException(tr(R.string.err_busy))
             }
             try {
                 BackupSinkFactory.open(context, destination).use { sink ->
@@ -136,7 +138,7 @@ class RestoreEngine(
         passphrase: CharArray? = null
     ): Result<IntegrityAuditResult> = withContext(Dispatchers.IO) {
         runCatching {
-            val manifest = snapshot.manifest ?: throw IllegalStateException("Manifest not loaded")
+            val manifest = snapshot.manifest ?: throw IllegalStateException(tr(R.string.err_manifest))
             var checked = 0
             var verified = 0
             var missing = 0
@@ -151,11 +153,11 @@ class RestoreEngine(
                     val expectedMap = manifest.entries.associateBy { it.relativePath }
                     val seen = mutableSetOf<String>()
                     val rawStream = sink.readFile(archiveRel)
-                        ?: throw IllegalStateException("Compressed archive $archiveName not found on destination.")
+                        ?: throw IllegalStateException(tr(R.string.err_archive_missing, archiveName))
 
                     rawStream.use { rawIn ->
                         val decoded = if (snapshot.encrypted) {
-                            val pass = passphrase ?: throw IllegalArgumentException("Vault passphrase required.")
+                            val pass = passphrase ?: throw IllegalArgumentException(tr(R.string.err_need_passphrase))
                             CryptoEngine.wrapDecryptingInputStream(rawIn, pass)
                         } else rawIn
 
@@ -185,7 +187,7 @@ class RestoreEngine(
                         if (entry.relativePath !in seen) {
                             checked++
                             missing++
-                            issues += ManifestIssue(entry.categoryId, entry.relativePath, "Missing from compressed archive")
+                            issues += ManifestIssue(entry.categoryId, entry.relativePath, tr(R.string.err_not_in_backup))
                         }
                     }
                 } else {
@@ -194,13 +196,13 @@ class RestoreEngine(
                         val stream = openEntryStream(sink, snapshot, entry)
                         if (stream == null) {
                             missing++
-                            issues += ManifestIssue(entry.categoryId, entry.relativePath, "File not found in snapshot")
+                            issues += ManifestIssue(entry.categoryId, entry.relativePath, tr(R.string.err_not_in_backup))
                             continue
                         }
                         runCatching {
                             val sha = stream.use { input ->
                                 if (entry.encrypted) {
-                                    val pass = passphrase ?: throw IllegalArgumentException("Passphrase required for encrypted vault")
+                                    val pass = passphrase ?: throw IllegalArgumentException(tr(R.string.err_need_passphrase))
                                     CryptoEngine.decryptStreamAndHash(input, NullSinkStream, pass).second
                                 } else {
                                     CryptoEngine.sha256(input)
@@ -214,7 +216,7 @@ class RestoreEngine(
                             }
                         }.onFailure { err ->
                             corrupted++
-                            issues += ManifestIssue(entry.categoryId, entry.relativePath, err.message ?: "Verification failed")
+                            issues += ManifestIssue(entry.categoryId, entry.relativePath, err.message ?: tr(R.string.err_file_failed))
                         }
                     }
                 }
@@ -249,7 +251,7 @@ class RestoreEngine(
             val expectedBytes = snapshot.archivedBytes.takeIf { it > 0L } ?: snapshot.totalBytes
             return@withContext BackupSinkFactory.open(context, destination).use { sink ->
                 val rawIn = sink.readFile(archiveRel)
-                    ?: throw IllegalStateException("Archive $archiveName missing on ${destination.name}.")
+                    ?: throw IllegalStateException(tr(R.string.err_archive_missing, archiveName))
                 rawIn.use { stream ->
                     restoreFromArchiveStreamInternal(
                         rawStream = stream,
@@ -270,7 +272,7 @@ class RestoreEngine(
         }
 
         cancelRequested.set(false)
-        val manifest = snapshot.manifest ?: throw IllegalStateException("Snapshot manifest unavailable.")
+        val manifest = snapshot.manifest ?: throw IllegalStateException(tr(R.string.err_manifest))
         val jobId = UUID.randomUUID().toString()
         val startedAt = System.currentTimeMillis()
         val selectedIds = selectedCategories.map { it.id }.toSet()
@@ -309,7 +311,7 @@ class RestoreEngine(
             direction = RunDirection.RESTORE,
             destinationName = destination.name,
             phase = BackupPhase.TRANSFERRING,
-            currentItemLabel = "Preparing restore from ${snapshot.snapshotId}…",
+            currentItemLabel = tr(R.string.run_preparing, snapshot.snapshotId),
             totalFiles = totalFiles,
             totalBytes = totalBytes,
             startedAtMs = startedAt
@@ -322,7 +324,7 @@ class RestoreEngine(
             BackupSinkFactory.open(context, destination).use { sink ->
                 for (entry in entries) {
                     if (cancelRequested.get() || !isActive) {
-                        throw CancellationException("Restore cancelled by user")
+                        throw CancellationException(tr(R.string.err_cancelled))
                     }
                     val cat = BackupCategory.fromId(entry.categoryId)
                     val cleanRel = entry.relativePath.removeSuffix(".stowenc")
@@ -343,7 +345,7 @@ class RestoreEngine(
 
                     val input = openEntryStream(sink, snapshot, entry)
                     if (input == null) {
-                        issues += ManifestIssue(entry.categoryId, entry.relativePath, "Missing from backup snapshot")
+                        issues += ManifestIssue(entry.categoryId, entry.relativePath, tr(R.string.err_not_in_backup))
                         processedFiles++
                         continue
                     }
@@ -362,7 +364,7 @@ class RestoreEngine(
                                     vcf.copyTo(copyDest, overwrite = true)
                                     restoredPathsToScan += copyDest.absolutePath
                                     trackRestoredFile(copyDest, cat.id)
-                                    issues += ManifestIssue(cat.id, cleanRel, "WRITE_CONTACTS not granted; saved copy to Documents/StowRestored/")
+                                    issues += ManifestIssue(cat.id, cleanRel, tr(R.string.err_saved_copy))
                                 }
                             }
                             BackupCategory.CALENDAR -> {
@@ -377,7 +379,7 @@ class RestoreEngine(
                                     ics.copyTo(copyDest, overwrite = true)
                                     restoredPathsToScan += copyDest.absolutePath
                                     trackRestoredFile(copyDest, cat.id)
-                                    issues += ManifestIssue(cat.id, cleanRel, "WRITE_CALENDAR not granted; saved copy to Documents/StowRestored/")
+                                    issues += ManifestIssue(cat.id, cleanRel, tr(R.string.err_saved_copy))
                                 }
                             }
                             BackupCategory.CALL_LOGS -> {
@@ -437,7 +439,7 @@ class RestoreEngine(
                         }
                         processedBytes += entry.sizeBytes
                     }.onFailure { err ->
-                        issues += ManifestIssue(entry.categoryId, entry.relativePath, err.message ?: "Restore error")
+                        issues += ManifestIssue(entry.categoryId, entry.relativePath, err.message ?: tr(R.string.err_file_failed))
                     }
                     processedFiles++
                 }
@@ -500,13 +502,13 @@ class RestoreEngine(
             if (trackedRestoredFiles.isNotEmpty()) {
                 database.restoredFileDao().upsertAll(trackedRestoredFiles)
             }
-            _restoreState.value = _restoreState.value.copy(phase = BackupPhase.CANCELLED, errorSummary = "Restore cancelled by user")
+            _restoreState.value = _restoreState.value.copy(phase = BackupPhase.CANCELLED, errorSummary = tr(R.string.err_cancelled))
             throw ce
         } catch (t: Throwable) {
             if (trackedRestoredFiles.isNotEmpty()) {
                 database.restoredFileDao().upsertAll(trackedRestoredFiles)
             }
-            _restoreState.value = _restoreState.value.copy(phase = BackupPhase.FAILED, errorSummary = t.message ?: "Restore failed")
+            _restoreState.value = _restoreState.value.copy(phase = BackupPhase.FAILED, errorSummary = t.message ?: tr(R.string.err_restore_failed))
             throw t
         } finally {
             tempDir.deleteRecursively()
@@ -527,12 +529,12 @@ class RestoreEngine(
             context.contentResolver.openAssetFileDescriptor(zipUri, "r")?.use { it.length }
         }.getOrNull()?.takeIf { it > 0L } ?: 0L
         val stream = context.contentResolver.openInputStream(zipUri)
-            ?: throw IllegalStateException("Could not open selected archive.")
+            ?: throw IllegalStateException(tr(R.string.err_open_archive))
         stream.use { rawIn ->
             restoreFromArchiveStreamInternal(
                 rawStream = rawIn,
                 destinationId = "zip_import",
-                destinationName = "ZIP Backup Archive",
+                destinationName = tr(R.string.run_zip_source),
                 destinationType = DestinationType.COMPUTER_WIFI,
                 snapshotId = "zip-${Formatters.snapshotId()}",
                 selectedCategories = null,
@@ -600,7 +602,7 @@ class RestoreEngine(
         var totalExtractedBytes = 0L
         var streamReadBytes = 0L
         var lastEmitMs = 0L
-        var currentLabel = "Streaming archive into phone…"
+        var currentLabel = tr(R.string.run_streaming)
         var contactsImported = 0
         var callLogsImported = 0
         var calendarImported = 0
@@ -661,14 +663,14 @@ class RestoreEngine(
                 emitStreamProgress(force = false)
             }
             val decoded = if (encrypted) {
-                val pass = passphrase ?: throw IllegalArgumentException("Vault passphrase required to decrypt archive.")
+                val pass = passphrase ?: throw IllegalArgumentException(tr(R.string.err_need_passphrase))
                 CryptoEngine.wrapDecryptingInputStream(countedStream, pass)
             } else countedStream
 
             ZipInputStream(decoded.buffered(64 * 1024)).use { zis ->
                 var entry = zis.nextEntry
                 while (entry != null) {
-                    if (cancelRequested.get() || !isActive) throw CancellationException("Restore cancelled by user")
+                    if (cancelRequested.get() || !isActive) throw CancellationException(tr(R.string.err_cancelled))
                     val name = entry.name.replace('\\', '/').trimStart('/')
                     val topFolder = name.substringBefore('/', "")
                     val includeEntry = !entry.isDirectory &&
@@ -762,7 +764,7 @@ class RestoreEngine(
                                 }
                             }
                         }.onFailure { err ->
-                            issues += ManifestIssue("archive", name, err.message ?: "Extract error")
+                            issues += ManifestIssue("archive", name, err.message ?: tr(R.string.err_file_failed))
                         }
                     }
                     // Nothing left to look for: no need to read through the rest of the archive.
@@ -771,7 +773,7 @@ class RestoreEngine(
                     entry = zis.nextEntry
                 }
             }
-            stillWanted?.forEach { issues += ManifestIssue("archive", it, "Not found in this backup") }
+            stillWanted?.forEach { issues += ManifestIssue("archive", it, tr(R.string.err_not_in_backup)) }
 
             if (restoredPathsToScan.isNotEmpty()) {
                 MediaScannerConnection.scanFile(context, restoredPathsToScan.toTypedArray(), null, null)
@@ -835,13 +837,13 @@ class RestoreEngine(
             if (trackedRestoredFiles.isNotEmpty()) {
                 database.restoredFileDao().upsertAll(trackedRestoredFiles)
             }
-            _restoreState.value = _restoreState.value.copy(phase = BackupPhase.CANCELLED, errorSummary = "Restore cancelled by user")
+            _restoreState.value = _restoreState.value.copy(phase = BackupPhase.CANCELLED, errorSummary = tr(R.string.err_cancelled))
             throw ce
         } catch (t: Throwable) {
             if (trackedRestoredFiles.isNotEmpty()) {
                 database.restoredFileDao().upsertAll(trackedRestoredFiles)
             }
-            _restoreState.value = _restoreState.value.copy(phase = BackupPhase.FAILED, errorSummary = t.message ?: "Archive restore failed")
+            _restoreState.value = _restoreState.value.copy(phase = BackupPhase.FAILED, errorSummary = t.message ?: tr(R.string.err_restore_failed))
             throw t
         } finally {
             tempDir.deleteRecursively()
@@ -1146,13 +1148,13 @@ class RestoreEngine(
         apks: Int,
         issueCount: Int
     ): String = buildList {
-        add("$copied restored")
-        if (skipped > 0) add("$skipped skipped")
-        if (contacts > 0) add("$contacts contacts")
-        if (calls > 0) add("$calls calls")
-        if (calendar > 0) add("$calendar events")
-        if (apks > 0) add("$apks APKs ready")
-        if (issueCount > 0) add("$issueCount issue(s)")
+        add(tr(R.string.note_restored, Formatters.count(copied)))
+        if (skipped > 0) add(tr(R.string.note_skipped, Formatters.count(skipped)))
+        if (contacts > 0) add(tr(R.string.note_contacts, Formatters.count(contacts)))
+        if (calls > 0) add(tr(R.string.note_calls, Formatters.count(calls)))
+        if (calendar > 0) add(tr(R.string.note_events, Formatters.count(calendar)))
+        if (apks > 0) add(tr(R.string.note_apks, Formatters.count(apks)))
+        if (issueCount > 0) add(tr(R.string.note_issues, Formatters.count(issueCount)))
     }.joinToString(" · ")
 
     private fun openEntryStream(
@@ -1184,7 +1186,7 @@ class RestoreEngine(
         }
         if (!expectedSha.isNullOrBlank() && !result.second.equals(expectedSha, ignoreCase = true)) {
             target.delete()
-            throw IllegalStateException("SHA-256 verification failed during restore.")
+            throw IllegalStateException(tr(R.string.err_mismatch))
         }
         if (lastModifiedMs > 0L) target.setLastModified(lastModifiedMs)
         return result
@@ -1202,7 +1204,7 @@ class RestoreEngine(
         val computedSha = input.use { src ->
             FileOutputStream(target).use { out ->
                 if (encrypted) {
-                    val pass = passphrase ?: throw IllegalArgumentException("Vault passphrase required to decrypt.")
+                    val pass = passphrase ?: throw IllegalArgumentException(tr(R.string.err_need_passphrase))
                     CryptoEngine.decryptStreamAndHash(src, out, pass).second
                 } else {
                     CryptoEngine.copyAndHash(src, out).second
@@ -1211,7 +1213,7 @@ class RestoreEngine(
         }
         if (expectedSha.isNotBlank() && !computedSha.equals(expectedSha, ignoreCase = true)) {
             target.delete()
-            throw IllegalStateException("Checksum verification failed during restore.")
+            throw IllegalStateException(tr(R.string.err_mismatch))
         }
         if (lastModifiedMs > 0L) {
             target.setLastModified(lastModifiedMs)
@@ -1357,3 +1359,4 @@ private object NullSinkStream : java.io.OutputStream() {
     override fun write(b: Int) {}
     override fun write(b: ByteArray, off: Int, len: Int) {}
 }
+

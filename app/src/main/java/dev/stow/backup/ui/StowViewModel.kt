@@ -8,9 +8,6 @@ import androidx.lifecycle.viewModelScope
 import dev.stow.backup.BuildConfig
 import dev.stow.backup.R
 import dev.stow.backup.StowApplication
-import dev.stow.backup.engine.ApkInstaller
-import dev.stow.backup.engine.AppUpdateInfo
-import dev.stow.backup.engine.RestoredAppPackage
 import dev.stow.backup.data.db.BackupIssueEntity
 import dev.stow.backup.data.db.BackupRunEntity
 import dev.stow.backup.data.model.ActiveTransferState
@@ -32,32 +29,40 @@ import dev.stow.backup.data.model.WiFiPortalState
 import dev.stow.backup.data.prefs.ScheduleCadence
 import dev.stow.backup.data.prefs.StowSettings
 import dev.stow.backup.data.prefs.ThemePreference
+import dev.stow.backup.engine.ApkInstaller
+import dev.stow.backup.engine.AppUpdateInfo
 import dev.stow.backup.engine.BackupForegroundService
 import dev.stow.backup.engine.BackupHealth
 import dev.stow.backup.engine.BackupSelection
+import dev.stow.backup.engine.BackupSinkFactory
 import dev.stow.backup.engine.ChecksumMismatchException
 import dev.stow.backup.engine.PickerItem
 import dev.stow.backup.engine.PickerTree
-import dev.stow.backup.engine.SnapshotCleanup
-import dev.stow.backup.engine.BackupSinkFactory
+import dev.stow.backup.engine.RestoredAppPackage
 import dev.stow.backup.engine.ScheduledBackupWorker
+import dev.stow.backup.engine.SnapshotCleanup
+import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.files
+import dev.stow.backup.util.reason
+import dev.stow.backup.util.tr
+import dev.stow.backup.util.trn
+import java.io.File
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 data class StowUiState(
     val settings: StowSettings = StowSettings(),
@@ -88,6 +93,7 @@ data class StowUiState(
     val updateCheckMessage: String? = null,
     val updateError: String? = null,
     val networkTestStatus: String? = null,
+    val networkTestOk: Boolean = false,
     val isTestingNetwork: Boolean = false,
     /** Everything on the phone that can be picked for a backup; null until it has been read. */
     val backupItems: List<PickerItem>? = null,
@@ -285,14 +291,14 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 refreshDeviceState()
                 val msg = if (result.deletedFiles == 0) {
-                    "No restored files found on this phone"
+                    tr(R.string.restored_none)
                 } else {
-                    "Deleted ${dev.stow.backup.util.Formatters.count(result.deletedFiles)} restored file(s) · freed ${dev.stow.backup.util.Formatters.bytes(result.freedBytes)}"
+                    tr(R.string.msg_deleted_restored, Formatters.count(result.deletedFiles), Formatters.bytes(result.freedBytes))
                 }
                 _messages.tryEmit(msg)
             }.onFailure { err ->
                 _uiState.update { it.copy(isDeletingRestored = false) }
-                _messages.tryEmit("Delete failed: ${err.message ?: "unexpected error"}")
+                _messages.tryEmit(tr(R.string.msg_delete_failed, err.reason))
             }
         }
     }
@@ -328,7 +334,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             container.preferences.setSelectedDestinationId(saved.id)
             refreshDeviceState()
             loadSnapshotsForDestination(saved)
-            _messages.tryEmit("Linked ${saved.name} (${saved.type.label})")
+            _messages.tryEmit(tr(R.string.msg_linked, saved.name, saved.type.label))
         }
     }
 
@@ -355,7 +361,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             )
             container.preferences.setSelectedDestinationId(saved.id)
             _uiState.update { it.copy(networkTestStatus = null) }
-            _messages.tryEmit("Saved ${saved.name}")
+            _messages.tryEmit(tr(R.string.msg_saved, saved.name))
         }
     }
 
@@ -387,9 +393,10 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update {
                 it.copy(
                     isTestingNetwork = false,
+                    networkTestOk = result.isSuccess,
                     networkTestStatus = result.fold(
-                        onSuccess = { msg -> "Success: $msg" },
-                        onFailure = { err -> "Failed: ${err.message ?: "Unable to reach host"}" }
+                        onSuccess = { it },
+                        onFailure = { it.reason }
                     )
                 )
             }
@@ -406,7 +413,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             if (_uiState.value.settings.selectedDestinationId == id) {
                 container.preferences.setSelectedDestinationId(null)
             }
-            _messages.tryEmit("Destination removed")
+            _messages.tryEmit(tr(R.string.msg_target_removed))
         }
     }
 
@@ -457,7 +464,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         val excluded = BackupSelection.exclusionsFrom(items, ticked, settings.excludedItems)
         viewModelScope.launch {
             container.preferences.setDefaultSelection(enabled, excluded)
-            _messages.tryEmit("Saved. Every backup will use this choice.")
+            _messages.tryEmit(tr(R.string.msg_default_saved))
         }
     }
 
@@ -513,8 +520,8 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             container.preferences.setScheduleCadence(cadence)
             ScheduledBackupWorker.schedule(getApplication(), cadence, _uiState.value.settings.wifiOnlyForNetwork)
             _messages.tryEmit(
-                if (cadence == ScheduleCadence.OFF) "Scheduled backups turned off"
-                else "Scheduled backup set: ${cadence.label}"
+                if (cadence == ScheduleCadence.OFF) tr(R.string.msg_schedule_off)
+                else tr(R.string.msg_schedule_set, cadence.label)
             )
         }
     }
@@ -529,7 +536,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
     fun startBackup(passphrase: String? = null, onlyThese: Set<String>? = null) {
         val dest = _uiState.value.selectedDestination
         if (dest == null) {
-            _messages.tryEmit("Link a USB drive, microSD card, or Computer folder first.")
+            _messages.tryEmit(tr(R.string.msg_need_target))
             return
         }
         if (dest.type == DestinationType.COMPUTER_WIFI) {
@@ -537,12 +544,12 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         if (!dest.isAvailable) {
-            _messages.tryEmit("${dest.name} is not currently mounted. Reconnect it and try again.")
+            _messages.tryEmit(tr(R.string.msg_not_mounted, dest.name))
             return
         }
         val enabled = _uiState.value.categories.filter { it.enabled }
         if (enabled.isEmpty() && onlyThese == null) {
-            _messages.tryEmit("Enable at least one category to back up.")
+            _messages.tryEmit(tr(R.string.msg_need_category))
             return
         }
         BackupForegroundService.startBackup(
@@ -571,11 +578,11 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         val current = _uiState.value.wifiPortal
         if (current.isRunning) {
             container.wifiPortalServer.stop()
-            _messages.tryEmit("Computer Link stopped")
+            _messages.tryEmit(tr(R.string.msg_link_stopped))
         } else {
             val s = _uiState.value.settings
             container.wifiPortalServer.start(s.wifiPortalPort, s.customFolderPaths, s.compressionMode)
-            _messages.tryEmit("Computer Link active (USB-C & Wi-Fi)")
+            _messages.tryEmit(tr(R.string.msg_link_started))
         }
     }
 
@@ -610,7 +617,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                         it.copy(
                             discoveredSnapshots = emptyList(),
                             isLoadingSnapshots = false,
-                            snapshotError = err.message ?: "Could not inspect destination"
+                            snapshotError = err.message ?: tr(R.string.msg_inspect_failed)
                         )
                     }
                 }
@@ -629,16 +636,16 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                 result.fold(
                     onSuccess = { check ->
                         when (check) {
-                            SnapshotCleanup.Check.Safe -> app.getString(R.string.snapshot_deleted)
-                            is SnapshotCleanup.Check.NeededBy -> app.resources.getQuantityString(
+                            SnapshotCleanup.Check.Safe -> tr(R.string.snapshot_deleted)
+                            is SnapshotCleanup.Check.NeededBy -> trn(
                                 R.plurals.snapshot_needed, check.snapshotIds.size, check.snapshotIds.size
                             )
                             is SnapshotCleanup.Check.Unreadable ->
-                                app.getString(R.string.snapshot_unreadable, check.snapshotId)
-                            SnapshotCleanup.Check.NotABackup -> app.getString(R.string.snapshot_not_deletable)
+                                tr(R.string.snapshot_unreadable, check.snapshotId)
+                            SnapshotCleanup.Check.NotABackup -> tr(R.string.snapshot_not_deletable)
                         }
                     },
-                    onFailure = { app.getString(R.string.snapshot_delete_failed, it.message.orEmpty()) }
+                    onFailure = { tr(R.string.snapshot_delete_failed, it.message.orEmpty()) }
                 )
             )
             loadSnapshotsForDestination(destination)
@@ -658,15 +665,15 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                 onSuccess = { audit ->
                     _uiState.update { it.copy(isAuditing = false, auditResult = audit) }
                     val summary = if (audit.corruptedFiles == 0 && audit.missingFiles == 0) {
-                        "SHA-256 verified: all ${audit.verifiedFiles} files intact"
+                        tr(R.string.msg_audit_ok, files(audit.verifiedFiles))
                     } else {
-                        "Audit found ${audit.missingFiles} missing, ${audit.corruptedFiles} mismatched"
+                        tr(R.string.msg_audit_bad, Formatters.count(audit.missingFiles), Formatters.count(audit.corruptedFiles))
                     }
                     _messages.tryEmit(summary)
                 },
                 onFailure = { err ->
                     _uiState.update { it.copy(isAuditing = false) }
-                    _messages.tryEmit("Verification failed: ${err.message ?: "check passphrase or connection"}")
+                    _messages.tryEmit(tr(R.string.msg_verify_failed, err.reason))
                 }
             )
         }
@@ -692,10 +699,10 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }.onSuccess { outcome ->
                 refreshDeviceState()
-                _messages.tryEmit(outcome.run.notes ?: "Restore completed")
+                _messages.tryEmit(outcome.run.notes ?: tr(R.string.msg_restore_done))
             }.onFailure { err ->
                 if (err !is kotlinx.coroutines.CancellationException) {
-                    _messages.tryEmit("Restore failed: ${err.message ?: "unexpected error"}")
+                    _messages.tryEmit(tr(R.string.msg_restore_failed, err.reason))
                 }
             }
         }
@@ -707,10 +714,10 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                 container.restoreEngine.restoreFromZipUri(uri, conflictStrategy)
             }.onSuccess { outcome ->
                 refreshDeviceState()
-                _messages.tryEmit(outcome.run.notes ?: "ZIP archive restored")
+                _messages.tryEmit(outcome.run.notes ?: tr(R.string.msg_zip_restored))
             }.onFailure { err ->
                 if (err !is kotlinx.coroutines.CancellationException) {
-                    _messages.tryEmit("ZIP restore failed: ${err.message ?: "unexpected error"}")
+                    _messages.tryEmit(tr(R.string.msg_restore_failed, err.reason))
                 }
             }
         }
@@ -803,7 +810,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteHistoryRun(id: String) {
         viewModelScope.launch {
             container.repository.deleteHistoryRun(id)
-            _messages.tryEmit("History entry removed")
+            _messages.tryEmit(tr(R.string.msg_entry_removed))
         }
     }
 
@@ -816,3 +823,4 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
 private const val UPDATE_CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000
 
 private data class Tuple5<A, B, C, D, E>(val first: A, val second: B, val third: C, val fourth: D, val fifth: E)
+

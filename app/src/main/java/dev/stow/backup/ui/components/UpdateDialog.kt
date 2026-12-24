@@ -18,13 +18,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.stow.backup.R
 import dev.stow.backup.engine.AppUpdateInfo
 import dev.stow.backup.ui.StowUiState
 import dev.stow.backup.ui.theme.StowMonoLabel
 import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.tr
 
 @Composable
 fun UpdateDialog(
@@ -41,12 +41,12 @@ fun UpdateDialog(
     AlertDialog(
         onDismissRequest = { if (!downloading) onLater() },
         icon = { Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        title = { Text(stringResource(R.string.update_available, update.latestVersion)) },
+        title = { Text(tr(R.string.update_available, update.latestVersion)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val size = if (update.apkSizeBytes > 0L) " · " + Formatters.bytes(update.apkSizeBytes) else ""
                 Text(
-                    text = stringResource(R.string.update_versions, update.currentVersion, update.latestVersion) + size,
+                    text = tr(R.string.update_versions, update.currentVersion, update.latestVersion) + size,
                     style = StowMonoLabel,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -59,8 +59,8 @@ fun UpdateDialog(
                 }
                 val notice = when {
                     downloading -> null
-                    !installable -> stringResource(R.string.update_no_checksum)
-                    state.isTransferring -> stringResource(R.string.update_busy)
+                    !installable -> tr(R.string.update_no_checksum)
+                    state.isTransferring -> tr(R.string.update_busy)
                     else -> state.updateError
                 }
                 if (notice != null) {
@@ -71,26 +71,27 @@ fun UpdateDialog(
                         progress = { state.updateDownloadPercent / 100f },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Text(stringResource(R.string.update_downloading, state.updateDownloadPercent), style = StowMonoLabel)
+                    Text(tr(R.string.update_downloading, state.updateDownloadPercent), style = StowMonoLabel)
                 }
             }
         },
         confirmButton = {
             when {
-                downloading -> TextButton(onClick = onCancelDownload) { Text(stringResource(R.string.action_cancel)) }
+                downloading -> TextButton(onClick = onCancelDownload) { Text(tr(R.string.action_cancel)) }
                 installable -> Button(enabled = !state.isTransferring, onClick = onInstall) {
-                    Text(stringResource(if (state.updateError == null) R.string.update_install else R.string.update_retry))
+                    Text(tr(if (state.updateError == null) R.string.update_install else R.string.update_retry))
                 }
                 else -> Button(onClick = { runCatching { uriHandler.openUri(update.releasePageUrl) } }) {
-                    Text(stringResource(R.string.update_open_page))
+                    Text(tr(R.string.update_open_page))
                 }
             }
         },
         dismissButton = {
             if (!downloading) {
-                TextButton(onClick = onSkip) { Text(stringResource(R.string.update_skip)) }
-                TextButton(onClick = onLater) { Text(stringResource(R.string.update_later)) }
+                TextButton(onClick = onSkip) { Text(tr(R.string.update_skip)) }
+                TextButton(onClick = onLater) { Text(tr(R.string.update_later)) }
             }
         }
     )
 }
+

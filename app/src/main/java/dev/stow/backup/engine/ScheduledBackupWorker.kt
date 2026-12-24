@@ -13,13 +13,15 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dev.stow.backup.MainActivity
+import dev.stow.backup.R
 import dev.stow.backup.StowApplication
 import dev.stow.backup.data.model.BackupCategory
 import dev.stow.backup.data.model.DestinationType
 import dev.stow.backup.data.model.StorageFormat
 import dev.stow.backup.data.prefs.ScheduleCadence
-import kotlinx.coroutines.flow.first
+import dev.stow.backup.util.tr
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.first
 
 class ScheduledBackupWorker(
     appContext: Context,
@@ -60,8 +62,8 @@ class ScheduledBackupWorker(
             )
             val notification = NotificationCompat.Builder(applicationContext, StowApplication.CHANNEL_SCHEDULE)
                 .setSmallIcon(android.R.drawable.ic_popup_sync)
-                .setContentTitle("Scheduled backup due")
-                .setContentText("Connect ${dest.name} and open Stow to keep your offline archive current.")
+                .setContentTitle(tr(R.string.remind_title))
+                .setContentText(tr(R.string.remind_body, dest.name))
                 .setAutoCancel(true)
                 .setContentIntent(openIntent)
                 .build()
@@ -92,3 +94,4 @@ class ScheduledBackupWorker(
         }
     }
 }
+

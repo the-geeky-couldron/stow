@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -56,12 +55,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.stow.backup.R
 import dev.stow.backup.data.model.BackupDestination
 import dev.stow.backup.data.model.DestinationType
 import dev.stow.backup.ui.StowUiState
@@ -76,6 +77,7 @@ import dev.stow.backup.ui.theme.StowMonoCode
 import dev.stow.backup.ui.theme.StowMonoLabel
 import dev.stow.backup.ui.theme.StowMonoValue
 import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.tr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -144,10 +146,10 @@ fun TargetsScreen(
         // Section 1: USB-OTG & microSD Drives
         item(key = "usb_sd_heading") {
             SectionHeading(
-                title = "USB-C & microSD storage",
+                title = "USB-C · microSD",
                 trailing = {
                     IconButton(onClick = onRefreshVolumes) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Detect attached drives")
+                        Icon(Icons.Rounded.Refresh, contentDescription = tr(R.string.targets_detect))
                     }
                 }
             )
@@ -178,7 +180,7 @@ fun TargetsScreen(
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Text(
-                                            text = "Detected ·",
+                                            text = tr(R.string.targets_detected),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -190,7 +192,7 @@ fun TargetsScreen(
                                     }
                                 } else {
                                     Text(
-                                        text = "Detected · Link folder via Android picker to grant write access",
+                                        text = tr(R.string.targets_detected_hint),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -205,13 +207,13 @@ fun TargetsScreen(
                 if (removableDestinations.isEmpty()) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "No USB drive or microSD folder linked yet",
+                            text = tr(R.string.targets_none),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Plug in a USB-C flash drive, SSD, or insert a microSD card, then choose its root folder once. Stow keeps persistent write access across reboots.",
+                            text = tr(R.string.targets_none_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -242,12 +244,12 @@ fun TargetsScreen(
                     FilledTonalButton(onClick = onLinkUsbDrive) {
                         Icon(Icons.Rounded.Usb, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Link USB-C Drive")
+                        Text(tr(R.string.targets_link_usb))
                     }
                     FilledTonalButton(onClick = onLinkSdCard) {
                         Icon(Icons.Rounded.SdStorage, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Link microSD Card")
+                        Text(tr(R.string.targets_link_sd))
                     }
                 }
             }
@@ -255,7 +257,7 @@ fun TargetsScreen(
 
         // Section 2: Computer — Direct USB-C Cable (MacBook/Laptop) & Local Wi-Fi Link
         item(key = "wifi_portal_heading") {
-            SectionHeading(title = "Computer · USB-C & Wi-Fi link")
+            SectionHeading(title = tr(R.string.link_heading))
         }
 
         item(key = "wifi_portal_card") {
@@ -281,11 +283,11 @@ fun TargetsScreen(
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = if (portal.isRunning) "Laptop link active (USB-C & Wi-Fi)" else "Start laptop backup & restore link",
+                                text = if (portal.isRunning) tr(R.string.link_active) else tr(R.string.link_start),
                                 style = MaterialTheme.typography.titleSmall
                             )
                             Text(
-                                text = "Stream smart-compressed backups to any MacBook, Windows, or Linux laptop over USB-C cable (adb) or Wi-Fi—zero temp space on your phone.",
+                                text = tr(R.string.link_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -330,7 +332,7 @@ fun TargetsScreen(
                             ) {
                                 Image(
                                     bitmap = qrBitmap.asImageBitmap(),
-                                    contentDescription = "QR code to open Stow backup portal on your computer",
+                                    contentDescription = tr(R.string.link_qr),
                                     modifier = Modifier.size(184.dp)
                                 )
                             }
@@ -344,7 +346,7 @@ fun TargetsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "MacBook / Laptop over USB-C cable",
+                                    text = tr(R.string.link_cable),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -357,10 +359,10 @@ fun TargetsScreen(
                             IconButton(
                                 onClick = {
                                     clipboard.setText(AnnotatedString(portal.usbAdbCommand))
-                                    onCopiedNotice("Copied USB-C adb tunnel command")
+                                    onCopiedNotice(tr(R.string.link_copied_command))
                                 }
                             ) {
-                                Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy USB-C command")
+                                Icon(Icons.Rounded.ContentCopy, contentDescription = tr(R.string.link_copy_command))
                             }
                         }
 
@@ -373,7 +375,7 @@ fun TargetsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = if (portal.usbTetherUrl != null) "USB Tether / Wi-Fi address" else "Wi-Fi browser address",
+                                    text = if (portal.usbTetherUrl != null) tr(R.string.link_tether_address) else tr(R.string.link_wifi_address),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -387,10 +389,10 @@ fun TargetsScreen(
                                 onClick = {
                                     val addr = portal.usbTetherUrl ?: portal.url
                                     clipboard.setText(AnnotatedString(addr))
-                                    onCopiedNotice("Copied $addr")
+                                    onCopiedNotice(tr(R.string.link_copied, addr))
                                 }
                             ) {
-                                Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy portal URL")
+                                Icon(Icons.Rounded.ContentCopy, contentDescription = tr(R.string.link_copy_address))
                             }
                         }
 
@@ -403,7 +405,7 @@ fun TargetsScreen(
                         ) {
                             Column {
                                 Text(
-                                    text = "One-time access PIN",
+                                    text = tr(R.string.link_pin),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -414,9 +416,9 @@ fun TargetsScreen(
                                 )
                             }
                             val statusText = when {
-                                portal.activeRestores > 0 -> "Restoring"
-                                portal.activeDownloads > 0 -> "${portal.activeDownloads} downloading"
-                                else -> "Listening"
+                                portal.activeRestores > 0 -> tr(R.string.link_restoring)
+                                portal.activeDownloads > 0 -> tr(R.string.link_downloading, Formatters.count(portal.activeDownloads))
+                                else -> tr(R.string.link_listening)
                             }
                             StatusPill(
                                 text = statusText,
@@ -429,7 +431,7 @@ fun TargetsScreen(
                         if (!portal.lastRestoreSummary.isNullOrBlank()) {
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                text = "Last laptop restore: ${portal.lastRestoreSummary}",
+                                text = tr(R.string.link_last_restore, portal.lastRestoreSummary),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.fillMaxWidth()
@@ -443,7 +445,7 @@ fun TargetsScreen(
         // Section 3: Computer — Direct Shared Folder Push (SMB2/3 & SFTP)
         item(key = "network_heading") {
             SectionHeading(
-                title = "Computer · SMB & SFTP folders",
+                title = tr(R.string.shares_heading),
                 trailing = {
                     TextButton(
                         onClick = {
@@ -453,7 +455,7 @@ fun TargetsScreen(
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Add share")
+                        Text(tr(R.string.shares_add))
                     }
                 }
             )
@@ -464,12 +466,12 @@ fun TargetsScreen(
                 if (networkDestinations.isEmpty()) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "No computer shared folders configured",
+                            text = tr(R.string.shares_none),
                             style = MaterialTheme.typography.titleSmall
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Push incremental SHA-256 verified backups directly to macOS File Sharing (SMB), Windows shared folders (SMB), or SSH/SFTP over Wi-Fi or USB tethering.",
+                            text = tr(R.string.shares_none_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -482,7 +484,7 @@ fun TargetsScreen(
                         ) {
                             Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Configure SMB or SFTP")
+                            Text(tr(R.string.shares_configure))
                         }
                     }
                 } else {
@@ -505,7 +507,7 @@ fun TargetsScreen(
     if (showAddNetworkDialog) {
         AddNetworkTargetDialog(
             isTesting = state.isTestingNetwork,
-            testStatus = state.networkTestStatus,
+            testStatus = state.networkTestStatus, testOk = state.networkTestOk,
             onDismiss = { showAddNetworkDialog = false },
             onTest = onTestNetworkProfile,
             onSave = { name, type, host, port, share, path, user, pass ->
@@ -553,7 +555,7 @@ private fun SavedDestinationRow(
                     )
                     if (isSelected) {
                         StatusPill(
-                            text = "Active",
+                            text = tr(R.string.target_active),
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             icon = Icons.Rounded.CheckCircle
@@ -567,8 +569,8 @@ private fun SavedDestinationRow(
                     DestinationType.COMPUTER_SFTP ->
                         "SFTP · ${destination.username}@${destination.host}:${destination.port ?: 22}/${destination.remotePath}"
                     else -> {
-                        val avail = if (destination.isAvailable) "Mounted" else "Disconnected"
-                        "$avail · Last backup ${Formatters.timestamp(destination.lastBackupEpochMs)}"
+                        val avail = if (destination.isAvailable) tr(R.string.target_mounted) else tr(R.string.disconnected)
+                        tr(R.string.target_last, avail, Formatters.timestamp(destination.lastBackupEpochMs))
                     }
                 }
                 Text(
@@ -582,7 +584,7 @@ private fun SavedDestinationRow(
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = "Remove ${destination.name}",
+                    contentDescription = tr(R.string.target_remove, destination.name),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -603,7 +605,7 @@ private fun SavedDestinationRow(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "${Formatters.bytes(destination.freeBytes)} free of ${Formatters.bytes(destination.totalBytes)}",
+                text = tr(R.string.target_free_of, Formatters.bytes(destination.freeBytes), Formatters.bytes(destination.totalBytes)),
                 style = StowMonoLabel,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -614,7 +616,7 @@ private fun SavedDestinationRow(
 @Composable
 private fun AddNetworkTargetDialog(
     isTesting: Boolean,
-    testStatus: String?,
+    testStatus: String?, testOk: Boolean,
     onDismiss: () -> Unit,
     onTest: (DestinationType, String, Int, String?, String, String, String) -> Unit,
     onSave: (String, DestinationType, String, Int, String?, String, String, String) -> Unit
@@ -631,7 +633,7 @@ private fun AddNetworkTargetDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Computer Folder") },
+        title = { Text(tr(R.string.net_title)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -653,7 +655,7 @@ private fun AddNetworkTargetDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Label (e.g. MacBook Pro)") },
+                    label = { Text(tr(R.string.net_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -661,14 +663,14 @@ private fun AddNetworkTargetDialog(
                     OutlinedTextField(
                         value = host,
                         onValueChange = { host = it; validationError = null },
-                        label = { Text("IP or Hostname") },
+                        label = { Text(tr(R.string.net_host)) },
                         singleLine = true,
                         modifier = Modifier.weight(2f)
                     )
                     OutlinedTextField(
                         value = port,
                         onValueChange = { port = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("Port") },
+                        label = { Text(tr(R.string.net_port)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -677,7 +679,7 @@ private fun AddNetworkTargetDialog(
                     OutlinedTextField(
                         value = shareName,
                         onValueChange = { shareName = it; validationError = null },
-                        label = { Text("Shared folder name") },
+                        label = { Text(tr(R.string.net_share)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -685,21 +687,21 @@ private fun AddNetworkTargetDialog(
                 OutlinedTextField(
                     value = remotePath,
                     onValueChange = { remotePath = it },
-                    label = { Text("Subfolder path") },
+                    label = { Text(tr(R.string.net_subfolder)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = username,
                     onValueChange = { username = it },
-                    label = { Text("Username") },
+                    label = { Text(tr(R.string.net_username)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Password") },
+                    label = { Text(tr(R.string.net_password)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
@@ -727,7 +729,7 @@ private fun AddNetworkTargetDialog(
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(6.dp))
                         }
-                        Text("Test Connection")
+                        Text(tr(R.string.net_test))
                     }
                 }
 
@@ -735,7 +737,7 @@ private fun AddNetworkTargetDialog(
                     Text(
                         text = testStatus,
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (testStatus.startsWith("Success")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                        color = if (testOk) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                     )
                 }
                 if (validationError != null) {
@@ -751,9 +753,9 @@ private fun AddNetworkTargetDialog(
             Button(
                 onClick = {
                     if (host.isBlank()) {
-                        validationError = "Enter your computer's local IP or hostname."
+                        validationError = tr(R.string.net_need_host)
                     } else if (type == DestinationType.COMPUTER_SMB && shareName.isBlank()) {
-                        validationError = "Enter the SMB shared folder name."
+                        validationError = tr(R.string.net_need_share)
                     } else {
                         onSave(
                             name.ifBlank { host },
@@ -768,11 +770,12 @@ private fun AddNetworkTargetDialog(
                     }
                 }
             ) {
-                Text("Save Target")
+                Text(tr(R.string.net_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(tr(R.string.action_cancel)) }
         }
     )
 }
+

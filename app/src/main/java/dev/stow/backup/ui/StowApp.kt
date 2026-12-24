@@ -1,12 +1,16 @@
 package dev.stow.backup.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,9 +46,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -59,9 +60,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -73,7 +76,6 @@ import dev.stow.backup.data.model.ArchivePackaging
 import dev.stow.backup.data.model.RestoreConflictStrategy
 import dev.stow.backup.data.model.StorageFormat
 import dev.stow.backup.engine.RestoredAppPackage
-import java.io.File
 import dev.stow.backup.ui.components.ItemPicker
 import dev.stow.backup.ui.components.PassphrasePromptDialog
 import dev.stow.backup.ui.components.UpdateDialog
@@ -84,18 +86,22 @@ import dev.stow.backup.ui.screens.SettingsScreen
 import dev.stow.backup.ui.screens.TargetsScreen
 import dev.stow.backup.ui.theme.StowTheme
 import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.tr
+import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private enum class StowTab(
     val route: String,
-    val label: String,
+    @StringRes private val labelRes: Int,
     val icon: ImageVector
 ) {
-    BACKUP("backup", "Backup", Icons.Rounded.Inventory2),
-    TARGETS("targets", "Targets", Icons.Rounded.Usb),
-    RESTORE("restore", "Restore", Icons.Rounded.Unarchive),
-    HISTORY("history", "History", Icons.AutoMirrored.Rounded.ReceiptLong)
+    BACKUP("backup", R.string.direction_backup, Icons.Rounded.Inventory2),
+    TARGETS("targets", R.string.tab_targets, Icons.Rounded.Usb),
+    RESTORE("restore", R.string.direction_restore, Icons.Rounded.Unarchive),
+    HISTORY("history", R.string.shortcut_history, Icons.AutoMirrored.Rounded.ReceiptLong);
+
+    val label: String get() = tr(labelRes)
 }
 
 private const val ROUTE_SETTINGS = "settings"
@@ -110,6 +116,7 @@ fun StowApp(
     onRequestImportZip: (RestoreConflictStrategy) -> Unit,
     onInstallRestoredApp: (RestoredAppPackage) -> Unit,
     onInstallSingleApk: (File) -> Unit,
+    onChooseLanguage: (String?) -> Unit,
     onRequestAllFilesAccess: () -> Unit,
     onRequestRuntimePermissions: () -> Unit
 ) {
@@ -225,7 +232,7 @@ fun StowApp(
                                             val next = if (isZip) ArchivePackaging.FOLDER_MIRROR else ArchivePackaging.COMPRESSED_ARCHIVE
                                             viewModel.setArchivePackaging(next)
                                             scope.launch {
-                                                snackbarHostState.showSnackbar("Archive packaging: ${next.label}")
+                                                snackbarHostState.showSnackbar(tr(R.string.packaging_changed, next.label))
                                             }
                                         },
                                         leadingIcon = {
@@ -252,7 +259,7 @@ fun StowApp(
                                 IconButton(onClick = { navController.navigate(ROUTE_SETTINGS) }) {
                                     Icon(
                                         imageVector = Icons.Rounded.Settings,
-                                        contentDescription = "Backup settings",
+                                        contentDescription = tr(R.string.settings_title),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -270,10 +277,10 @@ fun StowApp(
                         val portalLive = state.wifiPortal.isRunning
                         val ctaText = when {
                             hasSelectedDest && state.totalDeltaBytes > 0L && state.latestBackup != null ->
-                                "Back up +${Formatters.bytes(state.totalDeltaBytes)}"
-                            hasSelectedDest -> "Back up now"
-                            portalLive -> "Open Portal"
-                            else -> "Link Target"
+                                tr(R.string.cta_backup_new, Formatters.bytes(state.totalDeltaBytes))
+                            hasSelectedDest -> tr(R.string.cta_backup)
+                            portalLive -> tr(R.string.cta_portal)
+                            else -> tr(R.string.cta_link)
                         }
                         val ctaIcon = when {
                             hasSelectedDest -> Icons.Rounded.SaveAlt
@@ -310,7 +317,16 @@ fun StowApp(
                                     selected = selected,
                                     onClick = { navigateToTab(tab) },
                                     icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                    label = { Text(tab.label, maxLines = 1) },
+                                    label = {
+                                        // Four tabs share the width, so long names in some languages get smaller letters.
+                                        Text(
+                                            text = tab.label,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            fontSize = if (tab.label.length > 12) 10.sp else TextUnit.Unspecified,
+                                            letterSpacing = if (tab.label.length > 12) 0.sp else TextUnit.Unspecified
+                                        )
+                                    },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                         selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -422,6 +438,7 @@ fun StowApp(
                                 onSetWifiOnly = viewModel::setWifiOnlyForNetwork,
                                 onSetTheme = viewModel::setThemePreference,
                                 onSetDynamicColor = viewModel::setUseDynamicColor,
+                                onChooseLanguage = onChooseLanguage,
                                 onCheckForUpdates = { viewModel.checkForUpdates() },
                                 onSetAutoUpdateCheck = viewModel::setAutoUpdateCheck,
                                 onGrantAllFiles = onRequestAllFilesAccess,
@@ -447,7 +464,7 @@ fun StowApp(
         if (showBackupPicker) {
             val items = state.backupItems
             ItemPicker(
-                title = stringResource(R.string.picker_backup_title),
+                title = tr(R.string.picker_backup_title),
                 items = items,
                 initiallyTicked = remember(items) { items?.let(viewModel::defaultTicks).orEmpty() },
                 onDismiss = { showBackupPicker = false }
@@ -467,16 +484,16 @@ fun StowApp(
                                 viewModel.startBackup(null, ticked)
                             }
                         }
-                    ) { Text(stringResource(R.string.picker_backup_once)) }
+                    ) { Text(tr(R.string.picker_backup_once)) }
                     OutlinedButton(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             viewModel.saveDefaultSelection(ticked)
                             showBackupPicker = false
                         }
-                    ) { Text(stringResource(R.string.picker_save_default)) }
+                    ) { Text(tr(R.string.picker_save_default)) }
                     Text(
-                        text = stringResource(R.string.picker_backup_hint),
+                        text = tr(R.string.picker_backup_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -486,10 +503,10 @@ fun StowApp(
 
         if (showVaultPassphraseDialog) {
             PassphrasePromptDialog(
-                title = "Encrypt Backup Vault",
-                subtitle = "Choose a passphrase for AES-256-GCM encryption. Keep it safe — Stow cannot recover a lost passphrase.",
+                title = tr(R.string.encrypt_title),
+                subtitle = tr(R.string.encrypt_hint),
                 confirmPassphrase = true,
-                confirmLabel = "Start Encrypted Backup",
+                confirmLabel = tr(R.string.encrypt_start),
                 onDismiss = { showVaultPassphraseDialog = false },
                 onConfirm = { pass ->
                     showVaultPassphraseDialog = false
@@ -499,3 +516,4 @@ fun StowApp(
         }
     }
 }
+

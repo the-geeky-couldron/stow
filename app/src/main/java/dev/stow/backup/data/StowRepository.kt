@@ -11,9 +11,9 @@ import dev.stow.backup.data.db.StowDatabase
 import dev.stow.backup.data.model.BackupDestination
 import dev.stow.backup.data.model.DestinationType
 import dev.stow.backup.engine.DeviceScanner
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.util.UUID
 
 class StowRepository(
     private val context: Context,
@@ -131,3 +131,4 @@ class StowRepository(
         )
     }
 }
+

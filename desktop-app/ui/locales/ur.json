@@ -1,0 +1,242 @@
+{
+  "brand.sub": "USB-C ساتھی",
+  "nav.backup": "فون کا بیک اپ",
+  "nav.restore": "فون پر بحال کریں",
+  "nav.archive": "آرکائیو جانچیں",
+  "nav.cleanup": "فون کی صفائی",
+  "conn.title": "منسلک Android",
+  "conn.scan": "اسکین",
+  "conn.scanning": "فون تلاش ہو رہا ہے…",
+  "conn.tunnel": "USB-C سے جوڑیں",
+  "conn.pair": "پیئر کریں",
+  "conn.pin": "6 ہندسوں کا PIN",
+  "conn.portal": "براؤزر میں کھولیں",
+  "update.check": "اپ ڈیٹ دیکھیں",
+  "update.checking": "جانچ ہو رہی ہے…",
+  "update.auto": "خودکار جانچ",
+  "lang.label": "زبان",
+  "lang.system": "سسٹم کی زبان",
+  "update.download": "اپ ڈیٹ ڈاؤن لوڈ کریں",
+  "update.retry": "دوبارہ کوشش کریں",
+  "update.notes": "نیا کیا ہے",
+  "update.skip": "یہ ورژن چھوڑ دیں",
+  "update.later": "بعد میں",
+  "cancel": "منسوخ کریں",
+  "close": "بند کریں",
+  "update.title": "ورژن {version} دستیاب ہے",
+  "update.sub": "آپ کے پاس {current} ہے · {size}",
+  "update.manual": "آپ کے پاس {current} ہے · اس ورژن میں ایسی کوئی فائل نہیں جسے Stow جانچ سکے۔ اسے ریلیز کے صفحے سے ڈاؤن لوڈ کریں۔",
+  "update.page": "ریلیز کا صفحہ کھولیں",
+  "update.none": "آپ کے پاس تازہ ترین ورژن ہے ({version})",
+  "update.downloading": "ڈاؤن لوڈ ہو رہا ہے، {percent}%",
+  "update.no_notes": "اس ورژن کے لیے کوئی نوٹ نہیں۔",
+  "update.done": "Stow {version} ڈاؤن لوڈ ہو کر جانچا جا چکا ہے۔ یہاں سے انسٹال مکمل کریں: {path}",
+  "hero.badge": "فون پر اضافی جگہ درکار نہیں",
+  "hero.start": "شروع کرنے کے لیے فون پیئر کریں",
+  "hero.start_sub": "اپنا Android فون USB-C سے جوڑیں، ”USB-C سے جوڑیں“ دبائیں، پھر فون پر Stow میں دکھایا گیا 6 ہندسوں کا PIN درج کریں۔",
+  "hero.phone": "{model} · {size}",
+  "hero.phone_sub": {
+    "one": "{android} · {n} شے",
+    "other": "{android} · {n} اشیا"
+  },
+  "backup.heading": "اس کمپیوٹر پر بیک اپ",
+  "backup.folder": "محفوظ کرنے کا فولڈر",
+  "backup.pick_folder": "فولڈر منتخب کریں",
+  "backup.what": "کیا بیک اپ کرنا ہے",
+  "backup.choose": "منتخب کریں…",
+  "backup.everything": "فون پر موجود سب کچھ",
+  "backup.some": "صرف: {list}",
+  "backup.left_out": {
+    "one": "{list} · آپ کے انتخاب کے مطابق چھوڑے گئے: {n}",
+    "other": "{list} · آپ کے انتخاب کے مطابق چھوڑے گئے: {n}"
+  },
+  "backup.compression": "کمپریشن",
+  "backup.compression_sub": "اسمارٹ طریقہ دستاویزات اور متن کو چھوٹا کرتا ہے۔ تصاویر اور ویڈیوز پہلے سے کمپریس ہوتی ہیں، اس لیے جوں کی توں کاپی ہوتی ہیں۔",
+  "backup.smart": "اسمارٹ (تجویز کردہ)",
+  "backup.all": "سب کچھ کمپریس کریں",
+  "backup.start": "فون کا بیک اپ",
+  "reveal": "فولڈر میں دکھائیں",
+  "inventory.heading": "آپ کے فون پر",
+  "inventory.empty": "پہلے اپنا فون پیئر کریں۔",
+  "items": {
+    "one": "{n} شے",
+    "other": "{n} اشیا"
+  },
+  "restore.title": "بیک اپ فون پر بحال کریں",
+  "restore.sub": "‎.zip یا انکرپٹڈ ‎.stow.enc بیک اپ USB-C سے فون پر بھیجتا ہے۔ آرکائیو کے لیے فون پر جگہ درکار نہیں۔",
+  "restore.heading": "بیک اپ آرکائیو",
+  "restore.drop": "Stow بیک اپ یہاں چھوڑیں",
+  "restore.drop_sub": "یا اپنے کمپیوٹر سے منتخب کریں۔",
+  "restore.browse": "آرکائیو منتخب کریں",
+  "restore.conflict": "اگر کوئی فائل فون پر پہلے سے ہو",
+  "restore.conflict_sub": "فون پر فائل پہلے سے ہو تو Stow کیا کرے۔",
+  "restore.skip": "فون والی فائل رکھیں",
+  "restore.overwrite": "اسے بدل دیں",
+  "restore.keep_both": "دونوں رکھیں",
+  "restore.pass": "پاس فریز",
+  "restore.pass_sub": "انکرپٹڈ ‎.stow.enc بیک اپ کھولنے کے لیے درکار ہے۔",
+  "restore.start": "فون پر بحال کریں",
+  "archive.title": "بیک اپ جانچیں",
+  "archive.sub": "‎.zip بیک اپ کے اندر دیکھیں اور یقینی بنائیں کہ ہر فائل درست ہے۔ فون کی ضرورت نہیں۔",
+  "archive.drop": "Stow بیک اپ یہاں چھوڑیں",
+  "archive.verify": "ہر فائل کی تصدیق کریں",
+  "archive.restore": "یہ بیک اپ بحال کریں",
+  "archive.result": "نتیجہ",
+  "archive.contents": "اس بیک اپ میں کیا ہے",
+  "search": "تلاش",
+  "archive.summary": {
+    "one": "{n} فائل · {size}",
+    "other": "{n} فائلیں · {size}"
+  },
+  "archive.no_sums": "اس آرکائیو میں چیک سم کی فہرست نہیں، اس لیے Stow صرف یہ دیکھ سکتا ہے کہ فائلیں پڑھی جا سکتی ہیں۔ یہ تصدیق نہیں کر سکتا کہ وہ آپ کے فون سے ملتی ہیں۔",
+  "archive.intact": {
+    "one": "تمام فائلیں درست ہیں ({n})",
+    "other": "تمام فائلیں درست ہیں ({n})"
+  },
+  "archive.intact_sub": "ہر فائل بیک اپ کے وقت درج چیک سم سے ملتی ہے۔",
+  "archive.readable": {
+    "one": "پڑھی جا سکتی ہیں: {n}",
+    "other": "پڑھی جا سکتی ہیں: {n}"
+  },
+  "archive.problems": "اس بیک اپ میں مسائل ہیں",
+  "archive.verified": {
+    "one": "درست: {n}",
+    "other": "درست: {n}"
+  },
+  "archive.mismatched": {
+    "one": "خراب: {n}",
+    "other": "خراب: {n}"
+  },
+  "archive.missing": {
+    "one": "غائب: {n}",
+    "other": "غائب: {n}"
+  },
+  "archive.unlisted": {
+    "one": "بغیر چیک سم: {n}",
+    "other": "بغیر چیک سم: {n}"
+  },
+  "more": {
+    "one": "اور مزید {n}",
+    "other": "اور مزید {n}"
+  },
+  "archive.show_more": "مزید دکھائیں",
+  "cleanup.title": "اس فون پر بحال شدہ فائلیں",
+  "cleanup.sub": "Stow نے فون پر جو بھی فائلیں بحال کیں، سب ایک ساتھ ہٹاتا ہے۔ آپ کے بیک اپ کو کبھی نہیں چھیڑا جاتا۔",
+  "cleanup.heading": "بحال شدہ فائلیں",
+  "cleanup.now": "اس وقت فون پر",
+  "cleanup.pair": "پہلے اپنا فون پیئر کریں۔",
+  "cleanup.count": {
+    "one": "{n} فائل · {size}",
+    "other": "{n} فائلیں · {size}"
+  },
+  "cleanup.none": "فون پر کوئی بحال شدہ فائل نہیں۔",
+  "cleanup.refresh": "تازہ کریں",
+  "cleanup.scope": "کیا حذف ہوتا ہے",
+  "cleanup.scope_sub": "Stow کی بحال کردہ فائلیں، Documents/StowRestored/‎ اور Download/StowRestoredApks/‎ فولڈروں سمیت۔ نئی تصاویر اور بیک اپ باقی رہتے ہیں۔",
+  "cleanup.confirm": "ہمیشہ کے لیے حذف کریں؟",
+  "cleanup.confirm_sub": "منسلک فون سے تمام بحال شدہ فائلیں ہمیشہ کے لیے ہٹانے کو DELETE ٹائپ کریں۔",
+  "cleanup.delete": "سب حذف کریں",
+  "cleanup.ask": "تمام بحال شدہ فائلیں حذف کریں",
+  "cleanup.type": "تصدیق کے لیے بڑے حروف میں DELETE ٹائپ کریں۔",
+  "cleanup.done": {
+    "one": "حذف شدہ بحال فائلیں: {n}۔",
+    "other": "حذف شدہ بحال فائلیں: {n}۔"
+  },
+  "cleanup.failed": {
+    "one": "حذف نہیں ہو سکیں: {n}۔",
+    "other": "حذف نہیں ہو سکیں: {n}۔"
+  },
+  "done": "ہو گیا",
+  "picker.sub": "جو نہیں چاہیے اس سے نشان ہٹا دیں۔ زمرے یاد رہتے ہیں؛ فولڈر اور فائلیں صرف Stow بند ہونے تک۔",
+  "picker.all": "سب کچھ منتخب کریں",
+  "picker.total": {
+    "one": "{n} فائل · {size}",
+    "other": "{n} فائلیں · {size}"
+  },
+  "picker.pair_first": "پہلے اپنا فون پیئر کریں۔",
+  "picker.none": "کچھ نہیں ملا",
+  "picker.more": {
+    "one": "مزید دکھائیں ({n})",
+    "other": "مزید دکھائیں ({n})"
+  },
+  "picker.open": "{name} کھولیں",
+  "cat.photos_videos": "تصاویر اور ویڈیوز",
+  "cat.documents": "دستاویزات اور ڈاؤن لوڈز",
+  "cat.audio": "آڈیو اور ریکارڈنگز",
+  "cat.contacts": "رابطے",
+  "cat.sms": "SMS پیغامات",
+  "cat.call_logs": "کال لاگ",
+  "cat.calendar": "کیلنڈر",
+  "cat.apps": "انسٹال شدہ ایپس (APK)",
+  "cat.custom_folders": "اضافی فولڈر",
+  "conn.unlock": "فون کا لاک کھولیں اور USB ڈیبگنگ کی اجازت دیں۔",
+  "conn.none": "USB پر کوئی Android فون نہیں ملا۔",
+  "conn.found": "منسلک: {model}",
+  "conn.first": "پہلے USB ڈیبگنگ چالو کر کے اپنا Android فون جوڑیں۔",
+  "conn.ready": "جڑ گیا۔ اب فون پر Stow میں دکھایا گیا 6 ہندسوں کا PIN درج کریں۔",
+  "conn.paired": "{model} کے ساتھ پیئر ہو گیا۔",
+  "conn.enter_pin": "فون پر Stow میں دکھایا گیا 6 ہندسوں کا PIN درج کریں۔",
+  "progress.backup": "فون کا بیک اپ ہو رہا ہے…",
+  "progress.packing": "آرکائیو بن رہا ہے…",
+  "progress.verifying": "ہر فائل جانچی جا رہی ہے…",
+  "progress.restore": "فون پر بحالی ہو رہی ہے…",
+  "progress.finishing": "فون پر مکمل کیا جا رہا ہے…",
+  "progress.waiting": "فون کا انتظار ہے…",
+  "progress.resumed": {
+    "one": "جاری ہے۔ پہلے سے کاپی شدہ: {n}",
+    "other": "جاری ہے۔ پہلے سے کاپی شدہ: {n}"
+  },
+  "progress.speed": "{size}/s",
+  "progress.eta_s": "{s} سیکنڈ باقی",
+  "progress.eta_m": "{m} منٹ {s} سیکنڈ باقی",
+  "progress.eta_h": "{h} گھنٹے {m} منٹ باقی",
+  "backup.done": {
+    "one": "بیک اپ مکمل ہوا: {n} فائل، {size}۔ ہر فائل جانچی گئی۔",
+    "other": "بیک اپ مکمل ہوا: {n} فائلیں، {size}۔ ہر فائل جانچی گئی۔"
+  },
+  "backup.done_saved": "کمپریشن سے {percent}% بچت ہوئی۔",
+  "backup.done_left_out": {
+    "one": "آپ کے انتخاب کے مطابق چھوڑے گئے: {n}۔",
+    "other": "آپ کے انتخاب کے مطابق چھوڑے گئے: {n}۔"
+  },
+  "backup.vanished": {
+    "one": "بیک اپ کے دوران فون سے حذف ہوئیں، اس لیے شامل نہیں: {n}۔",
+    "other": "بیک اپ کے دوران فون سے حذف ہوئیں، اس لیے شامل نہیں: {n}۔"
+  },
+  "backup.done_path": "{path} میں محفوظ ہوا",
+  "restore.done": {
+    "one": "بحالی مکمل ہوئی: {n} فائل۔",
+    "other": "بحالی مکمل ہوئی: {n} فائلیں۔"
+  },
+  "restore.done_skipped": {
+    "one": "پہلے سے موجود: {n}۔",
+    "other": "پہلے سے موجود: {n}۔"
+  },
+  "restore.done_failed": {
+    "one": "بحال نہیں ہو سکیں ({n}): {list}",
+    "other": "بحال نہیں ہو سکیں ({n}): {list}"
+  },
+  "notify.failed": "Stow رک گیا",
+  "err.cancelled": "منسوخ ہوا۔ جہاں رکا تھا وہیں سے جاری رکھنے کے لیے دوبارہ شروع کریں۔",
+  "err.connection_lost": "فون سے رابطہ ٹوٹ گیا ({detail})۔ کیبل دوبارہ لگائیں اور جہاں رکا تھا وہیں سے جاری رکھنے کے لیے پھر شروع کریں۔",
+  "err.file_error": "اس کمپیوٹر کی ایک فائل پڑھی یا لکھی نہیں جا سکی: {path} ({detail})",
+  "err.archive_unreadable": "یہ آرکائیو خراب ہے یا ‎.zip بیک اپ نہیں ({detail})۔",
+  "err.archive_encrypted": "انکرپٹڈ ‎.stow.enc بیک اپ صرف فون پر Stow میں جانچے جا سکتے ہیں۔ پھر بھی آپ انہیں یہاں سے بحال کر سکتے ہیں۔",
+  "err.archive_empty": "اس آرکائیو میں بحال کرنے کے لیے کوئی فائل نہیں۔",
+  "err.wrong_pin": "PIN غلط ہے۔ فون پر Stow میں دکھایا گیا PIN دیکھیں۔",
+  "err.phone_refused": "فون یہ نہیں کر سکا: {detail}",
+  "err.phone_reply_unreadable": "فون کا جواب سمجھ نہیں آیا۔ فون پر Stow اپ ڈیٹ کر کے دوبارہ کوشش کریں۔ ({detail})",
+  "err.unsafe_path": "روک دیا گیا کیونکہ فون نے غیر محفوظ فائل نام بھیجا: {path}",
+  "err.nothing_to_back_up": "بیک اپ کے لیے کچھ نہیں۔ اپنا انتخاب اور فون پر Stow کی اجازتیں دیکھیں۔",
+  "err.backup_unverified": "مکمل آرکائیو جانچ میں پورا نہیں اترا، اس لیے اس پر بھروسا نہ کریں۔ اسے {path} کے نام سے رکھا گیا ہے اور کاپی شدہ فائلیں بھی رکھی گئی ہیں۔ ڈرائیو جانچیں، پھر دوبارہ شروع کریں۔",
+  "err.adb_missing": "Android Platform Tools (adb) نہیں ملا۔ پہلے اسے انسٹال کریں۔ macOS: brew install --cask android-platform-tools · Windows: winget install Google.PlatformTools · Linux: sudo apt install adb",
+  "err.adb_failed": "USB پر فون سے رابطہ نہیں ہو سکا: {detail}",
+  "err.busy": "موجودہ بیک اپ یا بحالی مکمل ہونے تک انتظار کریں۔",
+  "err.invalid_input": "آپ کی درج کردہ کوئی چیز درست نہیں۔ اسے دیکھ کر دوبارہ کوشش کریں۔",
+  "err.open_failed": "نہیں کھل سکا: {detail}",
+  "err.update_check_failed": "اپ ڈیٹ کی جانچ نہیں ہو سکی: {detail}",
+  "err.update_download_failed": "اپ ڈیٹ ڈاؤن لوڈ نہیں ہو سکی: {detail}",
+  "err.update_mismatch": "ڈاؤن لوڈ شدہ اپ ڈیٹ اپنے چیک سم سے نہیں ملی، اس لیے حذف کر دی گئی۔ دوبارہ کوشش کریں۔",
+  "err.update_no_checksum": "اس ورژن میں ایسی کوئی فائل نہیں جسے Stow جانچ سکے۔ اسے ریلیز کے صفحے سے ڈاؤن لوڈ کریں۔",
+  "err.internal": "کچھ غلط ہو گیا: {detail}"
+}

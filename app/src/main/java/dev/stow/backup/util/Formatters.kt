@@ -5,6 +5,8 @@ import android.graphics.Color
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import dev.stow.backup.R
+import java.text.DateFormat
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -12,9 +14,9 @@ import java.util.Locale
 import kotlin.math.abs
 
 object Formatters {
-    private val numberFormat = NumberFormat.getIntegerInstance(Locale.getDefault())
+    fun bytes(bytes: Long): String = Strings.leftToRight(size(bytes))
 
-    fun bytes(bytes: Long): String {
+    private fun size(bytes: Long): String {
         val safe = bytes.coerceAtLeast(0L)
         if (safe < 1024L) return "$safe B"
         val kb = safe / 1024.0
@@ -29,45 +31,45 @@ object Formatters {
 
     fun speed(bytesPerSec: Long): String {
         if (bytesPerSec <= 0L) return "—"
-        return "${bytes(bytesPerSec)}/s"
+        return Strings.leftToRight(tr(R.string.speed, size(bytesPerSec)))
     }
 
-    fun count(value: Int): String = numberFormat.format(value)
+    fun count(value: Int): String = NumberFormat.getIntegerInstance(Strings.locale).format(value)
 
     fun duration(seconds: Long?): String {
-        if (seconds == null || seconds < 0L) return "Calculating…"
-        if (seconds < 60L) return "${seconds}s"
+        if (seconds == null || seconds < 0L) return tr(R.string.time_calculating)
+        if (seconds < 60L) return tr(R.string.time_seconds, seconds)
         val mins = seconds / 60L
         val remSec = seconds % 60L
-        if (mins < 60L) return "${mins}m ${remSec}s"
+        if (mins < 60L) return tr(R.string.time_minutes, mins, remSec)
         val hrs = mins / 60L
         val remMin = mins % 60L
-        return "${hrs}h ${remMin}m"
+        return tr(R.string.time_hours, hrs, remMin)
     }
 
     fun shortDigest(sha256: String): String {
         val clean = sha256.trim().uppercase(Locale.US)
-        if (clean.length <= 12) return if (clean.isEmpty()) "—" else "#$clean"
-        return "#${clean.take(6)}···${clean.takeLast(4)}"
+        if (clean.length <= 12) return if (clean.isEmpty()) "—" else Strings.leftToRight("#$clean")
+        return Strings.leftToRight("#${clean.take(6)}···${clean.takeLast(4)}")
     }
 
     fun timestamp(epochMs: Long?): String {
-        if (epochMs == null || epochMs <= 0L) return "Never"
+        if (epochMs == null || epochMs <= 0L) return tr(R.string.time_never)
         val diffMs = System.currentTimeMillis() - epochMs
         val absDiff = abs(diffMs)
-        val fmtDayTime = SimpleDateFormat("EEE HH:mm", Locale.getDefault())
-        val fmtFull = SimpleDateFormat("MMM d, yyyy · HH:mm", Locale.getDefault())
+        val fmtDayTime = SimpleDateFormat("EEE HH:mm", Strings.locale)
+        val fmtFull = DateFormat.getDateInstance(DateFormat.MEDIUM, Strings.locale)
         return when {
-            absDiff < 60_000L -> "Just now"
-            absDiff < 3_600_000L -> "${absDiff / 60_000L} min ago"
-            absDiff < 86_400_000L -> "Today ${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(epochMs))}"
+            absDiff < 60_000L -> tr(R.string.time_now)
+            absDiff < 3_600_000L -> tr(R.string.time_min_ago, absDiff / 60_000L)
+            absDiff < 86_400_000L -> tr(R.string.time_today, SimpleDateFormat("HH:mm", Strings.locale).format(Date(epochMs)))
             absDiff < 6 * 86_400_000L -> fmtDayTime.format(Date(epochMs))
-            else -> fmtFull.format(Date(epochMs))
+            else -> "${fmtFull.format(Date(epochMs))} · ${SimpleDateFormat("HH:mm", Strings.locale).format(Date(epochMs))}"
         }
     }
 
     fun exactTimestamp(epochMs: Long): String {
-        return SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(epochMs))
+        return SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(epochMs))
     }
 
     fun snapshotId(nowMs: Long = System.currentTimeMillis()): String {
@@ -94,3 +96,4 @@ object Formatters {
         }.getOrNull()
     }
 }
+

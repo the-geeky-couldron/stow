@@ -5,6 +5,7 @@ import dev.stow.backup.data.model.ManifestEntry
 import dev.stow.backup.util.Formatters
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import dev.stow.backup.TestStrings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -73,6 +74,7 @@ class LocalSinkAndManifestTest {
 
     @Test
     fun formatters_renderCleanByteAndDigestStrings() {
+        TestStrings.useEnglish()
         assertEquals("0 B", Formatters.bytes(0L))
         assertEquals("512 B", Formatters.bytes(512L))
         assertEquals("1.5 KB", Formatters.bytes(1536L))

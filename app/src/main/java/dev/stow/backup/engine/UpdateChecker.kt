@@ -1,6 +1,10 @@
 package dev.stow.backup.engine
 
 import android.content.Context
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -8,10 +12,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.io.File
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 
 @Serializable
 private data class GitHubReleaseJson(
@@ -203,3 +203,4 @@ class UpdateChecker(private val context: Context) {
             }
     }
 }
+

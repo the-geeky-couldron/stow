@@ -16,15 +16,17 @@ import android.provider.MediaStore
 import android.provider.Telephony
 import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
+import dev.stow.backup.R
 import dev.stow.backup.data.db.IndexedFileEntity
 import dev.stow.backup.data.model.BackupCategory
 import dev.stow.backup.data.model.CategoryScanSummary
 import dev.stow.backup.data.model.DestinationType
 import dev.stow.backup.data.model.PermissionOverview
 import dev.stow.backup.data.model.StorageVolumeInfo
+import dev.stow.backup.util.tr
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 data class ScannedFileItem(
     val category: BackupCategory,
@@ -81,7 +83,7 @@ class DeviceScanner(private val context: Context) {
             val mounted = vol.state == Environment.MEDIA_MOUNTED
             val (free, total) = if (mounted && path != null) readStatFs(path) else (0L to 0L)
             val desc = vol.getDescription(context).orEmpty().ifBlank {
-                if (vol.isPrimary) "Internal Storage" else "Removable Drive"
+                if (vol.isPrimary) tr(R.string.vol_internal) else tr(R.string.vol_removable)
             }
             val type = when {
                 vol.isPrimary -> DestinationType.MICRO_SD
@@ -458,3 +460,4 @@ class DeviceScanner(private val context: Context) {
         }.getOrDefault(0L to 0L)
     }
 }
+

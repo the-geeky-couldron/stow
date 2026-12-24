@@ -359,3 +359,16 @@ input[type='checkbox'] { accent-color: var(--primary); width: 16px; height: 16px
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* The wide spacing suits six digits, not a translated hint. */
+.pin-field::placeholder {
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+/* The hint is a sentence; only the typed digits are always left to right. */
+[dir='rtl'] .pin-field:placeholder-shown { direction: rtl; }
+
+/* Urdu letters are stacked and need taller lines. */
+:lang(ur) { line-height: 2; }

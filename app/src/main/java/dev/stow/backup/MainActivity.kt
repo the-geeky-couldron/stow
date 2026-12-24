@@ -1,6 +1,7 @@
 package dev.stow.backup
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -22,10 +23,17 @@ import dev.stow.backup.engine.RestoredAppPackage
 import dev.stow.backup.ui.StowApp
 import dev.stow.backup.ui.StowScreen
 import dev.stow.backup.ui.StowViewModel
-import kotlinx.coroutines.launch
+import dev.stow.backup.util.Strings
+import dev.stow.backup.util.reason
+import dev.stow.backup.util.tr
 import java.io.File
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Strings.wrap(newBase))
+    }
 
     private val viewModel: StowViewModel by viewModels()
     private var pendingSafType: DestinationType = DestinationType.USB_OTG
@@ -62,7 +70,7 @@ class MainActivity : ComponentActivity() {
         if (pending != null && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls())) {
             launchPackageInstaller(pending)
         } else if (pending != null) {
-            Toast.makeText(this, "Enable 'Install unknown apps' for Stow to install ${pending.displayName}.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.apk_enable, pending.displayName), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -90,6 +98,7 @@ class MainActivity : ComponentActivity() {
                 },
                 onInstallRestoredApp = { pkg -> installAppPackage(pkg) },
                 onInstallSingleApk = { apkFile -> installAppPackage(ApkInstaller.fromSingleApk(apkFile, packageManager)) },
+                onChooseLanguage = { chooseLanguage(it) },
                 onRequestAllFilesAccess = { requestAllFilesAccess() },
                 onRequestRuntimePermissions = { requestRuntimePermissions() }
             )
@@ -123,6 +132,14 @@ class MainActivity : ComponentActivity() {
     private fun launchSafPicker(type: DestinationType) {
         pendingSafType = type
         openDocumentTreeLauncher.launch(null)
+    }
+
+    private fun chooseLanguage(tag: String?) {
+        Strings.choose(this, tag)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            (application as StowApplication).createNotificationChannels()
+            recreate()
+        }
     }
 
     private fun requestAllFilesAccess() {
@@ -166,18 +183,18 @@ class MainActivity : ComponentActivity() {
 
     private fun installAppPackage(pkg: RestoredAppPackage) {
         if (pkg.apkFiles.none { it.exists() }) {
-            Toast.makeText(this, "APK file no longer exists", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.apk_gone), Toast.LENGTH_SHORT).show()
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
             pendingInstallPackage = pkg
-            Toast.makeText(this, "Allow 'Install unknown apps' for Stow, then return to install.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.apk_allow), Toast.LENGTH_LONG).show()
             val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
                 data = Uri.parse("package:$packageName")
             }
             runCatching { unknownSourcesLauncher.launch(intent) }.onFailure {
                 pendingInstallPackage = null
-                Toast.makeText(this, "Open Android Settings → Install unknown apps → Allow Stow.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr(R.string.apk_allow_settings), Toast.LENGTH_LONG).show()
             }
             return
         }
@@ -185,12 +202,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchPackageInstaller(pkg: RestoredAppPackage) {
-        Toast.makeText(this, "Preparing installer for ${pkg.displayName}…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, tr(R.string.apk_preparing, pkg.displayName), Toast.LENGTH_SHORT).show()
         lifecycleScope.launch {
             val result = ApkInstaller.installPackage(this@MainActivity, pkg)
             result.onFailure { err ->
-                Toast.makeText(this@MainActivity, "Install failed: ${err.message ?: "invalid APK"}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@MainActivity, tr(R.string.apk_failed, err.reason), Toast.LENGTH_LONG).show()
             }
         }
     }
 }
+

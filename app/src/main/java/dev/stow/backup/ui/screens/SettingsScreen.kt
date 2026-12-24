@@ -1,6 +1,7 @@
 package dev.stow.backup.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -24,6 +25,8 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -36,14 +39,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.stow.backup.R
 import dev.stow.backup.BuildConfig
+import dev.stow.backup.R
 import dev.stow.backup.data.model.ArchivePackaging
 import dev.stow.backup.data.model.BackupMode
 import dev.stow.backup.data.model.CompressionMode
@@ -53,6 +60,8 @@ import dev.stow.backup.ui.StowUiState
 import dev.stow.backup.ui.components.LedgerDivider
 import dev.stow.backup.ui.components.LedgerSurface
 import dev.stow.backup.ui.components.SectionHeading
+import dev.stow.backup.util.Strings
+import dev.stow.backup.util.tr
 
 private const val MB = 1024L * 1024L
 private val MAX_FILE_CHOICES =
@@ -74,6 +83,7 @@ fun SettingsScreen(
     onSetWifiOnly: (Boolean) -> Unit,
     onSetTheme: (ThemePreference) -> Unit,
     onSetDynamicColor: (Boolean) -> Unit,
+    onChooseLanguage: (String?) -> Unit,
     onCheckForUpdates: () -> Unit,
     onSetAutoUpdateCheck: (Boolean) -> Unit,
     onGrantAllFiles: () -> Unit,
@@ -86,10 +96,10 @@ fun SettingsScreen(
         topBar = {
             TopAppBar(
                 scrollBehavior = scrollBehavior,
-                title = { Text("Backup Settings") },
+                title = { Text(tr(R.string.settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = tr(R.string.action_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -109,13 +119,13 @@ fun SettingsScreen(
             )
         ) {
             item(key = "engine_heading") {
-                SectionHeading(title = "Archive format & verification")
+                SectionHeading(title = tr(R.string.settings_archive))
             }
 
             item(key = "engine_card") {
                 LedgerSurface {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Archive packaging", style = MaterialTheme.typography.titleSmall)
+                        Text(tr(R.string.settings_packaging), style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(4.dp))
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -132,9 +142,9 @@ fun SettingsScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = if (state.settings.archivePackaging == ArchivePackaging.COMPRESSED_ARCHIVE) {
-                                "Streams directly to your USB drive, microSD, or laptop as a single compressed archive using zero temp space on your phone."
+                                tr(R.string.settings_zip_hint)
                             } else {
-                                "Writes clean uncompressed folders directly readable in Finder or Explorer without extracting."
+                                tr(R.string.settings_mirror_hint)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -144,7 +154,7 @@ fun SettingsScreen(
                     if (state.settings.archivePackaging == ArchivePackaging.COMPRESSED_ARCHIVE) {
                         LedgerDivider()
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Compression policy", style = MaterialTheme.typography.titleSmall)
+                            Text(tr(R.string.settings_compression), style = MaterialTheme.typography.titleSmall)
                             Spacer(Modifier.height(4.dp))
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -170,8 +180,8 @@ fun SettingsScreen(
                     LedgerDivider()
 
                     SettingsSwitchRow(
-                        title = "AES-256-GCM Vault Encryption",
-                        subtitle = "Encrypts archives or mirrored files on the fly with your passphrase before writing to the destination.",
+                        title = tr(R.string.settings_encrypt),
+                        subtitle = tr(R.string.settings_encrypt_hint),
                         checked = state.settings.encryptBackups,
                         onCheckedChange = onSetEncryptBackups
                     )
@@ -179,7 +189,7 @@ fun SettingsScreen(
                     LedgerDivider()
 
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Mirror copy mode", style = MaterialTheme.typography.titleSmall)
+                        Text(tr(R.string.settings_mirror_mode), style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(4.dp))
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -198,8 +208,8 @@ fun SettingsScreen(
                     LedgerDivider()
 
                     SettingsSwitchRow(
-                        title = "Verify SHA-256 after every copy",
-                        subtitle = "Streams back each written file or archive entry to prove zero bit-rot or dropped bytes.",
+                        title = tr(R.string.settings_verify),
+                        subtitle = tr(R.string.settings_verify_hint),
                         checked = state.settings.verifySha256AfterCopy,
                         onCheckedChange = onSetVerifySha256
                     )
@@ -207,7 +217,7 @@ fun SettingsScreen(
             }
 
             item(key = "custom_folders_heading") {
-                SectionHeading(title = "Extra internal folders")
+                SectionHeading(title = tr(R.string.settings_folders))
             }
 
             item(key = "custom_folders_card") {
@@ -215,9 +225,9 @@ fun SettingsScreen(
                     if (state.availableCustomFolders.isEmpty()) {
                         Text(
                             text = if (state.permissions.hasAllFilesAccess) {
-                                "No extra folders found beyond DCIM, Pictures, Documents, Downloads, and Music."
+                                tr(R.string.settings_folders_none)
                             } else {
-                                "Grant All Files Access to discover extra folders (WhatsApp, Telegram, Obsidian, etc.)."
+                                tr(R.string.settings_folders_grant)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -253,7 +263,7 @@ fun SettingsScreen(
             }
 
             item(key = "max_file_heading") {
-                SectionHeading(title = stringResource(R.string.max_file_title))
+                SectionHeading(title = tr(R.string.max_file_title))
             }
 
             item(key = "max_file_card") {
@@ -266,15 +276,15 @@ fun SettingsScreen(
                                     onClick = { onSetMaxFileBytes(limit) },
                                     label = {
                                         Text(
-                                            if (limit == null) stringResource(R.string.max_file_off)
-                                            else stringResource(R.string.max_file_over, size)
+                                            if (limit == null) tr(R.string.max_file_off)
+                                            else tr(R.string.max_file_over, size)
                                         )
                                     }
                                 )
                             }
                         }
                         Text(
-                            text = stringResource(R.string.max_file_detail),
+                            text = tr(R.string.max_file_detail),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -283,13 +293,13 @@ fun SettingsScreen(
             }
 
             item(key = "schedule_heading") {
-                SectionHeading(title = "Schedule & reminders")
+                SectionHeading(title = tr(R.string.settings_schedule))
             }
 
             item(key = "schedule_card") {
                 LedgerSurface {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Automatic schedule", style = MaterialTheme.typography.titleSmall)
+                        Text(tr(R.string.settings_auto), style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(4.dp))
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -305,15 +315,15 @@ fun SettingsScreen(
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "SMB/SFTP folders run automatically in Mirror mode; removable USB/SD targets send a reminder notification.",
+                            text = tr(R.string.settings_auto_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     LedgerDivider()
                     SettingsSwitchRow(
-                        title = "Wi-Fi only for scheduled network sync",
-                        subtitle = "Avoids metered cellular data for SMB/SFTP runs.",
+                        title = tr(R.string.settings_wifi_only),
+                        subtitle = tr(R.string.settings_wifi_only_hint),
                         checked = state.settings.wifiOnlyForNetwork,
                         onCheckedChange = onSetWifiOnly
                     )
@@ -321,13 +331,13 @@ fun SettingsScreen(
             }
 
             item(key = "appearance_heading") {
-                SectionHeading(title = "Appearance")
+                SectionHeading(title = tr(R.string.settings_appearance))
             }
 
             item(key = "appearance_card") {
                 LedgerSurface {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Color theme", style = MaterialTheme.typography.titleSmall)
+                        Text(tr(R.string.settings_theme), style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(4.dp))
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -344,32 +354,34 @@ fun SettingsScreen(
                     }
                     LedgerDivider()
                     SettingsSwitchRow(
-                        title = "Android Dynamic Color (Material You)",
-                        subtitle = "Match your wallpaper colors on Android 12+ instead of Stow's linen and pine-teal palette.",
+                        title = tr(R.string.settings_dynamic),
+                        subtitle = tr(R.string.settings_dynamic_hint),
                         checked = state.settings.useDynamicColor,
                         onCheckedChange = onSetDynamicColor
                     )
+                    LedgerDivider()
+                    LanguageRow(onChooseLanguage)
                 }
             }
 
             item(key = "permissions_heading") {
-                SectionHeading(title = "Device permissions")
+                SectionHeading(title = tr(R.string.settings_permissions))
             }
 
             item(key = "permissions_card") {
                 val p = state.permissions
                 LedgerSurface {
-                    PermissionRow("All Files Access", p.hasAllFilesAccess)
+                    PermissionRow(tr(R.string.perm_files), p.hasAllFilesAccess)
                     LedgerDivider()
-                    PermissionRow("Contacts", p.hasContacts)
+                    PermissionRow(tr(R.string.cat_contacts), p.hasContacts)
                     LedgerDivider()
-                    PermissionRow("SMS Messages", p.hasSms)
+                    PermissionRow(tr(R.string.cat_sms), p.hasSms)
                     LedgerDivider()
-                    PermissionRow("Call Logs", p.hasCallLogs)
+                    PermissionRow(tr(R.string.cat_calls), p.hasCallLogs)
                     LedgerDivider()
-                    PermissionRow("Calendar Events", p.hasCalendar)
+                    PermissionRow(tr(R.string.cat_calendar), p.hasCalendar)
                     LedgerDivider()
-                    PermissionRow("Notifications", p.hasNotifications)
+                    PermissionRow(tr(R.string.perm_notifications), p.hasNotifications)
                     LedgerDivider()
                     FlowRow(
                         modifier = Modifier.padding(14.dp),
@@ -377,17 +389,17 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         FilledTonalButton(onClick = onGrantAllFiles) {
-                            Text("All Files Settings")
+                            Text(tr(R.string.perm_open_settings))
                         }
                         FilledTonalButton(onClick = onGrantRuntimePermissions) {
-                            Text("Request Data Access")
+                            Text(tr(R.string.perm_request))
                         }
                     }
                 }
             }
 
             item(key = "updates_heading") {
-                SectionHeading(title = "App updates")
+                SectionHeading(title = tr(R.string.settings_updates))
             }
 
             item(key = "updates_card") {
@@ -405,7 +417,7 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.titleSmall
                             )
                             Text(
-                                text = state.updateCheckMessage ?: stringResource(R.string.update_source),
+                                text = state.updateCheckMessage ?: tr(R.string.update_source),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -418,7 +430,7 @@ fun SettingsScreen(
                             if (state.isCheckingUpdate) {
                                 CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             } else {
-                                Text(stringResource(R.string.update_check_now))
+                                Text(tr(R.string.update_check_now))
                             }
                         }
                     }
@@ -435,9 +447,9 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.update_auto), style = MaterialTheme.typography.titleSmall)
+                            Text(tr(R.string.update_auto), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                stringResource(R.string.update_auto_detail),
+                                tr(R.string.update_auto_detail),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -462,7 +474,7 @@ fun SettingsScreen(
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Non-root Android scope: Stow backs up all user files, photos, videos, documents, downloads, custom shared folders, contacts, SMS, call logs, calendar events, and user APK installers. Private /data/data app databases remain sandboxed by Android unless rooted.",
+                            text = tr(R.string.settings_scope),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -501,6 +513,39 @@ private fun SettingsSwitchRow(
     }
 }
 
+/** Each language is listed in its own script, so it can be found from any other one. */
+@Composable
+private fun LanguageRow(onChoose: (String?) -> Unit) {
+    val chosen = Strings.chosen(LocalContext.current)
+    var open by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text(tr(R.string.settings_language), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(4.dp))
+        Box {
+            FilledTonalButton(onClick = { open = true }) {
+                Text(Strings.LANGUAGES.firstOrNull { it.first == chosen }?.second ?: tr(R.string.settings_language_system))
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                (listOf(null to tr(R.string.settings_language_system)) + Strings.LANGUAGES).forEach { (tag, name) ->
+                    DropdownMenuItem(
+                        text = { Text(name) },
+                        onClick = {
+                            open = false
+                            onChoose(tag)
+                        }
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            tr(R.string.settings_language_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
 @Composable
 private fun PermissionRow(label: String, granted: Boolean) {
     val deltaAccent = dev.stow.backup.ui.theme.LocalStowColors.current.deltaAccent
@@ -524,10 +569,11 @@ private fun PermissionRow(label: String, granted: Boolean) {
                 modifier = Modifier.size(18.dp)
             )
             Text(
-                text = if (granted) "Granted" else "Not granted",
+                text = if (granted) tr(R.string.perm_granted) else tr(R.string.perm_denied),
                 style = MaterialTheme.typography.labelLarge,
                 color = if (granted) MaterialTheme.colorScheme.primary else deltaAccent
             )
         }
     }
 }
+

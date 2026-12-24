@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -34,7 +33,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.WarningAmber
-import java.io.File
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -58,14 +56,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.stow.backup.R
 import dev.stow.backup.data.model.BackupCategory
 import dev.stow.backup.data.model.BackupDestination
 import dev.stow.backup.data.model.RestoreConflictStrategy
 import dev.stow.backup.data.model.SnapshotSummary
-import dev.stow.backup.R
 import dev.stow.backup.engine.PickerTree
 import dev.stow.backup.engine.RestoredAppPackage
 import dev.stow.backup.engine.SnapshotCleanup
@@ -82,6 +80,9 @@ import dev.stow.backup.ui.components.destinationIcon
 import dev.stow.backup.ui.theme.StowMonoLabel
 import dev.stow.backup.ui.theme.StowMonoValue
 import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.files
+import dev.stow.backup.util.tr
+import java.io.File
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -144,10 +145,10 @@ fun RestoreScreen(
 
         item(key = "source_heading") {
             SectionHeading(
-                title = "Restore source",
+                title = tr(R.string.restore_source),
                 trailing = {
                     IconButton(onClick = onReloadSnapshots) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Reload snapshots")
+                        Icon(Icons.Rounded.Refresh, contentDescription = tr(R.string.restore_reload))
                     }
                 }
             )
@@ -158,12 +159,12 @@ fun RestoreScreen(
                 LedgerSurface {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Connect a drive or backup folder",
+                            text = tr(R.string.restore_connect),
                             style = MaterialTheme.typography.titleSmall
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Plug in a USB-C drive, insert a microSD card, or pick a backup folder containing a Stow manifest.json to inspect and restore snapshots.",
+                            text = tr(R.string.restore_connect_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -175,12 +176,12 @@ fun RestoreScreen(
                             FilledTonalButton(onClick = onBrowseFolderViaSaf) {
                                 Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Pick Backup Folder")
+                                Text(tr(R.string.restore_pick_folder))
                             }
                             OutlinedButton(onClick = { onImportZipBackup(conflictStrategy) }) {
                                 Icon(Icons.Rounded.FolderZip, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Restore ZIP Archive")
+                                Text(tr(R.string.restore_zip_archive))
                             }
                         }
                     }
@@ -204,7 +205,7 @@ fun RestoreScreen(
                             leadingIcon = {
                                 Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                             },
-                            label = { Text("Browse folder") }
+                            label = { Text(tr(R.string.restore_browse)) }
                         )
                     }
                     item(key = "import_zip") {
@@ -214,7 +215,7 @@ fun RestoreScreen(
                             leadingIcon = {
                                 Icon(Icons.Rounded.FolderZip, contentDescription = null, modifier = Modifier.size(18.dp))
                             },
-                            label = { Text("Restore ZIP") }
+                            label = { Text(tr(R.string.restore_zip)) }
                         )
                     }
                 }
@@ -222,7 +223,7 @@ fun RestoreScreen(
         }
 
         item(key = "snapshots_heading") {
-            SectionHeading(title = "Available snapshots")
+            SectionHeading(title = tr(R.string.restore_snapshots))
         }
 
         item(key = "snapshots_list") {
@@ -237,7 +238,7 @@ fun RestoreScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
-                            Text("Inspecting manifests on ${activeDest?.name.orEmpty()}…", style = MaterialTheme.typography.bodyMedium)
+                            Text(tr(R.string.restore_inspecting, activeDest?.name.orEmpty()), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -245,7 +246,7 @@ fun RestoreScreen(
                     LedgerSurface {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                text = "Could not read backup source",
+                                text = tr(R.string.restore_unreadable),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -262,12 +263,12 @@ fun RestoreScreen(
                     LedgerSurface {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                text = "No snapshots found on this source",
+                                text = tr(R.string.restore_no_snapshots),
                                 style = MaterialTheme.typography.titleSmall
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "Stow looks for StowBackups/<Device>/<Snapshot>/manifest.json. Run a backup first or pick the folder containing your archive.",
+                                text = tr(R.string.restore_no_snapshots_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -295,13 +296,13 @@ fun RestoreScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${Formatters.count(snap.totalFiles)} files · ${Formatters.bytes(snap.totalBytes)} · ${Formatters.shortDigest(snap.rootDigestSha256)}",
+                                        text = "${files(snap.totalFiles)} · ${Formatters.bytes(snap.totalBytes)} · ${Formatters.shortDigest(snap.rootDigestSha256)}",
                                         style = StowMonoLabel,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     snap.manifest?.let { manifest ->
                                         Text(
-                                            text = stringResource(
+                                            text = tr(
                                                 R.string.snapshot_uses, Formatters.bytes(SnapshotCleanup.storedBytes(manifest))
                                             ),
                                             style = MaterialTheme.typography.bodySmall,
@@ -313,7 +314,7 @@ fun RestoreScreen(
                                     Spacer(Modifier.width(8.dp))
                                     Icon(
                                         imageVector = Icons.Rounded.Lock,
-                                        contentDescription = "Encrypted snapshot",
+                                        contentDescription = tr(R.string.restore_encrypted),
                                         tint = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -325,7 +326,7 @@ fun RestoreScreen(
                                 ) {
                                     Icon(
                                         Icons.Rounded.DeleteOutline,
-                                        contentDescription = stringResource(
+                                        contentDescription = tr(
                                             R.string.snapshot_delete_named, Formatters.timestamp(snap.createdAtEpochMs)
                                         )
                                     )
@@ -340,7 +341,7 @@ fun RestoreScreen(
 
         if (chosenSnapshot != null && activeDest != null) {
             item(key = "integrity_heading") {
-                SectionHeading(title = "Verify & choose items to restore")
+                SectionHeading(title = tr(R.string.restore_choose))
             }
 
             item(key = "restore_controls") {
@@ -354,9 +355,9 @@ fun RestoreScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Pre-restore integrity audit", style = MaterialTheme.typography.titleSmall)
+                            Text(tr(R.string.restore_audit), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                text = "Recompute SHA-256 on every file in this snapshot before writing to your phone.",
+                                text = tr(R.string.restore_audit_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -377,7 +378,7 @@ fun RestoreScreen(
                             } else {
                                 Icon(Icons.Rounded.VerifiedUser, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Verify")
+                                Text(tr(R.string.direction_verify))
                             }
                         }
                     }
@@ -393,14 +394,14 @@ fun RestoreScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "${audit.verifiedFiles}/${audit.checkedFiles} verified · ${audit.missingFiles} missing · ${audit.corruptedFiles} mismatched",
+                                text = tr(R.string.restore_audit_result, "${audit.verifiedFiles}/${audit.checkedFiles}", Formatters.count(audit.missingFiles), Formatters.count(audit.corruptedFiles)),
                                 style = StowMonoLabel,
                                 color = if (clean) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                                 modifier = Modifier.weight(1f)
                             )
                             Spacer(Modifier.width(8.dp))
                             StatusPill(
-                                text = if (clean) "Intact" else "Issues",
+                                text = if (clean) tr(R.string.restore_intact) else tr(R.string.restore_issues),
                                 containerColor = if (clean) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
                                 contentColor = if (clean) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
                                 icon = if (clean) Icons.Rounded.VerifiedUser else Icons.Rounded.WarningAmber
@@ -442,7 +443,7 @@ fun RestoreScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(cat.title, style = MaterialTheme.typography.bodyLarge)
                                 Text(
-                                    text = "${Formatters.count(catEntries.size)} file(s)",
+                                    text = files(catEntries.size),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -460,7 +461,7 @@ fun RestoreScreen(
 
                     // Conflict resolution strategy
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("If a file already exists on this phone", style = MaterialTheme.typography.titleSmall)
+                        Text(tr(R.string.restore_if_exists), style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(4.dp))
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -499,7 +500,7 @@ fun RestoreScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Contacts, Call Logs, Calendar events, and all media/documents restore directly onto your phone. Because Android restricts SMS database writes to the default messaging app, SMS transcripts restore cleanly to Documents/StowRestored/.",
+                                text = tr(R.string.restore_sms_note),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -525,7 +526,7 @@ fun RestoreScreen(
                         ) {
                             Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Restore ${selectedCategories.size} Selected Categories")
+                            Text(tr(R.string.restore_selected, Formatters.count(selectedCategories.size)))
                         }
                         if (chosenSnapshot.manifest?.entries?.isNotEmpty() == true) {
                             Spacer(Modifier.height(8.dp))
@@ -534,7 +535,7 @@ fun RestoreScreen(
                                 onClick = { showFilePicker = true },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(stringResource(R.string.picker_restore_title))
+                                Text(tr(R.string.picker_restore_title))
                             }
                         }
                     }
@@ -545,7 +546,7 @@ fun RestoreScreen(
         if (state.restoredApps.isNotEmpty()) {
             item(key = "restored_apks_heading") {
                 SectionHeading(
-                    title = "Restored app installers",
+                    title = tr(R.string.restore_installers),
                     trailing = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -595,7 +596,7 @@ fun RestoreScreen(
                                     )
                                     val metaParts = buildList {
                                         appPkg.versionName?.takeIf { it.isNotBlank() }?.let { add("v$it") }
-                                        if (appPkg.isSplitBundle) add("${appPkg.apkFiles.size} splits")
+                                        if (appPkg.isSplitBundle) add(tr(R.string.restore_splits, Formatters.count(appPkg.apkFiles.size)))
                                         add(Formatters.bytes(appPkg.totalBytes))
                                     }
                                     Text(
@@ -609,7 +610,7 @@ fun RestoreScreen(
                             }
                             Spacer(Modifier.width(8.dp))
                             FilledTonalButton(onClick = { onInstallRestoredApp(appPkg) }) {
-                                Text("Install")
+                                Text(tr(R.string.restore_install))
                             }
                         }
                         if (idx < state.restoredApps.lastIndex) LedgerDivider()
@@ -620,7 +621,7 @@ fun RestoreScreen(
 
         // Bulk delete all files written by Stow restores on this phone
         item(key = "restored_cleanup_heading") {
-            SectionHeading(title = "Restored files on this phone")
+            SectionHeading(title = tr(R.string.restored_heading))
         }
 
         item(key = "restored_cleanup_card") {
@@ -633,7 +634,7 @@ fun RestoreScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (summary.fileCount > 0) "Tracked restored files" else "No restored files on phone",
+                            text = if (summary.fileCount > 0) tr(R.string.restored_tracked) else tr(R.string.restored_none),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -643,12 +644,7 @@ fun RestoreScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = Formatters.count(summary.fileCount),
-                                    style = StowMonoLabel,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = if (summary.fileCount == 1) "file ·" else "files ·",
+                                    text = files(summary.fileCount) + " ·",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -663,9 +659,9 @@ fun RestoreScreen(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = if (summary.fileCount > 0) {
-                            "Removes every file Stow restored onto this phone (including Documents/StowRestored and restored APKs) at once. Does not delete your backups on USB, microSD, or MacBook."
+                            tr(R.string.restored_hint)
                         } else {
-                            "Files written by future USB, microSD, ZIP, or MacBook restores are tracked here so you can remove them all in one tap."
+                            tr(R.string.restored_none_hint)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -690,11 +686,11 @@ fun RestoreScreen(
                                     color = MaterialTheme.colorScheme.error
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text("Deleting restored files…")
+                                Text(tr(R.string.restored_deleting))
                             } else {
                                 Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Delete All Restored Files")
+                                Text(tr(R.string.restored_delete))
                             }
                         }
                     }
@@ -710,11 +706,11 @@ fun RestoreScreen(
             icon = {
                 Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
             },
-            title = { Text(stringResource(R.string.snapshot_delete_title)) },
+            title = { Text(tr(R.string.snapshot_delete_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        stringResource(
+                        tr(
                             R.string.snapshot_delete_body,
                             Formatters.timestamp(doomed.createdAtEpochMs),
                             Formatters.bytes(doomed.manifest?.let(SnapshotCleanup::storedBytes) ?: doomed.archivedBytes),
@@ -723,7 +719,7 @@ fun RestoreScreen(
                     )
                     if (state.discoveredSnapshots.size == 1) {
                         Text(
-                            stringResource(R.string.snapshot_delete_last),
+                            tr(R.string.snapshot_delete_last),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.titleSmall
                         )
@@ -740,10 +736,10 @@ fun RestoreScreen(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     )
-                ) { Text(stringResource(R.string.snapshot_delete)) }
+                ) { Text(tr(R.string.snapshot_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { snapshotToDelete = null }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = { snapshotToDelete = null }) { Text(tr(R.string.action_cancel)) }
             }
         )
     }
@@ -759,10 +755,10 @@ fun RestoreScreen(
                     tint = MaterialTheme.colorScheme.error
                 )
             },
-            title = { Text("Delete all restored files?") },
+            title = { Text(tr(R.string.restored_delete_title)) },
             text = {
                 Text(
-                    text = "This permanently removes ${Formatters.count(summary.fileCount)} restored file(s) (${Formatters.bytes(summary.totalBytes)}) from this phone, including staged APKs and Documents/StowRestored. Your backups on USB, microSD, or MacBook stay untouched.",
+                    text = tr(R.string.restored_delete_body, files(summary.fileCount), Formatters.bytes(summary.totalBytes)),
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -777,12 +773,12 @@ fun RestoreScreen(
                         contentColor = MaterialTheme.colorScheme.onError
                     )
                 ) {
-                    Text("Delete All")
+                    Text(tr(R.string.restored_delete_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel")
+                    Text(tr(R.string.action_cancel))
                 }
             }
         )
@@ -793,7 +789,7 @@ fun RestoreScreen(
             PickerTree.fromManifest(chosenSnapshot.manifest?.entries.orEmpty())
         }
         ItemPicker(
-            title = stringResource(R.string.picker_restore_title),
+            title = tr(R.string.picker_restore_title),
             items = items,
             initiallyTicked = emptySet(),
             onDismiss = { showFilePicker = false }
@@ -815,17 +811,17 @@ fun RestoreScreen(
                     }
                 }
             ) {
-                Text(stringResource(R.string.picker_restore_action))
+                Text(tr(R.string.picker_restore_action))
             }
         }
     }
 
     if (pendingAction != null && chosenSnapshot != null && activeDest != null) {
         PassphrasePromptDialog(
-            title = if (pendingAction == "verify") "Unlock Vault to Verify" else "Unlock Vault to Restore",
-            subtitle = "Enter the AES-256 passphrase used when snapshot ${chosenSnapshot.snapshotId} was created.",
+            title = tr(if (pendingAction == "verify") R.string.unlock_verify else R.string.unlock_restore),
+            subtitle = tr(R.string.unlock_hint, chosenSnapshot.snapshotId),
             confirmPassphrase = false,
-            confirmLabel = if (pendingAction == "verify") "Verify SHA-256" else "Decrypt & Restore",
+            confirmLabel = tr(if (pendingAction == "verify") R.string.direction_verify else R.string.unlock_restore_action),
             onDismiss = { pendingAction = null },
             onConfirm = { pass ->
                 val action = pendingAction
@@ -840,3 +836,4 @@ fun RestoreScreen(
         )
     }
 }
+

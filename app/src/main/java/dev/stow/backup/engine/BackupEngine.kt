@@ -2,6 +2,7 @@ package dev.stow.backup.engine
 
 import android.content.Context
 import android.os.Build
+import dev.stow.backup.R
 import dev.stow.backup.data.db.BackupIssueEntity
 import dev.stow.backup.data.db.BackupRunEntity
 import dev.stow.backup.data.db.IndexedFileEntity
@@ -20,6 +21,16 @@ import dev.stow.backup.data.model.RunDirection
 import dev.stow.backup.data.model.RunStatus
 import dev.stow.backup.data.model.StorageFormat
 import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.tr
+import dev.stow.backup.util.trn
+import java.io.File
+import java.io.FileInputStream
+import java.io.FilterOutputStream
+import java.io.OutputStream
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -31,14 +42,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.io.File
-import java.io.FileInputStream
-import java.io.FilterOutputStream
-import java.io.OutputStream
-import java.util.UUID
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.zip.ZipInputStream
-import java.util.zip.ZipOutputStream
 
 data class BackupRequest(
     val destination: BackupDestination,
@@ -123,7 +126,7 @@ class BackupEngine(
                 direction = RunDirection.BACKUP,
                 destinationName = request.destination.name,
                 phase = BackupPhase.SCANNING,
-                currentItemLabel = "Scanning selected categories…",
+                currentItemLabel = tr(R.string.run_scanning),
                 startedAtMs = startedAt
             )
         )
@@ -146,14 +149,14 @@ class BackupEngine(
 
         try {
             if (isEncrypted && (passphrase == null || passphrase.isEmpty())) {
-                throw IllegalArgumentException("An encryption passphrase is required for AES-256 encrypted backups.")
+                throw IllegalArgumentException(tr(R.string.err_need_passphrase))
             }
 
             val perms = scanner.checkPermissions()
             val workItems = mutableListOf<ScannedFileItem>()
 
             // 1. Export lightweight structured Android data
-            emit(_transferState.value.copy(phase = BackupPhase.EXPORTING_DATA, currentItemLabel = "Exporting contacts, messages & logs…"))
+            emit(_transferState.value.copy(phase = BackupPhase.EXPORTING_DATA, currentItemLabel = tr(R.string.run_exporting)))
             exportStructuredItems(request.categories, perms, stagingDir, workItems, issues)
 
             // 2. Collect file-based categories (references original read-only paths, zero copies)
@@ -188,7 +191,7 @@ class BackupEngine(
                     (isCompressed || request.mode == BackupMode.FULL_SNAPSHOT)
                 ) {
                     throw IllegalStateException(
-                        "Not enough free space on ${request.destination.name} (${Formatters.bytes(freeTotal.first)} free, need up to ${Formatters.bytes(totalBytes)})."
+                        tr(R.string.err_no_space, request.destination.name, Formatters.bytes(freeTotal.first), Formatters.bytes(totalBytes))
                     )
                 }
 
@@ -225,7 +228,7 @@ class BackupEngine(
                     )
                 }
 
-                maybeEmitProgress(BackupPhase.TRANSFERRING, null, "Starting zero-staging transfer…", force = true)
+                maybeEmitProgress(BackupPhase.TRANSFERRING, null, tr(R.string.run_starting), force = true)
 
                 if (isCompressed) {
                     // ZERO-STAGING STREAMING COMPRESSION DIRECTLY TO DESTINATION
@@ -237,7 +240,7 @@ class BackupEngine(
                         appendLine("Stow Compressed Backup Manifest")
                         appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
                         appendLine("Snapshot: $snapshotId")
-                        appendLine("Compression: ${request.compressionMode.label}")
+                        appendLine("Compression: ${request.compressionMode.englishLabel}")
                         appendLine()
                     }
 
@@ -257,7 +260,7 @@ class BackupEngine(
                                     Thread.sleep(200)
                                 }
                                 if (cancelRequested.get() || !isActive) {
-                                    throw CancellationException("Backup cancelled by user")
+                                    throw CancellationException(tr(R.string.err_cancelled))
                                 }
 
                                 maybeEmitProgress(BackupPhase.TRANSFERRING, item.category, item.file.name)
@@ -300,7 +303,7 @@ class BackupEngine(
                                     issues += ManifestIssue(
                                         categoryId = item.category.id,
                                         path = item.relativePath,
-                                        reason = err.message ?: "Read/compress failure"
+                                        reason = err.message ?: tr(R.string.err_file_failed)
                                     )
                                 }
                                 processedFiles++
@@ -316,11 +319,11 @@ class BackupEngine(
 
                     // Streaming read-back SHA-256 verification directly from destination (0 phone disk writes)
                     if (request.verifySha256 && manifestEntries.isNotEmpty()) {
-                        maybeEmitProgress(BackupPhase.VERIFYING, null, "Verifying compressed archive SHA-256…", force = true)
+                        maybeEmitProgress(BackupPhase.VERIFYING, null, tr(R.string.run_verifying_archive), force = true)
                         val expectedByPath = manifestEntries.associate { it.relativePath to it.sha256 }
                         val foundPaths = mutableSetOf<String>()
                         val readBack = sink.readFile(archiveRelPath)
-                            ?: throw IllegalStateException("Archive missing on destination immediately after transfer.")
+                            ?: throw IllegalStateException(tr(R.string.err_missing_after_copy))
                         readBack.use { rawIn ->
                             val decodedIn = if (isEncrypted && passphrase != null) {
                                 CryptoEngine.wrapDecryptingInputStream(rawIn, passphrase)
@@ -336,9 +339,9 @@ class BackupEngine(
                                                 foundPaths += entry.name
                                                 verifiedCount++
                                             } else {
-                                                issues += ManifestIssue("verify", entry.name, "SHA-256 mismatch in archive")
+                                                issues += ManifestIssue("verify", entry.name, tr(R.string.err_mismatch))
                                             }
-                                            maybeEmitProgress(BackupPhase.VERIFYING, null, "Verified $verifiedCount/${manifestEntries.size}")
+                                            maybeEmitProgress(BackupPhase.VERIFYING, null, tr(R.string.run_verified, "$verifiedCount/${manifestEntries.size}"))
                                         }
                                     }
                                     zis.closeEntry()
@@ -348,7 +351,7 @@ class BackupEngine(
                         }
                         val missing = expectedByPath.keys - foundPaths
                         missing.forEach { m ->
-                            issues += ManifestIssue("verify", m, "Missing from archive after verification")
+                            issues += ManifestIssue("verify", m, tr(R.string.err_not_in_backup))
                         }
                     }
                 } else {
@@ -359,7 +362,7 @@ class BackupEngine(
                             delay(200)
                         }
                         if (cancelRequested.get() || !isActive) {
-                            throw CancellationException("Backup cancelled by user")
+                            throw CancellationException(tr(R.string.err_cancelled))
                         }
 
                         val targetRelName = if (isEncrypted) "${item.relativePath}.stowenc" else item.relativePath
@@ -393,7 +396,7 @@ class BackupEngine(
                                 encrypted = prev.encrypted,
                                 sourceSnapshotId = prev.lastSnapshotId
                             )
-                            maybeEmitProgress(BackupPhase.TRANSFERRING, item.category, "Unchanged · ${item.file.name}")
+                            maybeEmitProgress(BackupPhase.TRANSFERRING, item.category, tr(R.string.run_unchanged, item.file.name))
                             continue
                         }
 
@@ -423,9 +426,9 @@ class BackupEngine(
                             }
 
                             if (request.verifySha256) {
-                                maybeEmitProgress(BackupPhase.VERIFYING, item.category, "Verifying ${item.file.name}")
+                                maybeEmitProgress(BackupPhase.VERIFYING, item.category, tr(R.string.run_verifying, item.file.name))
                                 val readBack = sink.readFile(targetPath)
-                                    ?: throw IllegalStateException("File missing immediately after copy")
+                                    ?: throw IllegalStateException(tr(R.string.err_missing_after_copy))
                                 val verifiedSha = readBack.use { stream ->
                                     if (isEncrypted && passphrase != null) {
                                         CryptoEngine.decryptStreamAndHash(stream, NullOutputStream, passphrase).second
@@ -434,7 +437,7 @@ class BackupEngine(
                                     }
                                 }
                                 if (!verifiedSha.equals(sha, ignoreCase = true)) {
-                                    throw IllegalStateException("SHA-256 mismatch after copy")
+                                    throw IllegalStateException(tr(R.string.err_mismatch))
                                 }
                                 verifiedCount++
                             }
@@ -467,7 +470,7 @@ class BackupEngine(
                             issues += ManifestIssue(
                                 categoryId = item.category.id,
                                 path = item.relativePath,
-                                reason = err.message ?: "Read/write failure"
+                                reason = err.message ?: tr(R.string.err_file_failed)
                             )
                         }
                         processedFiles++
@@ -524,12 +527,12 @@ class BackupEngine(
                 val avgSpeed = transferredBytes / elapsedSec
                 val savedPct = CompressionPolicy.percentSaved(origSum, archivedBytes)
                 val summaryNote = buildString {
-                    if (issues.isEmpty()) append("All files verified intact")
-                    else append("${issues.size} item(s) skipped or failed")
-                    if (request.selection.isOneTime) append(" · Only the items you picked")
-                    else if (leftOut > 0) append(" · $leftOut item(s) left out by your choice")
+                    if (issues.isEmpty()) append(tr(R.string.run_all_ok))
+                    else append(tr(R.string.run_issues, Formatters.count(issues.size)))
+                    if (request.selection.isOneTime) append(" · " + tr(R.string.run_one_time))
+                    else if (leftOut > 0) append(" · " + trn(R.plurals.inventory_left_out, leftOut, Formatters.count(leftOut)))
                     if (isCompressed && savedPct > 0) {
-                        append(" · ${Formatters.bytes(origSum)} → ${Formatters.bytes(archivedBytes)} ($savedPct% saved)")
+                        append(" · ${Formatters.bytes(origSum)} → ${Formatters.bytes(archivedBytes)} (" + tr(R.string.saved_percent, "$savedPct%") + ")")
                     }
                 }
 
@@ -593,12 +596,12 @@ class BackupEngine(
             val run = persistTerminalRun(
                 jobId, snapshotId, request, RunStatus.CANCELLED, startedAt,
                 manifestEntries.size, copiedFiles, skippedUnchanged, issues.size,
-                processedBytes, archivedBytes, transferredBytes, "Cancelled by user", issues
+                processedBytes, archivedBytes, transferredBytes, tr(R.string.err_cancelled), issues
             )
-            emit(_transferState.value.copy(phase = BackupPhase.CANCELLED, errorSummary = "Cancelled by user"))
+            emit(_transferState.value.copy(phase = BackupPhase.CANCELLED, errorSummary = tr(R.string.err_cancelled)))
             return@withContext run
         } catch (t: Throwable) {
-            val msg = t.message ?: "Unexpected backup failure"
+            val msg = t.message ?: tr(R.string.err_backup_failed)
             val run = persistTerminalRun(
                 jobId, snapshotId, request, RunStatus.FAILED, startedAt,
                 manifestEntries.size, copiedFiles, skippedUnchanged, issues.size + 1,
@@ -625,9 +628,9 @@ class BackupEngine(
                     val vcf = File(stagingDir, "contacts.vcf")
                     exporter.exportContactsVcf(vcf)
                     workItems += ScannedFileItem(BackupCategory.CONTACTS, vcf, "${BackupCategory.CONTACTS.folderName}/contacts.vcf", vcf.length(), vcf.lastModified())
-                }.onFailure { issues += ManifestIssue(BackupCategory.CONTACTS.id, "Contacts/contacts.vcf", it.message ?: "Export failed") }
+                }.onFailure { issues += ManifestIssue(BackupCategory.CONTACTS.id, "Contacts/contacts.vcf", it.message ?: tr(R.string.err_file_failed)) }
             } else {
-                issues += ManifestIssue(BackupCategory.CONTACTS.id, "Contacts", "Contacts permission not granted")
+                issues += ManifestIssue(BackupCategory.CONTACTS.id, "Contacts", tr(R.string.err_no_permission))
             }
         }
         if (BackupCategory.SMS in categories) {
@@ -638,9 +641,9 @@ class BackupEngine(
                     exporter.exportSms(jsonF, xmlF)
                     workItems += ScannedFileItem(BackupCategory.SMS, jsonF, "${BackupCategory.SMS.folderName}/sms_messages.json", jsonF.length(), jsonF.lastModified())
                     workItems += ScannedFileItem(BackupCategory.SMS, xmlF, "${BackupCategory.SMS.folderName}/sms_messages.xml", xmlF.length(), xmlF.lastModified())
-                }.onFailure { issues += ManifestIssue(BackupCategory.SMS.id, "Messages", it.message ?: "SMS export failed") }
+                }.onFailure { issues += ManifestIssue(BackupCategory.SMS.id, "Messages", it.message ?: tr(R.string.err_file_failed)) }
             } else {
-                issues += ManifestIssue(BackupCategory.SMS.id, "Messages", "SMS permission not granted")
+                issues += ManifestIssue(BackupCategory.SMS.id, "Messages", tr(R.string.err_no_permission))
             }
         }
         if (BackupCategory.CALL_LOGS in categories) {
@@ -651,9 +654,9 @@ class BackupEngine(
                     exporter.exportCallLogs(jsonF, csvF)
                     workItems += ScannedFileItem(BackupCategory.CALL_LOGS, jsonF, "${BackupCategory.CALL_LOGS.folderName}/call_logs.json", jsonF.length(), jsonF.lastModified())
                     workItems += ScannedFileItem(BackupCategory.CALL_LOGS, csvF, "${BackupCategory.CALL_LOGS.folderName}/call_logs.csv", csvF.length(), csvF.lastModified())
-                }.onFailure { issues += ManifestIssue(BackupCategory.CALL_LOGS.id, "CallLogs", it.message ?: "Call log export failed") }
+                }.onFailure { issues += ManifestIssue(BackupCategory.CALL_LOGS.id, "CallLogs", it.message ?: tr(R.string.err_file_failed)) }
             } else {
-                issues += ManifestIssue(BackupCategory.CALL_LOGS.id, "CallLogs", "Call log permission not granted")
+                issues += ManifestIssue(BackupCategory.CALL_LOGS.id, "CallLogs", tr(R.string.err_no_permission))
             }
         }
         if (BackupCategory.CALENDAR in categories) {
@@ -662,9 +665,9 @@ class BackupEngine(
                     val ics = File(stagingDir, "calendar.ics")
                     exporter.exportCalendarIcs(ics)
                     workItems += ScannedFileItem(BackupCategory.CALENDAR, ics, "${BackupCategory.CALENDAR.folderName}/calendar.ics", ics.length(), ics.lastModified())
-                }.onFailure { issues += ManifestIssue(BackupCategory.CALENDAR.id, "Calendar/calendar.ics", it.message ?: "Calendar export failed") }
+                }.onFailure { issues += ManifestIssue(BackupCategory.CALENDAR.id, "Calendar/calendar.ics", it.message ?: tr(R.string.err_file_failed)) }
             } else {
-                issues += ManifestIssue(BackupCategory.CALENDAR.id, "Calendar", "Calendar permission not granted")
+                issues += ManifestIssue(BackupCategory.CALENDAR.id, "Calendar", tr(R.string.err_no_permission))
             }
         }
         if (BackupCategory.APPS in categories) {
@@ -751,3 +754,4 @@ private object NullOutputStream : OutputStream() {
     override fun write(b: Int) {}
     override fun write(b: ByteArray, off: Int, len: Int) {}
 }
+

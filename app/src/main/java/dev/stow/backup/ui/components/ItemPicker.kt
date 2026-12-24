@@ -44,8 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
@@ -59,6 +57,8 @@ import dev.stow.backup.engine.PickerRow
 import dev.stow.backup.engine.PickerTree
 import dev.stow.backup.ui.theme.StowMonoLabel
 import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.tr
+import dev.stow.backup.util.trn
 
 /**
  * Full-screen tick list of folders, files and apps, shared by "choose what to back up" and
@@ -108,7 +108,7 @@ fun ItemPicker(
                             Icon(
                                 if (folder.isEmpty() && query.isEmpty()) Icons.Rounded.Close
                                 else Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.action_back)
+                                contentDescription = tr(R.string.action_back)
                             )
                         }
                     }
@@ -120,7 +120,7 @@ fun ItemPicker(
                         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
                             val chosen = remember(items, ticked) { items.filter { it.key in ticked } }
                             Text(
-                                text = pluralStringResource(
+                                text = trn(
                                     R.plurals.picker_selected, chosen.size, Formatters.count(chosen.size)
                                 ) + " · " + Formatters.bytes(chosen.sumOf { it.sizeBytes }),
                                 style = StowMonoLabel,
@@ -141,7 +141,7 @@ fun ItemPicker(
                 ) { CircularProgressIndicator() }
 
                 items.isEmpty() -> Text(
-                    text = stringResource(R.string.picker_empty),
+                    text = tr(R.string.picker_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(padding).padding(24.dp)
@@ -155,7 +155,7 @@ fun ItemPicker(
                         OutlinedTextField(
                             value = query,
                             onValueChange = { query = it },
-                            placeholder = { Text(stringResource(R.string.picker_search)) },
+                            placeholder = { Text(tr(R.string.picker_search)) },
                             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
@@ -165,10 +165,10 @@ fun ItemPicker(
                         }
                         Row(Modifier.padding(horizontal = 8.dp)) {
                             TextButton(onClick = { ticked = ticked + shown }) {
-                                Text(stringResource(R.string.picker_select_all))
+                                Text(tr(R.string.picker_select_all))
                             }
                             TextButton(onClick = { ticked = ticked - shown }) {
-                                Text(stringResource(R.string.picker_select_none))
+                                Text(tr(R.string.picker_select_none))
                             }
                         }
                         LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -235,7 +235,7 @@ private fun PickerRowView(row: PickerRow, onOpen: () -> Unit, onToggle: (Boolean
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val detail = if (row is PickerRow.Folder) {
-                stringResource(
+                tr(
                     R.string.picker_folder_detail, Formatters.count(row.tickedCount), Formatters.count(row.itemCount)
                 ) + " · " + Formatters.bytes(row.sizeBytes)
             } else {
@@ -248,3 +248,4 @@ private fun PickerRowView(row: PickerRow, onOpen: () -> Unit, onToggle: (Boolean
         }
     }
 }
+

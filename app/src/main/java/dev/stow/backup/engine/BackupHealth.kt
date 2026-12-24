@@ -44,3 +44,4 @@ data class BackupHealth(
                 (run.status == RunStatus.VERIFIED.name || run.status == RunStatus.PARTIAL.name)
     }
 }
+

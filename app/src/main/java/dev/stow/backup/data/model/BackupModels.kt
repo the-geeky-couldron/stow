@@ -1,109 +1,120 @@
 package dev.stow.backup.data.model
 
+import androidx.annotation.StringRes
+import dev.stow.backup.R
+import dev.stow.backup.util.tr
 import kotlinx.serialization.Serializable
 
 enum class BackupCategory(
     val id: String,
-    val title: String,
-    val subtitle: String,
+    @StringRes private val titleRes: Int,
+    @StringRes private val subtitleRes: Int,
     val folderName: String,
-    val requiresAllFiles: Boolean = false,
-    val runtimePermissionLabel: String? = null
+    val requiresAllFiles: Boolean = false
 ) {
     PHOTOS_VIDEOS(
         id = "photos_videos",
-        title = "Photos & Videos",
-        subtitle = "DCIM, Pictures, Movies, Screenshots",
+        titleRes = R.string.cat_photos,
+        subtitleRes = R.string.cat_photos_sub,
         folderName = "PhotosVideos",
         requiresAllFiles = true
     ),
     DOCUMENTS(
         id = "documents",
-        title = "Documents & Downloads",
-        subtitle = "Documents, Downloads, PDFs, Archives",
+        titleRes = R.string.cat_documents,
+        subtitleRes = R.string.cat_documents_sub,
         folderName = "Documents",
         requiresAllFiles = true
     ),
     AUDIO(
         id = "audio",
-        title = "Audio & Recordings",
-        subtitle = "Music, Voice recordings, Podcasts",
+        titleRes = R.string.cat_audio,
+        subtitleRes = R.string.cat_audio_sub,
         folderName = "Audio",
         requiresAllFiles = true
     ),
     CONTACTS(
         id = "contacts",
-        title = "Contacts",
-        subtitle = "Standard vCard (.vcf) export",
-        folderName = "Contacts",
-        runtimePermissionLabel = "Contacts"
+        titleRes = R.string.cat_contacts,
+        subtitleRes = R.string.cat_contacts_sub,
+        folderName = "Contacts"
     ),
     SMS(
         id = "sms",
-        title = "SMS Messages",
-        subtitle = "Readable JSON & XML transcript",
-        folderName = "Messages",
-        runtimePermissionLabel = "SMS"
+        titleRes = R.string.cat_sms,
+        subtitleRes = R.string.cat_sms_sub,
+        folderName = "Messages"
     ),
     CALL_LOGS(
         id = "call_logs",
-        title = "Call Logs",
-        subtitle = "Chronological JSON & CSV log",
-        folderName = "CallLogs",
-        runtimePermissionLabel = "Call Logs"
+        titleRes = R.string.cat_calls,
+        subtitleRes = R.string.cat_calls_sub,
+        folderName = "CallLogs"
     ),
     CALENDAR(
         id = "calendar",
-        title = "Calendar Events",
-        subtitle = "Standard iCalendar (.ics) export",
-        folderName = "Calendar",
-        runtimePermissionLabel = "Calendar"
+        titleRes = R.string.cat_calendar,
+        subtitleRes = R.string.cat_calendar_sub,
+        folderName = "Calendar"
     ),
     APPS(
         id = "apps",
-        title = "Installed Apps (APKs)",
-        subtitle = "User APKs & package inventory",
+        titleRes = R.string.cat_apps,
+        subtitleRes = R.string.cat_apps_sub,
         folderName = "Apps"
     ),
     CUSTOM_FOLDERS(
         id = "custom_folders",
-        title = "Custom Folders",
-        subtitle = "Extra internal storage directories",
+        titleRes = R.string.cat_custom,
+        subtitleRes = R.string.cat_custom_sub,
         folderName = "CustomFolders",
         requiresAllFiles = true
     );
+
+    val title: String get() = tr(titleRes)
+    val subtitle: String get() = tr(subtitleRes)
 
     companion object {
         fun fromId(id: String): BackupCategory? = entries.firstOrNull { it.id == id }
     }
 }
 
-enum class DestinationType(val label: String) {
-    USB_OTG("USB-C Drive"),
-    MICRO_SD("microSD Card"),
-    COMPUTER_WIFI("Wi-Fi Portal"),
-    COMPUTER_SMB("Computer SMB"),
-    COMPUTER_SFTP("Computer SFTP")
+enum class DestinationType(@StringRes private val labelRes: Int) {
+    USB_OTG(R.string.dest_usb),
+    MICRO_SD(R.string.dest_sd),
+    COMPUTER_WIFI(R.string.dest_wifi),
+    COMPUTER_SMB(R.string.dest_smb),
+    COMPUTER_SFTP(R.string.dest_sftp);
+
+    val label: String get() = tr(labelRes)
 }
 
-enum class ArchivePackaging(val label: String, val shortLabel: String) {
-    COMPRESSED_ARCHIVE("Compressed Archive (.zip)", "Zip"),
-    FOLDER_MIRROR("Browseable Folder Mirror", "Mirror")
+enum class ArchivePackaging(@StringRes private val labelRes: Int) {
+    COMPRESSED_ARCHIVE(R.string.pack_zip),
+    FOLDER_MIRROR(R.string.pack_mirror);
+
+    val label: String get() = tr(labelRes)
 }
 
-enum class CompressionMode(val label: String, val description: String) {
-    SMART_AUTO("Smart compression", "Compresses docs, contacts, SMS, logs & text; streams already-compressed photos/videos at full speed"),
-    FORCE_ALL("Compress all files", "Applies DEFLATE compression to every file regardless of format")
+enum class CompressionMode(@StringRes private val labelRes: Int, @StringRes private val descriptionRes: Int) {
+    SMART_AUTO(R.string.comp_smart, R.string.comp_smart_detail),
+    FORCE_ALL(R.string.comp_all, R.string.comp_all_detail);
+
+    val label: String get() = tr(labelRes)
+    val description: String get() = tr(descriptionRes)
+
+    /** For manifests and the desktop app, which stay in English. */
+    val englishLabel: String get() = if (this == SMART_AUTO) "Smart compression" else "Compress all files"
 }
 
-enum class StorageFormat(val label: String, val shortLabel: String) {
-    MIRROR("Browseable Folder Mirror", "Mirror"),
-    ENCRYPTED_VAULT("AES-256 Encrypted Vault", "Encrypted")
-}
+enum class StorageFormat { MIRROR, ENCRYPTED_VAULT }
 
-enum class BackupMode(val label: String) {
-    INCREMENTAL("Incremental (new & changed)"),
-    FULL_SNAPSHOT("Full Snapshot");
+enum class BackupMode(@StringRes private val labelRes: Int) {
+    INCREMENTAL(R.string.mode_incremental),
+    FULL_SNAPSHOT(R.string.mode_full);
+
+    val label: String get() = tr(labelRes)
+
 
     companion object {
         /** Recorded for one-time backups of hand-picked items, which must not count as a full backup. */
@@ -111,35 +122,44 @@ enum class BackupMode(val label: String) {
     }
 }
 
-enum class RestoreConflictStrategy(val label: String, val description: String) {
-    SKIP_EXISTING("Skip existing", "Keep files already on this phone untouched"),
-    OVERWRITE("Overwrite", "Replace existing files with the backup copy"),
-    KEEP_BOTH("Keep both", "Save restored duplicates with a suffix")
+enum class RestoreConflictStrategy(@StringRes private val labelRes: Int, @StringRes private val descriptionRes: Int) {
+    SKIP_EXISTING(R.string.conflict_skip, R.string.conflict_skip_detail),
+    OVERWRITE(R.string.conflict_overwrite, R.string.conflict_overwrite_detail),
+    KEEP_BOTH(R.string.conflict_both, R.string.conflict_both_detail);
+
+    val label: String get() = tr(labelRes)
+    val description: String get() = tr(descriptionRes)
 }
 
-enum class BackupPhase(val label: String) {
-    IDLE("Ready"),
-    SCANNING("Scanning phone"),
-    EXPORTING_DATA("Exporting structured data"),
-    TRANSFERRING("Transferring files"),
-    VERIFYING("Verifying SHA-256"),
-    PAUSED("Paused"),
-    COMPLETED("Verified"),
-    FAILED("Failed"),
-    CANCELLED("Cancelled")
+enum class BackupPhase(@StringRes private val labelRes: Int) {
+    IDLE(R.string.phase_ready),
+    SCANNING(R.string.phase_scanning),
+    EXPORTING_DATA(R.string.phase_exporting),
+    TRANSFERRING(R.string.phase_transferring),
+    VERIFYING(R.string.phase_verifying),
+    PAUSED(R.string.phase_paused),
+    COMPLETED(R.string.status_verified),
+    FAILED(R.string.status_failed),
+    CANCELLED(R.string.status_cancelled);
+
+    val label: String get() = tr(labelRes)
 }
 
-enum class RunStatus(val label: String) {
-    VERIFIED("Verified"),
-    PARTIAL("Completed with issues"),
-    FAILED("Failed"),
-    CANCELLED("Cancelled")
+enum class RunStatus(@StringRes private val labelRes: Int) {
+    VERIFIED(R.string.status_verified),
+    PARTIAL(R.string.status_partial),
+    FAILED(R.string.status_failed),
+    CANCELLED(R.string.status_cancelled);
+
+    val label: String get() = tr(labelRes)
 }
 
-enum class RunDirection(val label: String) {
-    BACKUP("Backup"),
-    RESTORE("Restore"),
-    VERIFY("Verify")
+enum class RunDirection(@StringRes private val labelRes: Int) {
+    BACKUP(R.string.direction_backup),
+    RESTORE(R.string.direction_restore),
+    VERIFY(R.string.direction_verify);
+
+    val label: String get() = tr(labelRes)
 }
 
 data class CategoryScanSummary(
@@ -334,3 +354,4 @@ data class WiFiPortalState(
     val lastRestoreSummary: String? = null,
     val errorMessage: String? = null
 )
+

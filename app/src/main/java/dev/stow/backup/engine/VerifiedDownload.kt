@@ -1,5 +1,7 @@
 package dev.stow.backup.engine
 
+import dev.stow.backup.R
+import dev.stow.backup.util.tr
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -34,10 +36,10 @@ object VerifiedDownload {
                     onProgress(total)
                 }
             }
-            if (expectedBytes > 0 && total < expectedBytes) throw IOException("The download was cut off.")
+            if (expectedBytes > 0 && total < expectedBytes) throw IOException(tr(R.string.err_cut_off))
             if (!hex(digest).equals(expectedSha256, ignoreCase = true)) throw ChecksumMismatchException()
             dest.delete()
-            if (!part.renameTo(dest)) throw IOException("Could not save the download.")
+            if (!part.renameTo(dest)) throw IOException(tr(R.string.err_save_download))
             return dest
         } finally {
             part.delete()
@@ -61,3 +63,4 @@ object VerifiedDownload {
 
     private fun hex(digest: MessageDigest) = digest.digest().joinToString("") { "%02x".format(it) }
 }
+

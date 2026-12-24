@@ -12,6 +12,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import dev.stow.backup.MainActivity
+import dev.stow.backup.R
 import dev.stow.backup.StowApplication
 import dev.stow.backup.data.model.ActiveTransferState
 import dev.stow.backup.data.model.BackupCategory
@@ -19,6 +20,8 @@ import dev.stow.backup.data.model.BackupMode
 import dev.stow.backup.data.model.BackupPhase
 import dev.stow.backup.data.model.StorageFormat
 import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.files
+import dev.stow.backup.util.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -81,9 +84,9 @@ class BackupForegroundService : Service() {
                                 updateNotification(state)
                             }
                             postCompletionNotification(
-                                title = if (run.failedFiles == 0) "Backup verified on ${destination.name}"
-                                else "Backup finished with ${run.failedFiles} issue(s)",
-                                body = "${Formatters.count(run.totalFiles)} files · ${Formatters.bytes(run.totalBytes)} · ${Formatters.shortDigest(run.rootDigestSha256)}"
+                                title = if (run.failedFiles == 0) tr(R.string.done_ok, destination.name)
+                                else tr(R.string.done_issues, Formatters.count(run.failedFiles)),
+                                body = "${files(run.totalFiles)} · ${Formatters.bytes(run.totalBytes)} · ${Formatters.shortDigest(run.rootDigestSha256)}"
                             )
                         }
                     } finally {
@@ -142,15 +145,15 @@ class BackupForegroundService : Service() {
 
         return NotificationCompat.Builder(this, StowApplication.CHANNEL_PROGRESS)
             .setSmallIcon(android.R.drawable.stat_sys_upload)
-            .setContentTitle("Stow → ${state.destinationName.ifBlank { "Backup" }}")
+            .setContentTitle("Stow → ${state.destinationName.ifBlank { tr(R.string.direction_backup) }}")
             .setContentText(contentText)
             .setSubText(state.currentItemLabel)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openIntent)
             .setProgress(100, percent, state.totalFiles == 0)
-            .addAction(0, if (state.phase == BackupPhase.PAUSED) "Resume" else "Pause", pauseIntent)
-            .addAction(0, "Cancel", cancelIntent)
+            .addAction(0, if (state.phase == BackupPhase.PAUSED) tr(R.string.action_resume) else tr(R.string.action_pause), pauseIntent)
+            .addAction(0, tr(R.string.action_cancel), cancelIntent)
             .build()
     }
 
@@ -230,3 +233,4 @@ class BackupForegroundService : Service() {
         }
     }
 }
+
