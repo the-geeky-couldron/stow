@@ -11,14 +11,14 @@ Moving to a new phone, or starting again after a reset, is now one guided screen
 - **New permissions:** receiving SMS and MMS. They are only used while Stow is the messaging app.
 - **If Android blocks the switch,** which newer versions may do for apps installed outside an app store, open Stow's App info, tap ⋮ and choose **Allow restricted settings**.
 
-## 1.2.1
+### More of your data is kept
 
-This version fixes data that was lost when moving to a new phone. **Please make a new backup from your old phone after updating:** older backups don't contain the missing details.
+This also fixes data that was lost when moving to a new phone. **Please make a new backup from your old phone after updating:** older backups don't contain the missing details.
 
 - **Calendar on phones without one:** events were not restored, with no warning, if the new phone had no calendar set up, as on GrapheneOS. Stow now creates a calendar called "Stow" on the phone. You need a calendar app to see it.
 - **Repeating events** keep repeating. Changed and removed occurrences, all-day events, time zones and reminders are kept, and so are events that began before 1970, such as birthdays.
 - **Contacts** keep their photo, addresses, birthday and other dates, company, job title, notes, websites, nickname and custom labels.
-- **MMS:** picture and group messages are now backed up with their attachments. Like SMS, they are restored as files, because Android only lets the messaging app put messages back. RCS chats are not included.
+- **MMS:** picture and group messages are now backed up with their attachments. RCS chats are not included.
 - If Android refuses some contacts, events or calls during a restore, Stow says so and keeps a full copy in `Documents/StowRestored/`.
 
 ## 1.2.0
