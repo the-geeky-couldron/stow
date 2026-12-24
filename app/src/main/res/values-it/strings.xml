@@ -189,7 +189,7 @@
     <string name="cat_audio_sub">Musica, registrazioni vocali, podcast</string>
     <string name="cat_contacts">Contatti</string>
     <string name="cat_contacts_sub">File dei contatti (.vcf)</string>
-    <string name="cat_sms">Messaggi SMS</string>
+    <string name="cat_sms">SMS &amp; MMS</string>
     <string name="cat_sms_sub">File JSON e XML</string>
     <string name="cat_calls">Registro chiamate</string>
     <string name="cat_calls_sub">File JSON e CSV</string>
@@ -329,7 +329,7 @@
     <string name="restore_intact">Integro</string>
     <string name="restore_issues">Problemi</string>
     <string name="restore_if_exists">Se un file esiste già su questo telefono</string>
-    <string name="restore_sms_note">Tutto torna al suo posto sul telefono, tranne gli SMS. Android permette solo all\'app di messaggi predefinita di ripristinarli, quindi vengono salvati in Documents/StowRestored/.</string>
+    <string name="restore_sms_note">Tutto torna al suo posto sul telefono, tranne gli SMS/MMS. Android permette solo all\'app di messaggi predefinita di ripristinarli, quindi vengono salvati in Documents/StowRestored/.</string>
     <string name="restore_installers">File di installazione ripristinati</string>
     <string name="restore_install">Installa</string>
     <string name="restored_heading">File ripristinati su questo telefono</string>
@@ -460,6 +460,7 @@
     <string name="err_restore_failed">Ripristino non riuscito</string>
     <string name="err_no_permission">Autorizzazione non concessa</string>
     <string name="err_saved_copy">Manca il permesso di scrittura. Una copia è stata salvata in Documents/StowRestored/.</string>
+    <string name="err_import_partial">Non è stato possibile aggiungere alcune voci al telefono. Una copia completa è stata salvata in Documents/StowRestored/.</string>
     <string name="err_busy">Attendi la fine del backup o del ripristino in corso.</string>
     <string name="err_manifest">Impossibile leggere il backup</string>
     <string name="err_open_archive">Impossibile leggere il backup</string>

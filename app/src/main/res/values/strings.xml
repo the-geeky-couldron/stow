@@ -198,7 +198,7 @@
     <string name="cat_audio_sub">Music, Voice recordings, Podcasts</string>
     <string name="cat_contacts">Contacts</string>
     <string name="cat_contacts_sub">Contact file (.vcf)</string>
-    <string name="cat_sms">SMS Messages</string>
+    <string name="cat_sms">SMS &amp; MMS</string>
     <string name="cat_sms_sub">JSON and XML files</string>
     <string name="cat_calls">Call logs</string>
     <string name="cat_calls_sub">JSON and CSV files</string>
@@ -338,7 +338,7 @@
     <string name="restore_intact">Intact</string>
     <string name="restore_issues">Issues</string>
     <string name="restore_if_exists">If a file already exists on this phone</string>
-    <string name="restore_sms_note">Everything goes back to its place on your phone, except SMS. Android only allows the default messaging app to restore SMS, so they are saved in Documents/StowRestored/.</string>
+    <string name="restore_sms_note">Everything goes back to its place on your phone, except SMS/MMS. Android only allows the default messaging app to restore SMS/MMS, so they are saved in Documents/StowRestored/.</string>
     <string name="restore_installers">Restored app installers</string>
     <string name="restore_install">Install</string>
     <string name="restored_heading">Restored files on this phone</string>
@@ -469,6 +469,7 @@
     <string name="err_restore_failed">Restore failed</string>
     <string name="err_no_permission">Permission not granted</string>
     <string name="err_saved_copy">No write permission. A copy was saved to Documents/StowRestored/.</string>
+    <string name="err_import_partial">Some entries could not be added to the phone. A complete copy was saved to Documents/StowRestored/.</string>
     <string name="err_busy">Wait for the current backup or restore to finish first.</string>
     <string name="err_manifest">Could not read the backup</string>
     <string name="err_open_archive">Could not read the backup</string>

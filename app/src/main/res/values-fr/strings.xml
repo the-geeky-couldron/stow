@@ -189,7 +189,7 @@
     <string name="cat_audio_sub">Musique, enregistrements vocaux, podcasts</string>
     <string name="cat_contacts">Contacts</string>
     <string name="cat_contacts_sub">Fichier de contacts (.vcf)</string>
-    <string name="cat_sms">SMS</string>
+    <string name="cat_sms">SMS &amp; MMS</string>
     <string name="cat_sms_sub">Fichiers JSON et XML</string>
     <string name="cat_calls">Journal d\'appels</string>
     <string name="cat_calls_sub">Fichiers JSON et CSV</string>
@@ -329,7 +329,7 @@
     <string name="restore_intact">Intacte</string>
     <string name="restore_issues">Problèmes</string>
     <string name="restore_if_exists">Si un fichier existe déjà sur ce téléphone</string>
-    <string name="restore_sms_note">Tout retrouve sa place sur votre téléphone, sauf les SMS. Android n\'autorise que l\'appli de messagerie par défaut à les restaurer ; ils sont donc enregistrés dans Documents/StowRestored/.</string>
+    <string name="restore_sms_note">Tout retrouve sa place sur votre téléphone, sauf les SMS/MMS. Android n\'autorise que l\'appli de messagerie par défaut à les restaurer ; ils sont donc enregistrés dans Documents/StowRestored/.</string>
     <string name="restore_installers">Installateurs d\'applis restaurés</string>
     <string name="restore_install">Installer</string>
     <string name="restored_heading">Fichiers restaurés sur ce téléphone</string>
@@ -460,6 +460,7 @@
     <string name="err_restore_failed">Échec de la restauration</string>
     <string name="err_no_permission">Autorisation non accordée</string>
     <string name="err_saved_copy">Pas d\'autorisation d\'écriture. Une copie a été enregistrée dans Documents/StowRestored/.</string>
+    <string name="err_import_partial">Certaines entrées n’ont pas pu être ajoutées au téléphone. Une copie complète a été enregistrée dans Documents/StowRestored/.</string>
     <string name="err_busy">Attendez la fin de la sauvegarde ou de la restauration en cours.</string>
     <string name="err_manifest">Impossible de lire la sauvegarde</string>
     <string name="err_open_archive">Impossible de lire la sauvegarde</string>

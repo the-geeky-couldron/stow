@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.1
+
+This version fixes data that was lost when moving to a new phone. **Please make a new backup from your old phone after updating:** older backups don't contain the missing details.
+
+- **Calendar on phones without one:** events were not restored, with no warning, if the new phone had no calendar set up, as on GrapheneOS. Stow now creates a calendar called "Stow" on the phone. You need a calendar app to see it.
+- **Repeating events** keep repeating. Changed and removed occurrences, all-day events, time zones and reminders are kept, and so are events that began before 1970, such as birthdays.
+- **Contacts** keep their photo, addresses, birthday and other dates, company, job title, notes, websites, nickname and custom labels.
+- **MMS:** picture and group messages are now backed up with their attachments. Like SMS, they are restored as files, because Android only lets the messaging app put messages back. RCS chats are not included.
+- If Android refuses some contacts, events or calls during a restore, Stow says so and keeps a full copy in `Documents/StowRestored/`.
+
 ## 1.2.0
 
 **Please make a new backup after updating if you have ever switched from Zip to Mirror.** Earlier versions could skip files in a Mirror backup because an older Zip backup already had them. Those files are missing from the Mirror backup, even though it said "Verified". The next backup copies them. Keep your older Zip backups until then. **Restore → Verify** shows whether a backup is complete.

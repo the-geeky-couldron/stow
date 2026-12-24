@@ -182,7 +182,7 @@
     <string name="cat_audio_sub">গান, কণ্ঠ রেকর্ডিং, পডকাস্ট</string>
     <string name="cat_contacts">পরিচিতি</string>
     <string name="cat_contacts_sub">পরিচিতির ফাইল (.vcf)</string>
-    <string name="cat_sms">SMS বার্তা</string>
+    <string name="cat_sms">SMS &amp; MMS</string>
     <string name="cat_sms_sub">JSON ও XML ফাইল</string>
     <string name="cat_calls">কল লগ</string>
     <string name="cat_calls_sub">JSON ও CSV ফাইল</string>
@@ -322,7 +322,7 @@
     <string name="restore_intact">অক্ষত</string>
     <string name="restore_issues">সমস্যা</string>
     <string name="restore_if_exists">কোনো ফাইল এই ফোনে আগে থেকে থাকলে</string>
-    <string name="restore_sms_note">SMS ছাড়া সবকিছু ফোনে নিজের জায়গায় ফিরে যায়। Android শুধু ডিফল্ট মেসেজিং অ্যাপকে SMS পুনরুদ্ধার করতে দেয়, তাই সেগুলো Documents/StowRestored/-এ সেভ হয়।</string>
+    <string name="restore_sms_note">SMS/MMS ছাড়া সবকিছু ফোনে নিজের জায়গায় ফিরে যায়। Android শুধু ডিফল্ট মেসেজিং অ্যাপকে SMS/MMS পুনরুদ্ধার করতে দেয়, তাই সেগুলো Documents/StowRestored/-এ সেভ হয়।</string>
     <string name="restore_installers">পুনরুদ্ধার করা অ্যাপ ইনস্টলার</string>
     <string name="restore_install">ইনস্টল করুন</string>
     <string name="restored_heading">এই ফোনে পুনরুদ্ধার করা ফাইল</string>
@@ -453,6 +453,7 @@
     <string name="err_restore_failed">পুনরুদ্ধার ব্যর্থ হয়েছে</string>
     <string name="err_no_permission">অনুমতি দেওয়া হয়নি</string>
     <string name="err_saved_copy">লেখার অনুমতি নেই। একটি কপি Documents/StowRestored/-এ সেভ হয়েছে।</string>
+    <string name="err_import_partial">কিছু এন্ট্রি ফোনে যোগ করা যায়নি। সম্পূর্ণ কপি Documents/StowRestored/-এ সেভ করা হয়েছে।</string>
     <string name="err_busy">চলমান ব্যাকআপ বা পুনরুদ্ধার শেষ হওয়া পর্যন্ত অপেক্ষা করুন।</string>
     <string name="err_manifest">ব্যাকআপ পড়া যায়নি</string>
     <string name="err_open_archive">ব্যাকআপ পড়া যায়নি</string>

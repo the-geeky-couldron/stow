@@ -182,7 +182,7 @@
     <string name="cat_audio_sub">موسیقی، صوتی ریکارڈنگز، پوڈکاسٹ</string>
     <string name="cat_contacts">رابطے</string>
     <string name="cat_contacts_sub">رابطوں کی فائل (‎.vcf)</string>
-    <string name="cat_sms">SMS پیغامات</string>
+    <string name="cat_sms">SMS &amp; MMS</string>
     <string name="cat_sms_sub">JSON اور XML فائلیں</string>
     <string name="cat_calls">کال لاگ</string>
     <string name="cat_calls_sub">JSON اور CSV فائلیں</string>
@@ -322,7 +322,7 @@
     <string name="restore_intact">درست</string>
     <string name="restore_issues">مسائل</string>
     <string name="restore_if_exists">اگر کوئی فائل اس فون پر پہلے سے ہو</string>
-    <string name="restore_sms_note">SMS کے سوا سب کچھ فون پر اپنی جگہ واپس آ جاتا ہے۔ Android صرف ڈیفالٹ میسجنگ ایپ کو SMS بحال کرنے دیتا ہے، اس لیے وہ Documents/StowRestored/‎ میں محفوظ ہوتے ہیں۔</string>
+    <string name="restore_sms_note">SMS/MMS کے سوا سب کچھ فون پر اپنی جگہ واپس آ جاتا ہے۔ Android صرف ڈیفالٹ میسجنگ ایپ کو SMS/MMS بحال کرنے دیتا ہے، اس لیے وہ Documents/StowRestored/‎ میں محفوظ ہوتے ہیں۔</string>
     <string name="restore_installers">بحال شدہ ایپ انسٹالرز</string>
     <string name="restore_install">انسٹال کریں</string>
     <string name="restored_heading">اس فون پر بحال شدہ فائلیں</string>
@@ -453,6 +453,7 @@
     <string name="err_restore_failed">بحالی ناکام رہی</string>
     <string name="err_no_permission">اجازت نہیں ملی</string>
     <string name="err_saved_copy">لکھنے کی اجازت نہیں۔ ایک کاپی Documents/StowRestored/‎ میں محفوظ کی گئی۔</string>
+    <string name="err_import_partial">کچھ اندراجات فون میں شامل نہیں ہو سکے۔ مکمل کاپی ‎Documents/StowRestored/‎ میں محفوظ کی گئی۔</string>
     <string name="err_busy">موجودہ بیک اپ یا بحالی مکمل ہونے تک انتظار کریں۔</string>
     <string name="err_manifest">بیک اپ پڑھا نہیں جا سکا</string>
     <string name="err_open_archive">بیک اپ پڑھا نہیں جا سکا</string>

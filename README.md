@@ -109,11 +109,11 @@ Connect your Android phone over a standard **USB-C cable**—no Wi-Fi required, 
 | **Documents & Downloads** | Original files (`Documents`, `Download`) | Restored to original paths with conflict handling (`Skip existing`, `Overwrite`, `Keep both`) |
 | **Audio & Recordings** | Original files (`Music`, `Recordings`, `Podcasts`) | Restored to original paths + MediaScanner indexing |
 | **Custom Folders** | Any extra internal storage folder (WhatsApp, Telegram, etc.) | Restored to exact folder structure |
-| **Contacts** | Standard vCard 3.0 (`.vcf`) | Imported directly into Android Contacts with duplicate detection |
+| **Contacts** | Standard vCard 3.0 (`.vcf`) with photos, addresses, dates, notes and labels | Imported directly into Android Contacts with duplicate detection |
 | **Call Logs** | Structured JSON & CSV | Imported directly into Android Call Log (`WRITE_CALL_LOG`) with deduplication |
-| **Calendar Events** | Standard iCalendar (`.ics`) | Imported directly into local Android Calendar with deduplication |
+| **Calendar Events** | Standard iCalendar (`.ics`) with repeats, all-day events and reminders | Imported directly into Android Calendar with deduplication; a calendar is created if the phone has none |
 | **Installed Apps (APKs)** | Universal `.apk` **and** Play Store Split-APK bundles (`*.apks/`) | Staged in `Download/StowRestoredApks/` and installed atomically via Android's native `PackageInstaller.Session` |
-| **SMS Messages** | Readable JSON & XML transcripts | Restored cleanly to `Documents/StowRestored/` *(Android restricts direct SMS DB writes to the default messaging app)* |
+| **SMS & MMS** | Readable JSON & XML transcripts, plus MMS pictures and other attachments | Restored to `Documents/StowRestored/` *(Android only lets the default messaging app write messages)* |
 
 > **Honest non-root Android boundary:** Private `/data/data/<package>` app databases remain sandboxed by Android on non-rooted devices. Stow transparently backs up user APKs (including all split APKs) plus shared app media/folders without claiming root-only private state cloning.
 

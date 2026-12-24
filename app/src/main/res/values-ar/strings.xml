@@ -210,7 +210,7 @@
     <string name="cat_audio_sub">الموسيقى، التسجيلات الصوتية، البودكاست</string>
     <string name="cat_contacts">جهات الاتصال</string>
     <string name="cat_contacts_sub">ملف جهات الاتصال (‎.vcf)</string>
-    <string name="cat_sms">رسائل SMS</string>
+    <string name="cat_sms">SMS &amp; MMS</string>
     <string name="cat_sms_sub">ملفات JSON وXML</string>
     <string name="cat_calls">سجل المكالمات</string>
     <string name="cat_calls_sub">ملفات JSON وCSV</string>
@@ -350,7 +350,7 @@
     <string name="restore_intact">سليمة</string>
     <string name="restore_issues">مشكلات</string>
     <string name="restore_if_exists">إذا كان الملف موجودًا على هذا الهاتف</string>
-    <string name="restore_sms_note">يعود كل شيء إلى مكانه على هاتفك ما عدا رسائل SMS. لا يسمح Android باستعادتها إلا لتطبيق الرسائل الافتراضي، لذا تُحفظ في Documents/StowRestored/‎.</string>
+    <string name="restore_sms_note">يعود كل شيء إلى مكانه على هاتفك ما عدا رسائل SMS/MMS. لا يسمح Android باستعادتها إلا لتطبيق الرسائل الافتراضي، لذا تُحفظ في Documents/StowRestored/‎.</string>
     <string name="restore_installers">مثبّتات التطبيقات المستعادة</string>
     <string name="restore_install">تثبيت</string>
     <string name="restored_heading">الملفات المستعادة على هذا الهاتف</string>
@@ -481,6 +481,7 @@
     <string name="err_restore_failed">فشلت الاستعادة</string>
     <string name="err_no_permission">لم يُمنح الإذن</string>
     <string name="err_saved_copy">لا يوجد إذن بالكتابة. حُفظت نسخة في Documents/StowRestored/‎.</string>
+    <string name="err_import_partial">تعذّرت إضافة بعض العناصر إلى الهاتف. حُفظت نسخة كاملة في ‎Documents/StowRestored/‎.</string>
     <string name="err_busy">انتظر حتى تنتهي عملية النسخ أو الاستعادة الحالية.</string>
     <string name="err_manifest">تعذّرت قراءة النسخة الاحتياطية</string>
     <string name="err_open_archive">تعذّرت قراءة النسخة الاحتياطية</string>

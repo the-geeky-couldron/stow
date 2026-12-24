@@ -20,7 +20,6 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
-import java.io.RandomAccessFile
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.net.ServerSocket
@@ -384,14 +383,25 @@ class WiFiPortalServer(
         sendJson(out, json.encodeToString(resp))
     }
 
+    private fun openAt(item: ScannedFileItem, start: Long): InputStream {
+        val input = item.open()
+        var left = start
+        while (left > 0L) {
+            val skipped = input.skip(left)
+            // skip() may do nothing even when there is more, so a single byte is read to find out.
+            if (skipped > 0L) left -= skipped else if (input.read() >= 0) left-- else break
+        }
+        return input
+    }
+
     private fun handleRangeFileDownload(relativePath: String, rangeHeader: String?, out: OutputStream) {
         val item = sessionFileIndex[relativePath]
-        if (item == null || !item.file.exists()) {
+        if (item == null || (item.source == null && !item.file.exists())) {
             sendJsonError(out, 404, "File not found in active backup manifest: $relativePath")
             return
         }
         val file = item.file
-        val totalLen = file.length()
+        val totalLen = if (item.source == null) file.length() else item.sizeBytes
         var startByte = 0L
         var partial = false
 
@@ -414,7 +424,7 @@ class WiFiPortalServer(
                 append("Accept-Ranges: bytes\r\n")
                 append("Content-Length: $sendLen\r\n")
                 append("X-Stow-Total-Size: $totalLen\r\n")
-                append("X-Stow-Mtime: ${file.lastModified()}\r\n")
+                append("X-Stow-Mtime: ${if (item.source == null) file.lastModified() else item.lastModifiedMs}\r\n")
                 if (partial && totalLen > 0L) {
                     append("Content-Range: bytes $startByte-${totalLen - 1}/$totalLen\r\n")
                 }
@@ -424,13 +434,12 @@ class WiFiPortalServer(
             out.flush()
 
             if (sendLen > 0L) {
-                RandomAccessFile(file, "r").use { raf ->
-                    raf.seek(startByte)
+                openAt(item, startByte).use { input ->
                     val buf = ByteArray(64 * 1024)
                     var remaining = sendLen
                     while (remaining > 0L) {
                         val toRead = minOf(buf.size.toLong(), remaining).toInt()
-                        val n = raf.read(buf, 0, toRead)
+                        val n = input.read(buf, 0, toRead)
                         if (n <= 0) break
                         out.write(buf, 0, n)
                         remaining -= n
@@ -643,7 +652,9 @@ class WiFiPortalServer(
                             zos = zos,
                             entryPath = item.relativePath,
                             file = item.file,
-                            mode = mode
+                            mode = mode,
+                            lastModifiedMs = item.lastModifiedMs,
+                            open = item::open
                         )
                         manifestLines.appendLine("$sha  ${item.relativePath}")
                     }
@@ -677,6 +688,19 @@ class WiFiPortalServer(
                     exporter.exportSms(jf, xf)
                     list += ScannedFileItem(cat, jf, "Messages/sms_messages.json", jf.length(), jf.lastModified())
                     list += ScannedFileItem(cat, xf, "Messages/sms_messages.xml", xf.length(), xf.lastModified())
+                    val problems = mutableListOf<String>()
+                    runCatching {
+                        val mf = File(staging, "mms_messages.json")
+                        val attachments = exporter.exportMms(mf) { problems += it }
+                        list += ScannedFileItem(cat, mf, "Messages/mms_messages.json", mf.length(), mf.lastModified())
+                        list += attachments
+                    }.onFailure { problems += "Messages/MMS" }
+                    // The computer has no other way to learn that something is missing.
+                    if (problems.isNotEmpty()) {
+                        val pf = File(staging, "mms_not_saved.txt")
+                        pf.writeText("Stow could not read these from the phone:\n" + problems.joinToString("\n") + "\n")
+                        list += ScannedFileItem(cat, pf, "Messages/mms_not_saved.txt", pf.length(), pf.lastModified())
+                    }
                 }
                 BackupCategory.CALL_LOGS -> if (perms.hasCallLogs) {
                     val jf = File(staging, "call_logs.json")

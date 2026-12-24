@@ -175,7 +175,7 @@
     <string name="cat_audio_sub">音楽、ボイスメモ、ポッドキャスト</string>
     <string name="cat_contacts">連絡先</string>
     <string name="cat_contacts_sub">連絡先ファイル（.vcf）</string>
-    <string name="cat_sms">SMS メッセージ</string>
+    <string name="cat_sms">SMS &amp; MMS</string>
     <string name="cat_sms_sub">JSON と XML ファイル</string>
     <string name="cat_calls">通話履歴</string>
     <string name="cat_calls_sub">JSON と CSV ファイル</string>
@@ -315,7 +315,7 @@
     <string name="restore_intact">正常</string>
     <string name="restore_issues">問題あり</string>
     <string name="restore_if_exists">同じファイルがこのスマホにある場合</string>
-    <string name="restore_sms_note">SMS 以外はすべてスマホの元の場所に戻ります。SMS の復元は既定のメッセージアプリにしか許可されていないため、Documents/StowRestored/ に保存されます。</string>
+    <string name="restore_sms_note">SMS/MMS 以外はすべてスマホの元の場所に戻ります。SMS/MMS の復元は既定のメッセージアプリにしか許可されていないため、Documents/StowRestored/ に保存されます。</string>
     <string name="restore_installers">復元したアプリのインストーラー</string>
     <string name="restore_install">インストール</string>
     <string name="restored_heading">このスマホに復元したファイル</string>
@@ -446,6 +446,7 @@
     <string name="err_restore_failed">復元に失敗しました</string>
     <string name="err_no_permission">許可されていません</string>
     <string name="err_saved_copy">書き込み権限がありません。コピーを Documents/StowRestored/ に保存しました。</string>
+    <string name="err_import_partial">一部の項目をスマホに追加できませんでした。完全なコピーを Documents/StowRestored/ に保存しました。</string>
     <string name="err_busy">実行中のバックアップまたは復元が終わるまでお待ちください。</string>
     <string name="err_manifest">バックアップを読み取れませんでした</string>
     <string name="err_open_archive">バックアップを読み取れませんでした</string>

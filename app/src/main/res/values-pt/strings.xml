@@ -189,7 +189,7 @@
     <string name="cat_audio_sub">Música, gravações de voz, podcasts</string>
     <string name="cat_contacts">Contatos</string>
     <string name="cat_contacts_sub">Arquivo de contatos (.vcf)</string>
-    <string name="cat_sms">Mensagens SMS</string>
+    <string name="cat_sms">SMS &amp; MMS</string>
     <string name="cat_sms_sub">Arquivos JSON e XML</string>
     <string name="cat_calls">Registro de chamadas</string>
     <string name="cat_calls_sub">Arquivos JSON e CSV</string>
@@ -329,7 +329,7 @@
     <string name="restore_intact">Íntegro</string>
     <string name="restore_issues">Problemas</string>
     <string name="restore_if_exists">Se um arquivo já existir neste telefone</string>
-    <string name="restore_sms_note">Tudo volta ao seu lugar no telefone, exceto os SMS. O Android só permite que o app de mensagens padrão os restaure, então eles são salvos em Documents/StowRestored/.</string>
+    <string name="restore_sms_note">Tudo volta ao seu lugar no telefone, exceto os SMS/MMS. O Android só permite que o app de mensagens padrão os restaure, então eles são salvos em Documents/StowRestored/.</string>
     <string name="restore_installers">Instaladores de apps restaurados</string>
     <string name="restore_install">Instalar</string>
     <string name="restored_heading">Arquivos restaurados neste telefone</string>
@@ -460,6 +460,7 @@
     <string name="err_restore_failed">A restauração falhou</string>
     <string name="err_no_permission">Permissão não concedida</string>
     <string name="err_saved_copy">Sem permissão de gravação. Uma cópia foi salva em Documents/StowRestored/.</string>
+    <string name="err_import_partial">Não foi possível adicionar alguns itens ao celular. Uma cópia completa foi salva em Documents/StowRestored/.</string>
     <string name="err_busy">Aguarde o backup ou a restauração atual terminar.</string>
     <string name="err_manifest">Não foi possível ler o backup</string>
     <string name="err_open_archive">Não foi possível ler o backup</string>

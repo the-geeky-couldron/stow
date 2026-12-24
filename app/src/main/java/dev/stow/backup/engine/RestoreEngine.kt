@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Environment
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import dev.stow.backup.R
 import dev.stow.backup.data.db.BackupIssueEntity
@@ -306,6 +307,18 @@ class RestoreEngine(
             trackedRestoredFiles += row
         }
 
+        val storageRoot = Environment.getExternalStorageDirectory()
+
+        /** Keeps data that Android wouldn't take in as a file, so nothing is lost, and reports it. */
+        fun saveCopy(data: File, savedAs: String, categoryId: String, path: String, @StringRes problem: Int) {
+            val copy = File(storageRoot, "Documents/StowRestored/${snapshot.snapshotId}/$savedAs")
+            copy.parentFile?.mkdirs()
+            data.copyTo(copy, overwrite = true)
+            restoredPathsToScan += copy.absolutePath
+            trackRestoredFile(copy, categoryId)
+            issues += ManifestIssue(categoryId, path, tr(problem))
+        }
+
         _restoreState.value = ActiveTransferState(
             jobId = jobId,
             direction = RunDirection.RESTORE,
@@ -318,7 +331,6 @@ class RestoreEngine(
         )
 
         val tempDir = File(context.cacheDir, "stow_restore_$jobId").apply { mkdirs() }
-        val storageRoot = Environment.getExternalStorageDirectory()
 
         try {
             BackupSinkFactory.open(context, destination).use { sink ->
@@ -355,39 +367,35 @@ class RestoreEngine(
                             BackupCategory.CONTACTS -> {
                                 val vcf = File(tempDir, "restore_contacts.vcf")
                                 writeAndVerifyEntry(input, vcf, entry.encrypted, entry.sha256, entry.lastModifiedMs, passphrase)
-                                if (hasPerm(Manifest.permission.WRITE_CONTACTS)) {
-                                    contactsImported += exporter.importContactsVcf(vcf, skipDuplicates = skipDupStructured)
-                                    copiedFiles++
+                                val problem = if (hasPerm(Manifest.permission.WRITE_CONTACTS)) {
+                                    val result = exporter.importContactsVcf(vcf, skipDuplicates = skipDupStructured)
+                                    contactsImported += result.imported
+                                    if (result.failed > 0) R.string.err_import_partial else null
                                 } else {
-                                    val copyDest = File(storageRoot, "Documents/StowRestored/${snapshot.snapshotId}/Contacts/contacts.vcf")
-                                    copyDest.parentFile?.mkdirs()
-                                    vcf.copyTo(copyDest, overwrite = true)
-                                    restoredPathsToScan += copyDest.absolutePath
-                                    trackRestoredFile(copyDest, cat.id)
-                                    issues += ManifestIssue(cat.id, cleanRel, tr(R.string.err_saved_copy))
+                                    R.string.err_saved_copy
                                 }
+                                if (problem == null) copiedFiles++ else saveCopy(vcf, "Contacts/contacts.vcf", cat.id, cleanRel, problem)
                             }
                             BackupCategory.CALENDAR -> {
                                 val ics = File(tempDir, "restore_calendar.ics")
                                 writeAndVerifyEntry(input, ics, entry.encrypted, entry.sha256, entry.lastModifiedMs, passphrase)
-                                if (hasPerm(Manifest.permission.WRITE_CALENDAR)) {
-                                    calendarImported += exporter.importCalendarIcs(ics, skipDuplicates = skipDupStructured)
-                                    copiedFiles++
+                                val problem = if (hasPerm(Manifest.permission.WRITE_CALENDAR)) {
+                                    val result = exporter.importCalendarIcs(ics, skipDuplicates = skipDupStructured)
+                                    calendarImported += result.imported
+                                    if (result.failed > 0) R.string.err_import_partial else null
                                 } else {
-                                    val copyDest = File(storageRoot, "Documents/StowRestored/${snapshot.snapshotId}/Calendar/calendar.ics")
-                                    copyDest.parentFile?.mkdirs()
-                                    ics.copyTo(copyDest, overwrite = true)
-                                    restoredPathsToScan += copyDest.absolutePath
-                                    trackRestoredFile(copyDest, cat.id)
-                                    issues += ManifestIssue(cat.id, cleanRel, tr(R.string.err_saved_copy))
+                                    R.string.err_saved_copy
                                 }
+                                if (problem == null) copiedFiles++ else saveCopy(ics, "Calendar/calendar.ics", cat.id, cleanRel, problem)
                             }
                             BackupCategory.CALL_LOGS -> {
                                 if (cleanRel.endsWith(".json", ignoreCase = true) && hasPerm(Manifest.permission.WRITE_CALL_LOG)) {
                                     val jsonF = File(tempDir, "restore_call_logs.json")
                                     writeAndVerifyEntry(input, jsonF, entry.encrypted, entry.sha256, entry.lastModifiedMs, passphrase)
-                                    callLogsImported += exporter.importCallLogsJson(jsonF, skipDuplicates = skipDupStructured)
-                                    copiedFiles++
+                                    val result = exporter.importCallLogsJson(jsonF, skipDuplicates = skipDupStructured)
+                                    callLogsImported += result.imported
+                                    if (result.failed == 0) copiedFiles++
+                                    else saveCopy(jsonF, "CallLogs/call_logs.json", cat.id, cleanRel, R.string.err_import_partial)
                                 } else {
                                     val dest = resolveTargetFile(
                                         File(storageRoot, "Documents/StowRestored/${snapshot.snapshotId}/$cleanRel"),
@@ -622,6 +630,16 @@ class RestoreEngine(
             )
         }
 
+        /** Keeps data that Android wouldn't take in as a file, so nothing is lost, and reports it. */
+        fun saveCopy(data: File, savedAs: String, categoryId: String, path: String, @StringRes problem: Int) {
+            val copy = File(storageRoot, "Documents/StowRestored/$snapshotId/$savedAs")
+            copy.parentFile?.mkdirs()
+            data.copyTo(copy, overwrite = true)
+            restoredPathsToScan += copy.absolutePath
+            trackRestoredFile(copy, categoryId)
+            issues += ManifestIssue(categoryId, path, tr(problem))
+        }
+
         fun emitStreamProgress(force: Boolean = false) {
             val now = System.currentTimeMillis()
             if (!force && now - lastEmitMs < 200L) return
@@ -694,40 +712,36 @@ class RestoreEngine(
                                     val tmp = File(tempDir, "contacts.vcf")
                                     val (len, sha) = copyZipEntryAndVerify(zis, tmp, mtime, expectedSha)
                                     totalExtractedBytes += len; hashes += "$name:$sha"
-                                    if (hasPerm(Manifest.permission.WRITE_CONTACTS)) {
-                                        contactsImported += exporter.importContactsVcf(tmp, skipDuplicates = skipDupStructured)
-                                        copiedFiles++
+                                    val problem = if (hasPerm(Manifest.permission.WRITE_CONTACTS)) {
+                                        val result = exporter.importContactsVcf(tmp, skipDuplicates = skipDupStructured)
+                                        contactsImported += result.imported
+                                        if (result.failed > 0) R.string.err_import_partial else null
                                     } else {
-                                        val copyDest = File(storageRoot, "Documents/StowRestored/$snapshotId/$name")
-                                        copyDest.parentFile?.mkdirs()
-                                        tmp.copyTo(copyDest, overwrite = true)
-                                        restoredPathsToScan += copyDest.absolutePath
-                                        trackRestoredFile(copyDest, BackupCategory.CONTACTS.id)
-                                        copiedFiles++
+                                        R.string.err_saved_copy
                                     }
+                                    if (problem == null) copiedFiles++ else saveCopy(tmp, name, BackupCategory.CONTACTS.id, name, problem)
                                 }
                                 name.startsWith("${BackupCategory.CALENDAR.folderName}/") && name.endsWith(".ics", true) -> {
                                     val tmp = File(tempDir, "calendar.ics")
                                     val (len, sha) = copyZipEntryAndVerify(zis, tmp, mtime, expectedSha)
                                     totalExtractedBytes += len; hashes += "$name:$sha"
-                                    if (hasPerm(Manifest.permission.WRITE_CALENDAR)) {
-                                        calendarImported += exporter.importCalendarIcs(tmp, skipDuplicates = skipDupStructured)
-                                        copiedFiles++
+                                    val problem = if (hasPerm(Manifest.permission.WRITE_CALENDAR)) {
+                                        val result = exporter.importCalendarIcs(tmp, skipDuplicates = skipDupStructured)
+                                        calendarImported += result.imported
+                                        if (result.failed > 0) R.string.err_import_partial else null
                                     } else {
-                                        val copyDest = File(storageRoot, "Documents/StowRestored/$snapshotId/$name")
-                                        copyDest.parentFile?.mkdirs()
-                                        tmp.copyTo(copyDest, overwrite = true)
-                                        restoredPathsToScan += copyDest.absolutePath
-                                        trackRestoredFile(copyDest, BackupCategory.CALENDAR.id)
-                                        copiedFiles++
+                                        R.string.err_saved_copy
                                     }
+                                    if (problem == null) copiedFiles++ else saveCopy(tmp, name, BackupCategory.CALENDAR.id, name, problem)
                                 }
                                 name.startsWith("${BackupCategory.CALL_LOGS.folderName}/") && name.endsWith(".json", true) && hasPerm(Manifest.permission.WRITE_CALL_LOG) -> {
                                     val tmp = File(tempDir, "call_logs.json")
                                     val (len, sha) = copyZipEntryAndVerify(zis, tmp, mtime, expectedSha)
                                     totalExtractedBytes += len; hashes += "$name:$sha"
-                                    callLogsImported += exporter.importCallLogsJson(tmp, skipDuplicates = skipDupStructured)
-                                    copiedFiles++
+                                    val result = exporter.importCallLogsJson(tmp, skipDuplicates = skipDupStructured)
+                                    callLogsImported += result.imported
+                                    if (result.failed == 0) copiedFiles++
+                                    else saveCopy(tmp, name, BackupCategory.CALL_LOGS.id, name, R.string.err_import_partial)
                                 }
                                 name.startsWith("${BackupCategory.SMS.folderName}/") || name.startsWith("${BackupCategory.CALL_LOGS.folderName}/") -> {
                                     val dest = resolveTargetFile(File(storageRoot, "Documents/StowRestored/$snapshotId/$name"), conflictStrategy)
@@ -954,30 +968,32 @@ class RestoreEngine(
                 }
             }
             try {
-                when {
+                val result = when {
                     isContacts && hasPerm(Manifest.permission.WRITE_CONTACTS) ->
                         exporter.importContactsVcf(tmp, skipDuplicates = skipDupStructured)
                     isCalendar && hasPerm(Manifest.permission.WRITE_CALENDAR) ->
                         exporter.importCalendarIcs(tmp, skipDuplicates = skipDupStructured)
                     isCallLogsJson ->
                         exporter.importCallLogsJson(tmp, skipDuplicates = skipDupStructured)
-                    else -> {
-                        val fallback = resolveCanonicalRestoreTarget(storageRoot, cleanName)
-                        fallback.parentFile?.mkdirs()
-                        tmp.copyTo(fallback, overwrite = true)
-                        database.restoredFileDao().upsertAll(
-                            listOf(
-                                RestoredFileEntity(
-                                    runId = jobId,
-                                    snapshotId = "resumable",
-                                    categoryId = BackupCategory.entries.firstOrNull { it.folderName == topFolder }?.id ?: "files",
-                                    absolutePath = fallback.absolutePath,
-                                    sizeBytes = fallback.length()
-                                )
+                    else -> null
+                }
+                // Whatever Android wouldn't take in is kept as a file instead.
+                if (result == null || result.failed > 0) {
+                    val fallback = resolveCanonicalRestoreTarget(storageRoot, cleanName)
+                    fallback.parentFile?.mkdirs()
+                    tmp.copyTo(fallback, overwrite = true)
+                    database.restoredFileDao().upsertAll(
+                        listOf(
+                            RestoredFileEntity(
+                                runId = jobId,
+                                snapshotId = "resumable",
+                                categoryId = BackupCategory.entries.firstOrNull { it.folderName == topFolder }?.id ?: "files",
+                                absolutePath = fallback.absolutePath,
+                                sizeBytes = fallback.length()
                             )
                         )
-                        MediaScannerConnection.scanFile(context, arrayOf(fallback.absolutePath), null, null)
-                    }
+                    )
+                    MediaScannerConnection.scanFile(context, arrayOf(fallback.absolutePath), null, null)
                 }
             } finally {
                 tmp.delete()

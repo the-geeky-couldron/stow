@@ -175,7 +175,7 @@
     <string name="cat_audio_sub">Nhạc, ghi âm, podcast</string>
     <string name="cat_contacts">Danh bạ</string>
     <string name="cat_contacts_sub">Tệp danh bạ (.vcf)</string>
-    <string name="cat_sms">Tin nhắn SMS</string>
+    <string name="cat_sms">SMS &amp; MMS</string>
     <string name="cat_sms_sub">Tệp JSON và XML</string>
     <string name="cat_calls">Nhật ký cuộc gọi</string>
     <string name="cat_calls_sub">Tệp JSON và CSV</string>
@@ -315,7 +315,7 @@
     <string name="restore_intact">Nguyên vẹn</string>
     <string name="restore_issues">Có vấn đề</string>
     <string name="restore_if_exists">Nếu tệp đã có trên điện thoại này</string>
-    <string name="restore_sms_note">Mọi thứ trở về đúng chỗ trên điện thoại, trừ SMS. Android chỉ cho ứng dụng nhắn tin mặc định khôi phục SMS, nên chúng được lưu trong Documents/StowRestored/.</string>
+    <string name="restore_sms_note">Mọi thứ trở về đúng chỗ trên điện thoại, trừ SMS/MMS. Android chỉ cho ứng dụng nhắn tin mặc định khôi phục SMS/MMS, nên chúng được lưu trong Documents/StowRestored/.</string>
     <string name="restore_installers">Tệp cài đặt ứng dụng đã khôi phục</string>
     <string name="restore_install">Cài đặt</string>
     <string name="restored_heading">Tệp đã khôi phục trên điện thoại này</string>
@@ -446,6 +446,7 @@
     <string name="err_restore_failed">Khôi phục thất bại</string>
     <string name="err_no_permission">Chưa được cấp quyền</string>
     <string name="err_saved_copy">Không có quyền ghi. Một bản sao đã được lưu trong Documents/StowRestored/.</string>
+    <string name="err_import_partial">Không thể thêm một số mục vào điện thoại. Bản sao đầy đủ đã được lưu vào Documents/StowRestored/.</string>
     <string name="err_busy">Hãy đợi lần sao lưu hoặc khôi phục hiện tại hoàn tất.</string>
     <string name="err_manifest">Không đọc được bản sao lưu</string>
     <string name="err_open_archive">Không đọc được bản sao lưu</string>

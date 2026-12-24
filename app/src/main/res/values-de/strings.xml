@@ -182,7 +182,7 @@
     <string name="cat_audio_sub">Musik, Sprachaufnahmen, Podcasts</string>
     <string name="cat_contacts">Kontakte</string>
     <string name="cat_contacts_sub">Kontaktdatei (.vcf)</string>
-    <string name="cat_sms">SMS-Nachrichten</string>
+    <string name="cat_sms">SMS &amp; MMS</string>
     <string name="cat_sms_sub">JSON- und XML-Dateien</string>
     <string name="cat_calls">Anrufliste</string>
     <string name="cat_calls_sub">JSON- und CSV-Dateien</string>
@@ -322,7 +322,7 @@
     <string name="restore_intact">Intakt</string>
     <string name="restore_issues">Probleme</string>
     <string name="restore_if_exists">Wenn eine Datei schon auf diesem Handy ist</string>
-    <string name="restore_sms_note">Alles kommt an seinen Platz auf dem Handy zurück, außer SMS. Android erlaubt das nur der Standard-SMS-App, daher werden sie in Documents/StowRestored/ gespeichert.</string>
+    <string name="restore_sms_note">Alles kommt an seinen Platz auf dem Handy zurück, außer SMS/MMS. Android erlaubt das nur der Standard-SMS-App, daher werden sie in Documents/StowRestored/ gespeichert.</string>
     <string name="restore_installers">Wiederhergestellte App-Installationsdateien</string>
     <string name="restore_install">Installieren</string>
     <string name="restored_heading">Wiederhergestellte Dateien auf diesem Handy</string>
@@ -453,6 +453,7 @@
     <string name="err_restore_failed">Wiederherstellung fehlgeschlagen</string>
     <string name="err_no_permission">Berechtigung nicht erteilt</string>
     <string name="err_saved_copy">Keine Schreibberechtigung. Eine Kopie liegt in Documents/StowRestored/.</string>
+    <string name="err_import_partial">Einige Einträge konnten nicht zum Handy hinzugefügt werden. Eine vollständige Kopie liegt in Documents/StowRestored/.</string>
     <string name="err_busy">Warte, bis das laufende Backup oder die Wiederherstellung fertig ist.</string>
     <string name="err_manifest">Das Backup konnte nicht gelesen werden</string>
     <string name="err_open_archive">Das Backup konnte nicht gelesen werden</string>

@@ -196,7 +196,7 @@
     <string name="cat_audio_sub">Музыка, диктофонные записи, подкасты</string>
     <string name="cat_contacts">Контакты</string>
     <string name="cat_contacts_sub">Файл контактов (.vcf)</string>
-    <string name="cat_sms">Сообщения SMS</string>
+    <string name="cat_sms">SMS &amp; MMS</string>
     <string name="cat_sms_sub">Файлы JSON и XML</string>
     <string name="cat_calls">Журнал звонков</string>
     <string name="cat_calls_sub">Файлы JSON и CSV</string>
@@ -336,7 +336,7 @@
     <string name="restore_intact">Цела</string>
     <string name="restore_issues">Проблемы</string>
     <string name="restore_if_exists">Если файл уже есть на этом телефоне</string>
-    <string name="restore_sms_note">Всё возвращается на свои места, кроме SMS. Android разрешает восстанавливать их только основному приложению для SMS, поэтому они сохраняются в Documents/StowRestored/.</string>
+    <string name="restore_sms_note">Всё возвращается на свои места, кроме SMS/MMS. Android разрешает восстанавливать их только основному приложению для SMS, поэтому они сохраняются в Documents/StowRestored/.</string>
     <string name="restore_installers">Восстановленные установщики приложений</string>
     <string name="restore_install">Установить</string>
     <string name="restored_heading">Восстановленные файлы на этом телефоне</string>
@@ -467,6 +467,7 @@
     <string name="err_restore_failed">Восстановление не удалось</string>
     <string name="err_no_permission">Разрешение не выдано</string>
     <string name="err_saved_copy">Нет разрешения на запись. Файл сохранён в Documents/StowRestored/.</string>
+    <string name="err_import_partial">Некоторые записи не удалось добавить на телефон. Полная копия сохранена в Documents/StowRestored/.</string>
     <string name="err_busy">Дождитесь окончания текущего копирования или восстановления.</string>
     <string name="err_manifest">Не удалось прочитать копию</string>
     <string name="err_open_archive">Не удалось прочитать копию</string>

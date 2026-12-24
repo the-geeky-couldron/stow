@@ -175,7 +175,7 @@
     <string name="cat_audio_sub">Musik, rekaman suara, podcast</string>
     <string name="cat_contacts">Kontak</string>
     <string name="cat_contacts_sub">File kontak (.vcf)</string>
-    <string name="cat_sms">Pesan SMS</string>
+    <string name="cat_sms">SMS &amp; MMS</string>
     <string name="cat_sms_sub">File JSON dan XML</string>
     <string name="cat_calls">Log panggilan</string>
     <string name="cat_calls_sub">File JSON dan CSV</string>
@@ -315,7 +315,7 @@
     <string name="restore_intact">Utuh</string>
     <string name="restore_issues">Masalah</string>
     <string name="restore_if_exists">Jika file sudah ada di ponsel ini</string>
-    <string name="restore_sms_note">Semua kembali ke tempatnya di ponsel, kecuali SMS. Android hanya mengizinkan aplikasi SMS bawaan memulihkannya, jadi SMS disimpan di Documents/StowRestored/.</string>
+    <string name="restore_sms_note">Semua kembali ke tempatnya di ponsel, kecuali SMS/MMS. Android hanya mengizinkan aplikasi SMS bawaan memulihkannya, jadi SMS/MMS disimpan di Documents/StowRestored/.</string>
     <string name="restore_installers">Pemasang aplikasi yang dipulihkan</string>
     <string name="restore_install">Pasang</string>
     <string name="restored_heading">File hasil pemulihan di ponsel ini</string>
@@ -446,6 +446,7 @@
     <string name="err_restore_failed">Pemulihan gagal</string>
     <string name="err_no_permission">Izin tidak diberikan</string>
     <string name="err_saved_copy">Tidak ada izin menulis. Salinannya disimpan di Documents/StowRestored/.</string>
+    <string name="err_import_partial">Beberapa entri tidak dapat ditambahkan ke ponsel. Salinan lengkap disimpan di Documents/StowRestored/.</string>
     <string name="err_busy">Tunggu cadangan atau pemulihan yang sedang berjalan selesai.</string>
     <string name="err_manifest">Tidak bisa membaca cadangan</string>
     <string name="err_open_archive">Tidak bisa membaca cadangan</string>

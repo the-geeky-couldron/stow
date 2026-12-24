@@ -182,7 +182,7 @@
     <string name="cat_audio_sub">संगीत, आवाजाचे रेकॉर्डिंग, पॉडकास्ट</string>
     <string name="cat_contacts">संपर्क</string>
     <string name="cat_contacts_sub">संपर्क फाइल (.vcf)</string>
-    <string name="cat_sms">SMS संदेश</string>
+    <string name="cat_sms">SMS &amp; MMS</string>
     <string name="cat_sms_sub">JSON आणि XML फायली</string>
     <string name="cat_calls">कॉल लॉग</string>
     <string name="cat_calls_sub">JSON आणि CSV फायली</string>
@@ -322,7 +322,7 @@
     <string name="restore_intact">सुस्थितीत</string>
     <string name="restore_issues">समस्या</string>
     <string name="restore_if_exists">एखादी फाइल या फोनवर आधीच असल्यास</string>
-    <string name="restore_sms_note">SMS सोडून सर्व काही फोनवर आपापल्या जागी परत येते. Android फक्त डीफॉल्ट मेसेजिंग अ‍ॅपलाच SMS रिस्टोअर करू देते, म्हणून ते Documents/StowRestored/ मध्ये सेव्ह होतात.</string>
+    <string name="restore_sms_note">SMS/MMS सोडून सर्व काही फोनवर आपापल्या जागी परत येते. Android फक्त डीफॉल्ट मेसेजिंग अ‍ॅपलाच SMS/MMS रिस्टोअर करू देते, म्हणून ते Documents/StowRestored/ मध्ये सेव्ह होतात.</string>
     <string name="restore_installers">रिस्टोअर केलेले अ‍ॅप इंस्टॉलर</string>
     <string name="restore_install">इंस्टॉल करा</string>
     <string name="restored_heading">या फोनवर रिस्टोअर केलेल्या फायली</string>
@@ -453,6 +453,7 @@
     <string name="err_restore_failed">रिस्टोअर अयशस्वी</string>
     <string name="err_no_permission">परवानगी दिलेली नाही</string>
     <string name="err_saved_copy">लिहिण्याची परवानगी नाही. एक कॉपी Documents/StowRestored/ मध्ये सेव्ह केली.</string>
+    <string name="err_import_partial">काही नोंदी फोनमध्ये जोडता आल्या नाहीत. पूर्ण प्रत Documents/StowRestored/ मध्ये सेव्ह केली.</string>
     <string name="err_busy">सध्याचे बॅकअप किंवा रिस्टोअर पूर्ण होईपर्यंत थांबा.</string>
     <string name="err_manifest">बॅकअप वाचता आला नाही</string>
     <string name="err_open_archive">बॅकअप वाचता आला नाही</string>
