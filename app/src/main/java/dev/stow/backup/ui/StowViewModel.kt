@@ -6,6 +6,7 @@ import android.os.Environment
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.stow.backup.BuildConfig
+import dev.stow.backup.R
 import dev.stow.backup.StowApplication
 import dev.stow.backup.engine.ApkInstaller
 import dev.stow.backup.engine.AppUpdateInfo
@@ -35,6 +36,7 @@ import dev.stow.backup.engine.BackupForegroundService
 import dev.stow.backup.engine.BackupSelection
 import dev.stow.backup.engine.PickerItem
 import dev.stow.backup.engine.PickerTree
+import dev.stow.backup.engine.SnapshotCleanup
 import dev.stow.backup.engine.BackupSinkFactory
 import dev.stow.backup.engine.ScheduledBackupWorker
 import kotlinx.coroutines.Dispatchers
@@ -80,7 +82,8 @@ data class StowUiState(
     val networkTestStatus: String? = null,
     val isTestingNetwork: Boolean = false,
     /** Everything on the phone that can be picked for a backup; null until it has been read. */
-    val backupItems: List<PickerItem>? = null
+    val backupItems: List<PickerItem>? = null,
+    val isDeletingSnapshot: Boolean = false
 ) {
     val selectedDestination: BackupDestination?
         get() = destinations.firstOrNull { it.id == settings.selectedDestinationId }
@@ -589,6 +592,34 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             )
+        }
+    }
+
+    fun deleteSnapshot(destination: BackupDestination, snapshot: SnapshotSummary) {
+        if (_uiState.value.isDeletingSnapshot) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDeletingSnapshot = true) }
+            val result = container.restoreEngine.deleteSnapshot(destination, snapshot)
+            _uiState.update { it.copy(isDeletingSnapshot = false) }
+            val app = getApplication<Application>()
+            _messages.tryEmit(
+                result.fold(
+                    onSuccess = { check ->
+                        when (check) {
+                            SnapshotCleanup.Check.Safe -> app.getString(R.string.snapshot_deleted)
+                            is SnapshotCleanup.Check.NeededBy -> app.resources.getQuantityString(
+                                R.plurals.snapshot_needed, check.snapshotIds.size, check.snapshotIds.size
+                            )
+                            is SnapshotCleanup.Check.Unreadable ->
+                                app.getString(R.string.snapshot_unreadable, check.snapshotId)
+                            SnapshotCleanup.Check.NotABackup -> app.getString(R.string.snapshot_not_deletable)
+                        }
+                    },
+                    onFailure = { app.getString(R.string.snapshot_delete_failed, it.message.orEmpty()) }
+                )
+            )
+            loadSnapshotsForDestination(destination)
+            refreshDeviceState()
         }
     }
 

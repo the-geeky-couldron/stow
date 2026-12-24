@@ -24,6 +24,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.FolderZip
@@ -67,6 +68,7 @@ import dev.stow.backup.data.model.SnapshotSummary
 import dev.stow.backup.R
 import dev.stow.backup.engine.PickerTree
 import dev.stow.backup.engine.RestoredAppPackage
+import dev.stow.backup.engine.SnapshotCleanup
 import dev.stow.backup.ui.StowUiState
 import dev.stow.backup.ui.components.ActiveTransferBanner
 import dev.stow.backup.ui.components.ItemPicker
@@ -92,6 +94,7 @@ fun RestoreScreen(
     onReloadSnapshots: () -> Unit,
     onVerifySnapshot: (BackupDestination, SnapshotSummary, String?) -> Unit,
     onStartRestore: (BackupDestination, SnapshotSummary, Set<BackupCategory>, RestoreConflictStrategy, String?, Set<String>?) -> Unit,
+    onDeleteSnapshot: (BackupDestination, SnapshotSummary) -> Unit,
     onCancelRestore: () -> Unit,
     onDismissRestoreStatus: () -> Unit,
     onDeleteAllRestoredFiles: () -> Unit,
@@ -103,6 +106,7 @@ fun RestoreScreen(
     var conflictStrategy by remember { mutableStateOf(RestoreConflictStrategy.SKIP_EXISTING) }
     var pendingAction by remember { mutableStateOf<String?>(null) } // "verify" or "restore"
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var snapshotToDelete by remember { mutableStateOf<SnapshotSummary?>(null) }
     var showFilePicker by remember { mutableStateOf(false) }
     var pickedPaths by remember { mutableStateOf<Set<String>?>(null) }
 
@@ -295,6 +299,15 @@ fun RestoreScreen(
                                         style = StowMonoLabel,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                    snap.manifest?.let { manifest ->
+                                        Text(
+                                            text = stringResource(
+                                                R.string.snapshot_uses, Formatters.bytes(SnapshotCleanup.storedBytes(manifest))
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                                 if (snap.encrypted) {
                                     Spacer(Modifier.width(8.dp))
@@ -303,6 +316,18 @@ fun RestoreScreen(
                                         contentDescription = "Encrypted snapshot",
                                         tint = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                IconButton(
+                                    enabled = !state.isDeletingSnapshot && !state.activeTransfer.isActive &&
+                                        !state.activeRestore.isActive && !state.isAuditing,
+                                    onClick = { snapshotToDelete = snap }
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.DeleteOutline,
+                                        contentDescription = stringResource(
+                                            R.string.snapshot_delete_named, Formatters.timestamp(snap.createdAtEpochMs)
+                                        )
                                     )
                                 }
                             }
@@ -676,6 +701,51 @@ fun RestoreScreen(
                 }
             }
         }
+    }
+
+    val doomed = snapshotToDelete
+    if (doomed != null && activeDest != null) {
+        AlertDialog(
+            onDismissRequest = { snapshotToDelete = null },
+            icon = {
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+            },
+            title = { Text(stringResource(R.string.snapshot_delete_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        stringResource(
+                            R.string.snapshot_delete_body,
+                            Formatters.timestamp(doomed.createdAtEpochMs),
+                            Formatters.bytes(doomed.manifest?.let(SnapshotCleanup::storedBytes) ?: doomed.archivedBytes),
+                            activeDest.name
+                        )
+                    )
+                    if (state.discoveredSnapshots.size == 1) {
+                        Text(
+                            stringResource(R.string.snapshot_delete_last),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        snapshotToDelete = null
+                        onDeleteSnapshot(activeDest, doomed)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) { Text(stringResource(R.string.snapshot_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { snapshotToDelete = null }) { Text(stringResource(R.string.action_cancel)) }
+            }
+        )
     }
 
     if (showDeleteConfirm) {

@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -93,6 +94,11 @@ class BackupEngine(
     suspend fun runBackup(
         request: BackupRequest,
         onNotificationUpdate: ((ActiveTransferState) -> Unit)? = null
+    ): BackupRunEntity = SnapshotCleanup.destinationLock.withLock { runLocked(request, onNotificationUpdate) }
+
+    private suspend fun runLocked(
+        request: BackupRequest,
+        onNotificationUpdate: ((ActiveTransferState) -> Unit)?
     ): BackupRunEntity = withContext(Dispatchers.IO) {
         pauseRequested.set(false)
         cancelRequested.set(false)

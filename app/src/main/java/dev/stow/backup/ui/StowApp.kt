@@ -389,6 +389,7 @@ fun StowApp(
                                 onReloadSnapshots = { viewModel.loadSnapshotsForDestination() },
                                 onVerifySnapshot = viewModel::auditSnapshot,
                                 onStartRestore = viewModel::startRestore,
+                                onDeleteSnapshot = viewModel::deleteSnapshot,
                                 onCancelRestore = viewModel::cancelRestore,
                                 onDismissRestoreStatus = viewModel::dismissCompletedTransfer,
                                 onDeleteAllRestoredFiles = viewModel::deleteAllRestoredFiles,

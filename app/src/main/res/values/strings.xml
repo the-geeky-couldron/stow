@@ -30,4 +30,20 @@
     <string name="max_file_detail">Files over this size are left out of regular backups. Items you pick for a one-time backup are always included.</string>
     <string name="max_file_off">Off</string>
     <string name="max_file_over">Over %s</string>
+
+    <!-- Deleting old backups -->
+    <string name="snapshot_uses">Uses %s</string>
+    <string name="snapshot_delete">Delete backup</string>
+    <string name="snapshot_delete_named">Delete backup from %s</string>
+    <string name="snapshot_delete_title">Delete this backup?</string>
+    <string name="snapshot_delete_body">The backup from %1$s (%2$s) will be permanently deleted from %3$s. Files on your phone are not affected.</string>
+    <string name="snapshot_delete_last">This is the only backup here. Nothing will be left to restore from.</string>
+    <string name="snapshot_deleted">Backup deleted</string>
+    <plurals name="snapshot_needed">
+        <item quantity="one">Not deleted: %d newer backup still needs files from this one.</item>
+        <item quantity="other">Not deleted: %d newer backups still need files from this one.</item>
+    </plurals>
+    <string name="snapshot_unreadable">Not deleted: backup %s cannot be read, so Stow cannot tell whether it needs this one.</string>
+    <string name="snapshot_not_deletable">This is not a backup folder Stow can delete.</string>
+    <string name="snapshot_delete_failed">Could not delete the backup: %s</string>
 </resources>

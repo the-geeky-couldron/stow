@@ -71,6 +71,9 @@ interface IndexedFileDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entry: IndexedFileEntity)
 
+    @Query("DELETE FROM indexed_files WHERE destinationId = :destinationId AND lastSnapshotId = :snapshotId")
+    suspend fun clearForSnapshot(destinationId: String, snapshotId: String)
+
     @Query("DELETE FROM indexed_files WHERE destinationId = :destinationId")
     suspend fun clearForDestination(destinationId: String)
 }

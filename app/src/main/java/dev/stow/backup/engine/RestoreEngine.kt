@@ -39,6 +39,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.io.RandomAccessFile
 import java.util.UUID
@@ -98,6 +99,33 @@ class RestoreEngine(
                     )
                 }
                 snapshots.sortedByDescending { it.createdAtEpochMs }
+            }
+        }
+    }
+
+    /** Checks that no other backup needs [snapshot], then deletes it from the drive or computer. */
+    suspend fun deleteSnapshot(
+        destination: BackupDestination,
+        snapshot: SnapshotSummary
+    ): Result<SnapshotCleanup.Check> = withContext(Dispatchers.IO) {
+        runCatching {
+            if (_restoreState.value.isActive || !SnapshotCleanup.destinationLock.tryLock()) {
+                throw IOException("Wait for the current backup or restore to finish first.")
+            }
+            try {
+                BackupSinkFactory.open(context, destination).use { sink ->
+                    val cleanup = SnapshotCleanup(sink)
+                    val check = cleanup.check(snapshot.snapshotPath)
+                    if (check == SnapshotCleanup.Check.Safe) {
+                        // First, so that even an interrupted deletion makes the next backup copy these again.
+                        database.indexedFileDao()
+                            .clearForSnapshot(destination.id, snapshot.snapshotPath.substringAfterLast('/'))
+                        cleanup.delete(snapshot.snapshotPath)
+                    }
+                    check
+                }
+            } finally {
+                SnapshotCleanup.destinationLock.unlock()
             }
         }
     }

@@ -31,6 +31,8 @@ import java.util.EnumSet
 import java.util.Properties
 import java.util.concurrent.TimeUnit
 
+data class StoredItem(val name: String, val isDirectory: Boolean, val sizeBytes: Long)
+
 interface BackupSink : Closeable {
     val label: String
     fun writeFile(relativePath: String, writer: (OutputStream) -> Unit)
@@ -39,8 +41,11 @@ interface BackupSink : Closeable {
     fun listSnapshots(deviceFolder: String): List<String>
     fun listAllManifestPaths(): List<String>
 
-    /** Names and sizes of the files directly inside [relativeDir]; empty when it does not exist. */
-    fun listFileSizes(relativeDir: String): Map<String, Long>
+    /** Everything directly inside [relativeDir]. Throws when the folder is missing or cannot be read. */
+    fun listChildren(relativeDir: String): List<StoredItem>
+
+    /** Deletes a file, or a folder with everything in it. Throws when that fails. */
+    fun delete(relativePath: String)
     fun getFreeAndTotalBytes(): Pair<Long, Long>? = null
     override fun close() {}
 }
@@ -201,8 +206,9 @@ class SafDocumentSink(
         }.getOrNull()
     }
 
-    override fun listFileSizes(relativeDir: String): Map<String, Long> {
-        val dir = findDir(normalizePath(relativeDir).split("/").filter { it.isNotBlank() }) ?: return emptyMap()
+    override fun listChildren(relativeDir: String): List<StoredItem> {
+        val dir = findDir(normalizePath(relativeDir).split("/").filter { it.isNotBlank() })
+            ?: throw IOException("Folder not found: $relativeDir")
         // A single query for the whole folder; DocumentFile would issue one per file and attribute.
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(
             dir.uri, DocumentsContract.getDocumentId(dir.uri)
@@ -212,15 +218,25 @@ class SafDocumentSink(
             DocumentsContract.Document.COLUMN_SIZE,
             DocumentsContract.Document.COLUMN_MIME_TYPE
         )
-        val sizes = HashMap<String, Long>()
-        context.contentResolver.query(children, projection, null, null, null)?.use { cursor ->
-            while (cursor.moveToNext()) {
-                if (cursor.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) continue
-                val name = cursor.getString(0) ?: continue
-                sizes[name] = if (cursor.isNull(1)) -1L else cursor.getLong(1)
+        val items = mutableListOf<StoredItem>()
+        val cursor = context.contentResolver.query(children, projection, null, null, null)
+            ?: throw IOException("Could not read $relativeDir on $label")
+        cursor.use {
+            while (it.moveToNext()) {
+                items += StoredItem(
+                    name = it.getString(0) ?: continue,
+                    isDirectory = it.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR,
+                    sizeBytes = if (it.isNull(1)) -1L else it.getLong(1)
+                )
             }
         }
-        return sizes
+        return items
+    }
+
+    override fun delete(relativePath: String) {
+        val doc = findFile(relativePath) ?: return
+        dirCache.keys.removeAll { it == relativePath || it.startsWith("$relativePath/") }
+        if (!doc.delete()) throw IOException("Could not delete $relativePath on $label")
     }
 
     private fun ensureDirectory(segments: List<String>): DocumentFile {
@@ -357,12 +373,17 @@ class SmbDestinationSink(
         return results
     }
 
-    override fun listFileSizes(relativeDir: String): Map<String, Long> {
-        val dir = joinSmbPath(relativeDir)
-        if (!share.folderExists(dir)) return emptyMap()
-        return share.list(dir)
-            .filter { it.fileAttributes and FileAttributes.FILE_ATTRIBUTE_DIRECTORY.value == 0L }
-            .associate { it.fileName to it.endOfFile }
+    override fun listChildren(relativeDir: String): List<StoredItem> =
+        share.list(joinSmbPath(relativeDir))
+            .filter { it.fileName != "." && it.fileName != ".." }
+            .map {
+                val isDir = it.fileAttributes and FileAttributes.FILE_ATTRIBUTE_DIRECTORY.value != 0L
+                StoredItem(it.fileName, isDir, it.endOfFile)
+            }
+
+    override fun delete(relativePath: String) {
+        val path = joinSmbPath(relativePath)
+        if (share.folderExists(path)) share.rmdir(path, true) else share.rm(path)
     }
 
     override fun getFreeAndTotalBytes(): Pair<Long, Long>? {
@@ -485,13 +506,19 @@ class SftpDestinationSink(
         return results
     }
 
-    override fun listFileSizes(relativeDir: String): Map<String, Long> {
-        return runCatching {
-            @Suppress("UNCHECKED_CAST")
-            (sftp.ls(joinRemote(relativeDir)) as VectorCompat)
-                .filter { !it.attrs.isDir }
-                .associate { it.filename to it.attrs.size }
-        }.getOrDefault(emptyMap())
+    override fun listChildren(relativeDir: String): List<StoredItem> {
+        @Suppress("UNCHECKED_CAST")
+        return (sftp.ls(joinRemote(relativeDir)) as VectorCompat)
+            .filter { it.filename != "." && it.filename != ".." }
+            .map { StoredItem(it.filename, it.attrs.isDir, it.attrs.size) }
+    }
+
+    override fun delete(relativePath: String) {
+        val path = joinRemote(relativePath)
+        // lstat, so a symbolic link is removed itself and never followed.
+        if (!sftp.lstat(path).isDir) return sftp.rm(path)
+        listChildren(relativePath).forEach { delete("$relativePath/${it.name}") }
+        sftp.rmdir(path)
     }
 
     private fun joinRemote(relativePath: String): String {
@@ -570,11 +597,15 @@ class LocalDirectorySink(
         return results
     }
 
-    override fun listFileSizes(relativeDir: String): Map<String, Long> =
+    override fun listChildren(relativeDir: String): List<StoredItem> =
         File(rootDir, normalizePath(relativeDir)).listFiles()
-            ?.filter { it.isFile }
-            ?.associate { it.name to it.length() }
-            .orEmpty()
+            ?.map { StoredItem(it.name, it.isDirectory, it.length()) }
+            ?: throw IOException("Could not read $relativeDir")
+
+    override fun delete(relativePath: String) {
+        val target = File(rootDir, normalizePath(relativePath))
+        if (!target.deleteRecursively()) throw IOException("Could not delete $relativePath")
+    }
 }
 
 /** Closes the remote handle behind a stream together with the stream itself. */

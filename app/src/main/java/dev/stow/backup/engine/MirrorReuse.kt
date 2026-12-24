@@ -23,7 +23,9 @@ class MirrorReuse(
         val directory = fullPath.substringBeforeLast('/')
         // One listing per folder: probing files one by one is far too slow over SAF and SMB.
         val sizes = listings.getOrPut(directory) {
-            runCatching { sink.listFileSizes(directory) }.getOrDefault(emptyMap())
+            runCatching {
+                sink.listChildren(directory).filter { !it.isDirectory }.associate { it.name to it.sizeBytes }
+            }.getOrDefault(emptyMap())
         }
         val storedSize = sizes[fullPath.substringAfterLast('/')] ?: return false
         // Encrypted copies are larger than the original, so only the lower bound is known.
