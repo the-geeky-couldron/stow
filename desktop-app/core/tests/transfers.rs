@@ -158,16 +158,10 @@ fn an_interrupted_backup_from_the_old_app_is_resumed() {
     fs::write(camera.join("a..b.jpg"), noise(50_000, 2)).unwrap();
     fs::write(camera.join("big.mp4.stowpart"), &noise(3_000_000, 1)[..777]).unwrap();
     // SHA-256 as the old app recorded it.
-    let sha = {
-        use std::process::Command;
-        let out = Command::new("sha256sum")
-            .arg(camera.join("a..b.jpg"))
-            .output();
-        match out {
-            Ok(o) => String::from_utf8(o.stdout).unwrap()[..64].to_string(),
-            Err(_) => return, // no such tool on this system
-        }
-    };
+    let sha: String = <sha2::Sha256 as sha2::Digest>::digest(noise(50_000, 2))
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
     fs::write(
         stage.join("resume-state.json"),
         format!(
