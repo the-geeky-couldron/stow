@@ -46,4 +46,42 @@
     <string name="snapshot_unreadable">Not deleted: backup %s cannot be read, so Stow cannot tell whether it needs this one.</string>
     <string name="snapshot_not_deletable">This is not a backup folder Stow can delete.</string>
     <string name="snapshot_delete_failed">Could not delete the backup: %s</string>
+
+    <!-- Backup health -->
+    <string name="health_title">Backup health</string>
+    <string name="health_fresh">Up to date</string>
+    <string name="health_due">Backup due</string>
+    <string name="health_overdue">Overdue</string>
+    <string name="health_never">Never backed up</string>
+    <string name="health_none_detail">This phone has no finished backup yet.</string>
+    <string name="health_today">Last full backup was today.</string>
+    <plurals name="health_age">
+        <item quantity="one">Last full backup was %d day ago.</item>
+        <item quantity="other">Last full backup was %d days ago.</item>
+    </plurals>
+    <plurals name="health_failed">
+        <item quantity="one">%d item could not be saved.</item>
+        <item quantity="other">%d items could not be saved.</item>
+    </plurals>
+    <plurals name="health_changed">
+        <item quantity="one">%1$s new or changed item since then (%2$s).</item>
+        <item quantity="other">%1$s new or changed items since then (%2$s).</item>
+    </plurals>
+    <string name="health_not_covered">Not included: %s</string>
+    <string name="health_computer_note">Backups made from a computer are not counted here.</string>
+
+    <!-- History -->
+    <string name="history_search">Search by drive, date, file or digest</string>
+    <string name="history_export">Export as CSV</string>
+    <string name="history_share_receipt">Share</string>
+    <string name="share_failed">Could not share the file.</string>
+    <plurals name="history_totals">
+        <item quantity="one">%1$s finished backup · %2$s in the latest · %3$s saved by compression</item>
+        <item quantity="other">%1$s finished backups · %2$s in the latest · %3$s saved by compression</item>
+    </plurals>
+
+    <!-- Home-screen shortcuts -->
+    <string name="shortcut_restore">Restore</string>
+    <string name="shortcut_computer">Computer Link</string>
+    <string name="shortcut_history">History</string>
 </resources>

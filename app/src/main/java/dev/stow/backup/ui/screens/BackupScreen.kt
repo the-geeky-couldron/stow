@@ -61,6 +61,8 @@ import dev.stow.backup.data.model.BackupCategory
 import dev.stow.backup.data.model.BackupDestination
 import dev.stow.backup.data.model.CategoryScanSummary
 import dev.stow.backup.data.model.DestinationType
+import dev.stow.backup.engine.BackupHealth
+import dev.stow.backup.titleRes
 import dev.stow.backup.ui.StowUiState
 import dev.stow.backup.ui.components.ActiveTransferBanner
 import dev.stow.backup.ui.components.LedgerDivider
@@ -154,7 +156,7 @@ fun BackupScreen(
                             Spacer(Modifier.height(4.dp))
                             val itemWord = if (state.totalEnabledFiles == 1) "item" else "items"
                             val lastSummary = state.latestBackup?.let {
-                                "Last verified ${Formatters.timestamp(it.finishedAtMs)} · ${it.destinationName}"
+                                "Last backup ${Formatters.timestamp(it.finishedAtMs)} · ${it.destinationName}"
                             } ?: "No verified snapshot yet · ${Formatters.count(state.totalEnabledFiles)} $itemWord on phone"
                             Text(
                                 text = lastSummary,
@@ -275,6 +277,8 @@ fun BackupScreen(
                 }
             }
         }
+
+        item(key = "health") { HealthCard(state) }
 
         // Always-visible three-target destination selector (USB-C, microSD, Computer)
         item(key = "destinations_heading") {
@@ -669,6 +673,70 @@ private fun DestinationChipCard(
                 else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun HealthCard(state: StowUiState) {
+    val health = state.health
+    val stowColors = LocalStowColors.current
+    val (container, content) = when (health.level) {
+        BackupHealth.Level.FRESH ->
+            MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        BackupHealth.Level.DUE -> stowColors.deltaContainer to stowColors.deltaOnContainer
+        else -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+    }
+    LedgerSurface(Modifier.padding(top = 14.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.health_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                StatusPill(
+                    text = stringResource(health.level.titleRes),
+                    containerColor = container,
+                    contentColor = content
+                )
+            }
+            val last = health.lastBackup
+            Text(
+                text = when {
+                    last == null -> stringResource(R.string.health_none_detail)
+                    health.ageDays == 0 -> stringResource(R.string.health_today)
+                    else -> pluralStringResource(R.plurals.health_age, health.ageDays, health.ageDays)
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
+            if (last != null && last.failedFiles > 0) {
+                Text(
+                    pluralStringResource(R.plurals.health_failed, last.failedFiles, last.failedFiles),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            if (last != null && state.totalDeltaFiles > 0) {
+                Text(
+                    pluralStringResource(
+                        R.plurals.health_changed, state.totalDeltaFiles,
+                        Formatters.count(state.totalDeltaFiles), Formatters.bytes(state.totalDeltaBytes)
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            val off = state.categories.filter { !it.enabled && it.itemCount > 0 }.map { it.category.title }
+            if (off.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.health_not_covered, off.joinToString(", ")),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Text(
+                stringResource(R.string.health_computer_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

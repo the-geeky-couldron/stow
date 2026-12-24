@@ -1,5 +1,7 @@
 package dev.stow.backup.ui.screens
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,10 +26,13 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,15 +43,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import dev.stow.backup.data.db.BackupIssueEntity
 import dev.stow.backup.data.db.BackupRunEntity
 import dev.stow.backup.data.model.RunDirection
 import dev.stow.backup.data.model.RunStatus
 import dev.stow.backup.data.model.StorageFormat
+import dev.stow.backup.R
 import dev.stow.backup.ui.StowUiState
 import dev.stow.backup.ui.components.LedgerDivider
 import dev.stow.backup.ui.components.LedgerSurface
@@ -55,6 +65,8 @@ import dev.stow.backup.ui.components.SectionHeading
 import dev.stow.backup.ui.theme.StowMonoLabel
 import dev.stow.backup.ui.theme.StowMonoValue
 import dev.stow.backup.util.Formatters
+import dev.stow.backup.util.HistoryExport
+import java.io.File
 
 private enum class HistoryFilter(val label: String) {
     ALL("All"),
@@ -75,8 +87,13 @@ fun HistoryScreen(
     var filter by remember { mutableStateOf(HistoryFilter.ALL) }
     var expandedRunId by remember { mutableStateOf<String?>(null) }
 
-    val filtered = remember(state.history, filter) {
+    var query by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val totals = remember(state.history) { HistoryExport.totals(state.history) }
+
+    val filtered = remember(state.history, state.issuesByRunId, filter, query) {
         state.history.filter { run ->
+            HistoryExport.matches(run, state.issuesByRunId[run.id].orEmpty(), query) &&
             when (filter) {
                 HistoryFilter.ALL -> true
                 HistoryFilter.BACKUPS -> run.direction == RunDirection.BACKUP.name
@@ -116,6 +133,37 @@ fun HistoryScreen(
                     }
                 }
             )
+        }
+
+        if (state.history.isNotEmpty()) {
+            item(key = "history_tools") {
+                Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.history_totals, totals.backups, Formatters.count(totals.backups),
+                            Formatters.bytes(totals.bytesProtected), Formatters.bytes(totals.bytesSaved)
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text(stringResource(R.string.history_search)) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TextButton(
+                        enabled = filtered.isNotEmpty(),
+                        onClick = { if (!shareCsv(context, filtered)) onCopiedNotice(context.getString(R.string.share_failed)) }
+                    ) {
+                        Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.history_export))
+                    }
+                }
+            }
         }
 
         item(key = "history_filters") {
@@ -178,6 +226,7 @@ fun HistoryScreen(
                         clipboard.setText(AnnotatedString(run.rootDigestSha256))
                         onCopiedNotice("Copied SHA-256 digest")
                     },
+                    onShare = { shareReceipt(context, run) },
                     onDelete = { onDeleteRun(run.id) }
                 )
                 Spacer(Modifier.height(10.dp))
@@ -193,6 +242,7 @@ private fun HistoryReceiptItem(
     expanded: Boolean,
     onToggleExpand: () -> Unit,
     onCopyDigest: () -> Unit,
+    onShare: () -> Unit,
     onDelete: () -> Unit
 ) {
     val status = runCatching { RunStatus.valueOf(run.status) }.getOrDefault(RunStatus.VERIFIED)
@@ -359,6 +409,11 @@ private fun HistoryReceiptItem(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End
                     ) {
+                        TextButton(onClick = onShare) {
+                            Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.history_share_receipt))
+                        }
                         TextButton(onClick = onDelete) {
                             Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
@@ -392,3 +447,26 @@ private fun ReceiptDetailRow(label: String, value: String, isTelemetry: Boolean 
         )
     }
 }
+
+private fun shareReceipt(context: Context, run: BackupRunEntity) {
+    val text = buildString {
+        appendLine("Stow · ${run.destinationName}")
+        appendLine(Formatters.exactTimestamp(run.startedAtMs))
+        appendLine("${Formatters.count(run.totalFiles)} · ${Formatters.bytes(run.totalBytes)}")
+        run.notes?.let { appendLine(it) }
+        if (run.rootDigestSha256.isNotBlank()) appendLine("SHA-256 ${run.rootDigestSha256}")
+    }
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text.trim())
+    context.startActivity(Intent.createChooser(send, null))
+}
+
+private fun shareCsv(context: Context, runs: List<BackupRunEntity>): Boolean = runCatching {
+    val file = File(context.cacheDir, "share/stow-history.csv")
+    file.parentFile?.mkdirs()
+    file.writeText(HistoryExport.csv(runs))
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    val send = Intent(Intent.ACTION_SEND).setType("text/csv")
+        .putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    context.startActivity(Intent.createChooser(send, null))
+}.isSuccess

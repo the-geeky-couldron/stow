@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="restore"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_restore">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="dev.stow.backup"
+            android:targetClass="dev.stow.backup.MainActivity">
+            <extra
+                android:name="open_tab"
+                android:value="restore" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="computer"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_computer">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="dev.stow.backup"
+            android:targetClass="dev.stow.backup.MainActivity">
+            <extra
+                android:name="open_tab"
+                android:value="computer" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="history"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_history">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="dev.stow.backup"
+            android:targetClass="dev.stow.backup.MainActivity">
+            <extra
+                android:name="open_tab"
+                android:value="history" />
+        </intent>
+    </shortcut>
+</shortcuts>

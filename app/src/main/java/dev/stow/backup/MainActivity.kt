@@ -20,6 +20,7 @@ import dev.stow.backup.data.model.RestoreConflictStrategy
 import dev.stow.backup.engine.ApkInstaller
 import dev.stow.backup.engine.RestoredAppPackage
 import dev.stow.backup.ui.StowApp
+import dev.stow.backup.ui.StowScreen
 import dev.stow.backup.ui.StowViewModel
 import kotlinx.coroutines.launch
 import java.io.File
@@ -93,17 +94,24 @@ class MainActivity : ComponentActivity() {
                 onRequestRuntimePermissions = { requestRuntimePermissions() }
             )
         }
-        handleBridgeIntent(intent)
+        // Only on a real launch: a rotation must not jump back to the shortcut's screen.
+        if (savedInstanceState == null) handleLaunchIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleBridgeIntent(intent)
+        handleLaunchIntent(intent)
     }
 
-    private fun handleBridgeIntent(intent: Intent?) {
+    private fun handleLaunchIntent(intent: Intent?) {
         if (intent?.getBooleanExtra("open_computer_link", false) == true) {
             viewModel.activateComputerLinkForUsbBridge()
+        }
+        // Any app can send this, so it only ever opens one of these screens and starts nothing.
+        when (intent?.getStringExtra("open_tab")) {
+            "restore" -> viewModel.openScreen(StowScreen.RESTORE)
+            "computer" -> viewModel.openScreen(StowScreen.TARGETS)
+            "history" -> viewModel.openScreen(StowScreen.HISTORY)
         }
     }
 

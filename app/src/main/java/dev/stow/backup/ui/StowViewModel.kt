@@ -33,6 +33,7 @@ import dev.stow.backup.data.prefs.ScheduleCadence
 import dev.stow.backup.data.prefs.StowSettings
 import dev.stow.backup.data.prefs.ThemePreference
 import dev.stow.backup.engine.BackupForegroundService
+import dev.stow.backup.engine.BackupHealth
 import dev.stow.backup.engine.BackupSelection
 import dev.stow.backup.engine.PickerItem
 import dev.stow.backup.engine.PickerTree
@@ -42,7 +43,10 @@ import dev.stow.backup.engine.ScheduledBackupWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -85,6 +89,9 @@ data class StowUiState(
     val backupItems: List<PickerItem>? = null,
     val isDeletingSnapshot: Boolean = false
 ) {
+    val health: BackupHealth
+        get() = BackupHealth.of(history, settings.scheduleCadence.intervalHours, System.currentTimeMillis())
+
     val selectedDestination: BackupDestination?
         get() = destinations.firstOrNull { it.id == settings.selectedDestinationId }
             ?: destinations.firstOrNull { it.isAvailable }
@@ -106,6 +113,8 @@ data class StowUiState(
         get() = categories.filter { it.enabled }.sumOf { it.deltaItemCount }
 }
 
+enum class StowScreen { TARGETS, RESTORE, HISTORY }
+
 class StowViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as StowApplication).container
 
@@ -115,8 +124,13 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
-    private val _openTargetsEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
-    val openTargetsEvents: SharedFlow<Unit> = _openTargetsEvents.asSharedFlow()
+    // Buffered until the UI is ready, so a shortcut that cold-starts the app is not lost.
+    private val _openScreenEvents = Channel<StowScreen>(Channel.BUFFERED)
+    val openScreenEvents: Flow<StowScreen> = _openScreenEvents.receiveAsFlow()
+
+    fun openScreen(screen: StowScreen) {
+        _openScreenEvents.trySend(screen)
+    }
 
     private val _installApkEvents = MutableSharedFlow<File>(extraBufferCapacity = 2)
     val installApkEvents: SharedFlow<File> = _installApkEvents.asSharedFlow()
@@ -561,7 +575,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         if (!_uiState.value.wifiPortal.isRunning) {
             container.wifiPortalServer.start(s.wifiPortalPort, s.customFolderPaths, s.compressionMode)
         }
-        _openTargetsEvents.tryEmit(Unit)
+        openScreen(StowScreen.TARGETS)
     }
 
     fun loadSnapshotsForDestination(destination: BackupDestination? = _uiState.value.selectedDestination) {

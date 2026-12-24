@@ -91,6 +91,7 @@ import dev.stow.backup.ui.screens.SettingsScreen
 import dev.stow.backup.ui.screens.TargetsScreen
 import dev.stow.backup.ui.theme.StowTheme
 import dev.stow.backup.util.Formatters
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private enum class StowTab(
@@ -148,8 +149,15 @@ fun StowApp(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.openTargetsEvents.collect {
-            navigateToTab(StowTab.TARGETS)
+        navController.currentBackStackEntryFlow.first() // The graph must exist before navigating.
+        viewModel.openScreenEvents.collect { screen ->
+            navigateToTab(
+                when (screen) {
+                    StowScreen.TARGETS -> StowTab.TARGETS
+                    StowScreen.RESTORE -> StowTab.RESTORE
+                    StowScreen.HISTORY -> StowTab.HISTORY
+                }
+            )
         }
     }
 

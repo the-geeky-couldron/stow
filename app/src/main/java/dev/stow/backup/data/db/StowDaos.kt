@@ -32,7 +32,7 @@ interface BackupRunDao {
     @Query("SELECT * FROM backup_runs ORDER BY startedAtMs DESC")
     fun observeAll(): Flow<List<BackupRunEntity>>
 
-    @Query("SELECT * FROM backup_runs WHERE direction = 'BACKUP' ORDER BY startedAtMs DESC LIMIT 1")
+    @Query("SELECT * FROM backup_runs WHERE direction = 'BACKUP' AND status IN ('VERIFIED', 'PARTIAL') ORDER BY startedAtMs DESC LIMIT 1")
     fun observeLatestBackup(): Flow<BackupRunEntity?>
 
     @Query("SELECT * FROM backup_runs WHERE id = :id LIMIT 1")
