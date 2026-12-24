@@ -35,6 +35,7 @@ import dev.stow.backup.data.prefs.ThemePreference
 import dev.stow.backup.engine.BackupForegroundService
 import dev.stow.backup.engine.BackupHealth
 import dev.stow.backup.engine.BackupSelection
+import dev.stow.backup.engine.ChecksumMismatchException
 import dev.stow.backup.engine.PickerItem
 import dev.stow.backup.engine.PickerTree
 import dev.stow.backup.engine.SnapshotCleanup
@@ -43,7 +44,9 @@ import dev.stow.backup.engine.ScheduledBackupWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -83,12 +86,16 @@ data class StowUiState(
     val isDownloadingUpdate: Boolean = false,
     val updateDownloadPercent: Int = 0,
     val updateCheckMessage: String? = null,
+    val updateError: String? = null,
     val networkTestStatus: String? = null,
     val isTestingNetwork: Boolean = false,
     /** Everything on the phone that can be picked for a backup; null until it has been read. */
     val backupItems: List<PickerItem>? = null,
     val isDeletingSnapshot: Boolean = false
 ) {
+    val isTransferring: Boolean
+        get() = activeTransfer.isActive || activeRestore.isActive
+
     val health: BackupHealth
         get() = BackupHealth.of(history, settings.scheduleCadence.intervalHours, System.currentTimeMillis())
 
@@ -135,10 +142,12 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
     private val _installApkEvents = MutableSharedFlow<File>(extraBufferCapacity = 2)
     val installApkEvents: SharedFlow<File> = _installApkEvents.asSharedFlow()
 
+    private var updateJob: Job? = null
+
     init {
         observeCoreFlows()
         refreshDeviceState()
-        checkForUpdates(userInitiated = false)
+        checkForUpdatesAutomatically()
     }
 
     private fun observeCoreFlows() {
@@ -707,70 +716,87 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun checkForUpdates(userInitiated: Boolean = true) {
+    /** At launch: at most once a day, only if allowed, and never for a version the user skipped. */
+    private fun checkForUpdatesAutomatically() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isCheckingUpdate = true, updateCheckMessage = if (userInitiated) "Checking GitHub Releases…" else it.updateCheckMessage) }
-            val result = container.updateChecker.checkForUpdate(BuildConfig.VERSION_NAME)
-            result.fold(
-                onSuccess = { info ->
-                    _uiState.update {
-                        it.copy(
-                            isCheckingUpdate = false,
-                            availableUpdate = info,
-                            updateCheckMessage = when {
-                                info != null -> "Update available: v${info.latestVersion}"
-                                userInitiated -> "You're on the latest version (v${BuildConfig.VERSION_NAME})"
-                                else -> null
-                            }
-                        )
-                    }
-                    if (userInitiated && info == null) {
-                        _messages.tryEmit("Stow v${BuildConfig.VERSION_NAME} is up to date")
-                    }
-                },
-                onFailure = { err ->
-                    _uiState.update {
-                        it.copy(
-                            isCheckingUpdate = false,
-                            updateCheckMessage = if (userInitiated) "Check failed: ${err.message ?: "offline"}" else null
-                        )
-                    }
-                    if (userInitiated) {
-                        _messages.tryEmit("Could not check for updates: ${err.message ?: "check connection"}")
-                    }
+            val settings = container.preferences.settingsFlow.first()
+            val sinceLast = System.currentTimeMillis() - settings.lastUpdateCheckMs
+            if (!settings.autoUpdateCheck || sinceLast in 0 until UPDATE_CHECK_INTERVAL_MS) return@launch
+            container.updateChecker.checkForUpdate(BuildConfig.VERSION_NAME).onSuccess { info ->
+                container.preferences.setLastUpdateCheck(System.currentTimeMillis())
+                if (info != null && info.latestVersion != settings.skippedUpdate) {
+                    _uiState.update { it.copy(availableUpdate = info) }
                 }
-            )
+            }
         }
     }
 
+    fun checkForUpdates() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCheckingUpdate = true, updateCheckMessage = text(R.string.update_checking)) }
+            val result = container.updateChecker.checkForUpdate(BuildConfig.VERSION_NAME)
+            val message = result.fold(
+                onSuccess = { info ->
+                    container.preferences.setLastUpdateCheck(System.currentTimeMillis())
+                    if (info != null) text(R.string.update_available, info.latestVersion)
+                    else text(R.string.update_none, BuildConfig.VERSION_NAME)
+                },
+                onFailure = { text(R.string.update_check_failed) }
+            )
+            _uiState.update {
+                it.copy(isCheckingUpdate = false, updateCheckMessage = message, availableUpdate = result.getOrNull())
+            }
+        }
+    }
+
+    private fun text(id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
+
+    fun setAutoUpdateCheck(enabled: Boolean) {
+        viewModelScope.launch { container.preferences.setAutoUpdateCheck(enabled) }
+    }
+
     fun dismissUpdatePrompt() {
-        _uiState.update { it.copy(availableUpdate = null) }
+        updateJob?.cancel()
+        _uiState.update { it.copy(availableUpdate = null, updateError = null) }
+    }
+
+    fun skipUpdate() {
+        val version = _uiState.value.availableUpdate?.latestVersion ?: return
+        dismissUpdatePrompt()
+        viewModelScope.launch { container.preferences.setSkippedUpdate(version) }
+    }
+
+    fun cancelUpdateDownload() {
+        updateJob?.cancel()
     }
 
     fun downloadAndInstallUpdate() {
         val update = _uiState.value.availableUpdate ?: return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isDownloadingUpdate = true, updateDownloadPercent = 0) }
-            val res = container.updateChecker.downloadApk(update) { done, total ->
-                val pct = if (total > 0L) ((done * 100L) / total).toInt().coerceIn(0, 100) else 0
-                _uiState.update { it.copy(updateDownloadPercent = pct) }
-            }
-            res.fold(
-                onSuccess = { apkFile ->
-                    _uiState.update {
-                        it.copy(
-                            isDownloadingUpdate = false,
-                            updateDownloadPercent = 100,
-                            availableUpdate = null
-                        )
-                    }
-                    _installApkEvents.tryEmit(apkFile)
-                },
-                onFailure = { err ->
-                    _uiState.update { it.copy(isDownloadingUpdate = false) }
-                    _messages.tryEmit("Update download failed: ${err.message ?: "try again"}")
+        if (_uiState.value.isDownloadingUpdate || _uiState.value.isTransferring) return
+        updateJob = viewModelScope.launch {
+            _uiState.update { it.copy(isDownloadingUpdate = true, updateDownloadPercent = 0, updateError = null) }
+            try {
+                val result = container.updateChecker.downloadApk(update) { done, total ->
+                    val pct = if (total > 0L) ((done * 100L) / total).toInt().coerceIn(0, 100) else 0
+                    _uiState.update { it.copy(updateDownloadPercent = pct) }
                 }
-            )
+                val file = result.getOrNull()
+                when {
+                    file == null -> {
+                        val mismatch = result.exceptionOrNull() is ChecksumMismatchException
+                        val reason = if (mismatch) R.string.update_bad_checksum else R.string.update_download_failed
+                        _uiState.update { it.copy(updateError = text(reason)) }
+                    }
+                    // A backup may have started meanwhile. The verified file is kept for the next try.
+                    _uiState.value.isTransferring -> _uiState.update { it.copy(updateError = text(R.string.update_busy)) }
+                    else -> {
+                        _uiState.update { it.copy(availableUpdate = null) }
+                        _installApkEvents.tryEmit(file)
+                    }
+                }
+            } finally {
+                _uiState.update { it.copy(isDownloadingUpdate = false) }
+            }
         }
     }
 
@@ -786,5 +812,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         super.onCleared()
     }
 }
+
+private const val UPDATE_CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000
 
 private data class Tuple5<A, B, C, D, E>(val first: A, val second: B, val third: C, val fourth: D, val fifth: E)

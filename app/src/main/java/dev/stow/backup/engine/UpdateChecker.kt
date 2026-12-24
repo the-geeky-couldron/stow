@@ -1,13 +1,15 @@
 package dev.stow.backup.engine
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
-import java.io.FileOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -26,6 +28,7 @@ private data class GitHubReleaseJson(
 private data class GitHubAssetJson(
     val name: String = "",
     val size: Long = 0L,
+    val digest: String? = null,
     @SerialName("browser_download_url") val downloadUrl: String = ""
 )
 
@@ -38,12 +41,13 @@ data class AppUpdateInfo(
     val releasePageUrl: String,
     val apkDownloadUrl: String?,
     val apkFileName: String?,
-    val apkSizeBytes: Long
+    val apkSizeBytes: Long,
+    /** Published SHA-256; without it Stow only links to the release page and never installs. */
+    val apkSha256: String? = null,
+    val checksumsUrl: String? = null
 )
 
 class UpdateChecker(private val context: Context) {
-
-    private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun checkForUpdate(currentVersion: String): Result<AppUpdateInfo?> = withContext(Dispatchers.IO) {
         runCatching {
@@ -54,89 +58,80 @@ class UpdateChecker(private val context: Context) {
                 setRequestProperty("Accept", "application/vnd.github+json")
                 setRequestProperty("User-Agent", "Stow-Android/$currentVersion")
             }
-            try {
+            val raw = try {
                 val code = conn.responseCode
                 if (code == 404) return@runCatching null // No releases published yet
-                if (code !in 200..299) {
-                    throw IllegalStateException("GitHub returned HTTP $code")
-                }
-                val raw = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val release = json.decodeFromString<GitHubReleaseJson>(raw)
-                if (release.draft || release.tagName.isBlank()) return@runCatching null
-
-                val latestClean = normalizeVersion(release.tagName)
-                if (!isNewerVersion(currentVersion, latestClean)) {
-                    return@runCatching null
-                }
-
-                // Prefer signed release APK, fallback to installable debug APK (avoid unsigned APK which Android won't install)
-                val apks = release.assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
-                val chosenApk = apks.firstOrNull { !it.name.contains("unsigned", ignoreCase = true) && it.name.contains("release", ignoreCase = true) }
-                    ?: apks.firstOrNull { !it.name.contains("unsigned", ignoreCase = true) }
-                    ?: apks.firstOrNull()
-
-                AppUpdateInfo(
-                    currentVersion = normalizeVersion(currentVersion),
-                    latestVersion = latestClean,
-                    tagName = release.tagName,
-                    title = release.name.ifBlank { "Stow ${release.tagName}" },
-                    releaseNotes = release.body.trim().ifBlank { "New improvements and bug fixes." },
-                    releasePageUrl = release.htmlUrl.ifBlank { RELEASES_PAGE_URL },
-                    apkDownloadUrl = chosenApk?.downloadUrl,
-                    apkFileName = chosenApk?.name,
-                    apkSizeBytes = chosenApk?.size ?: 0L
-                )
+                if (code !in 200..299) throw IOException("GitHub returned HTTP $code")
+                conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             } finally {
                 conn.disconnect()
             }
+            val update = parseRelease(raw, currentVersion) ?: return@runCatching null
+            if (update.apkSha256 != null || update.apkFileName == null || update.checksumsUrl == null) return@runCatching update
+            // Older releases carry no digest of their own; use the published checksum list instead.
+            val sums = runCatching {
+                openFollowingRedirects(update.checksumsUrl).let { c ->
+                    try {
+                        c.inputStream.bufferedReader().use { it.readText() }
+                    } finally {
+                        c.disconnect()
+                    }
+                }
+            }.getOrDefault("")
+            update.copy(apkSha256 = VerifiedDownload.findInSums(sums, update.apkFileName))
         }
     }
 
+    /** Downloads the APK, or returns the copy already here, and proves it is the published Stow build. */
     suspend fun downloadApk(
         update: AppUpdateInfo,
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit
     ): Result<File> = withContext(Dispatchers.IO) {
-        runCatching {
-            val urlStr = update.apkDownloadUrl ?: throw IllegalStateException("No APK download link in this release.")
+        try {
+            val url = update.apkDownloadUrl
+            val sha = update.apkSha256
+            if (url == null || sha == null) throw IOException("This release has no verifiable APK.")
             val dir = File(context.cacheDir, "stow_updates").apply { mkdirs() }
-            dir.listFiles()?.forEach { it.delete() }
-            val fileName = update.apkFileName?.takeIf { it.endsWith(".apk", true) } ?: "Stow-${update.latestVersion}.apk"
-            val dest = File(dir, fileName)
-
-            val conn = openFollowingRedirects(urlStr)
-            try {
-                val total = conn.contentLengthLong.takeIf { it > 0L } ?: update.apkSizeBytes
-                var downloaded = 0L
-                var lastEmit = 0L
-                conn.inputStream.use { input ->
-                    FileOutputStream(dest).use { out ->
-                        val buf = ByteArray(64 * 1024)
-                        var n: Int
-                        while (input.read(buf).also { n = it } != -1) {
-                            out.write(buf, 0, n)
-                            downloaded += n
+            val dest = File(dir, "Stow-${update.latestVersion}.apk")
+            dir.listFiles()?.filter { it != dest }?.forEach { it.delete() }
+            if (!VerifiedDownload.matches(dest, sha)) {
+                val conn = openFollowingRedirects(url)
+                try {
+                    var lastEmit = 0L
+                    conn.inputStream.use { input ->
+                        VerifiedDownload.save(input, dest, update.apkSizeBytes, sha) { done ->
+                            ensureActive()
                             val now = System.currentTimeMillis()
-                            if (now - lastEmit >= 120L || (total > 0L && downloaded >= total)) {
+                            if (now - lastEmit >= 120L) {
                                 lastEmit = now
-                                onProgress(downloaded, total)
+                                onProgress(done, update.apkSizeBytes)
                             }
                         }
-                        out.flush()
                     }
+                } finally {
+                    conn.disconnect()
                 }
-                dest
-            } finally {
-                conn.disconnect()
             }
+            val actual = ApkInstaller.fromSingleApk(dest, context.packageManager).packageName
+            if (actual != context.packageName) {
+                dest.delete()
+                throw IOException("The downloaded file is not Stow.")
+            }
+            Result.success(dest)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 
     private fun openFollowingRedirects(urlStr: String, depth: Int = 0): HttpURLConnection {
+        require(urlStr.startsWith("https://")) { "Refusing an insecure download address." }
         require(depth < 6) { "Too many HTTP redirects while downloading update." }
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
             connectTimeout = 15_000
-            readTimeout = 60_000
+            readTimeout = 30_000
             setRequestProperty("User-Agent", "Stow-Android-Updater")
         }
         val code = conn.responseCode
@@ -158,6 +153,33 @@ class UpdateChecker(private val context: Context) {
         const val LATEST_RELEASE_API = "https://api.github.com/repos/$REPO_SLUG/releases/latest"
         const val RELEASES_PAGE_URL = "https://github.com/$REPO_SLUG/releases"
 
+        private val json = Json { ignoreUnknownKeys = true }
+
+        /** The update described by GitHub's release JSON, or null when there is nothing newer. */
+        fun parseRelease(raw: String, currentVersion: String): AppUpdateInfo? {
+            val release = json.decodeFromString<GitHubReleaseJson>(raw)
+            if (release.draft || release.prerelease || release.tagName.isBlank()) return null
+            if (!isNewerVersion(currentVersion, release.tagName)) return null
+            // Android refuses unsigned APKs, so one is never offered.
+            val apk = release.assets
+                .filter { it.name.endsWith(".apk", ignoreCase = true) && !it.name.contains("unsigned", ignoreCase = true) }
+                .sortedByDescending { it.name.contains("release", ignoreCase = true) }
+                .firstOrNull()
+            return AppUpdateInfo(
+                currentVersion = currentVersion.trim().removePrefix("v"),
+                latestVersion = normalizeVersion(release.tagName),
+                tagName = release.tagName,
+                title = release.name.ifBlank { "Stow ${release.tagName}" },
+                releaseNotes = release.body.trim(),
+                releasePageUrl = release.htmlUrl.takeIf { it.startsWith("https://github.com/") } ?: RELEASES_PAGE_URL,
+                apkDownloadUrl = apk?.downloadUrl,
+                apkFileName = apk?.name,
+                apkSizeBytes = apk?.size ?: 0L,
+                apkSha256 = VerifiedDownload.parseDigest(apk?.digest),
+                checksumsUrl = release.assets.firstOrNull { it.name == "SHA256SUMS.txt" }?.downloadUrl
+            )
+        }
+
         fun normalizeVersion(raw: String): String =
             raw.trim().removePrefix("v").removePrefix("V").substringBefore('-')
 
@@ -171,7 +193,8 @@ class UpdateChecker(private val context: Context) {
                 if (n > c) return true
                 if (n < c) return false
             }
-            return false
+            // 1.2.0 is newer than 1.2.0-beta.1.
+            return '-' in current && '-' !in candidate
         }
 
         private fun parseVersionParts(raw: String): List<Int> =

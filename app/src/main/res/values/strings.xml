@@ -84,4 +84,25 @@
     <string name="shortcut_restore">Restore</string>
     <string name="shortcut_computer">Computer Link</string>
     <string name="shortcut_history">History</string>
+
+    <!-- App updates -->
+    <string name="update_source">New versions come from Stow\'s GitHub releases.</string>
+    <string name="update_check_now">Check now</string>
+    <string name="update_auto">Check automatically</string>
+    <string name="update_auto_detail">Looks for a new version at most once a day.</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_available">Version %s is available</string>
+    <string name="update_none">You have the latest version (%s)</string>
+    <string name="update_check_failed">Could not check for updates. Check your connection and try again.</string>
+    <string name="update_versions">Installed %1$s, new %2$s</string>
+    <string name="update_downloading">Downloading, %d%%</string>
+    <string name="update_install">Download and install</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_open_page">Open release page</string>
+    <string name="update_no_checksum">This release has no checksum Stow can verify, so it will not install it for you.</string>
+    <string name="update_skip">Skip this version</string>
+    <string name="update_later">Later</string>
+    <string name="update_busy">Wait for the current backup or restore to finish, then install.</string>
+    <string name="update_bad_checksum">The download did not match its published checksum and was deleted. Nothing was installed.</string>
+    <string name="update_download_failed">The download did not finish. Check your connection and try again.</string>
 </resources>

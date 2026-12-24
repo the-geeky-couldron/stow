@@ -49,7 +49,10 @@ data class StowSettings(
     val wifiOnlyForNetwork: Boolean = true,
     val wifiPortalPort: Int = 8765,
     val excludedItems: Set<String> = emptySet(),
-    val maxFileBytes: Long? = null
+    val maxFileBytes: Long? = null,
+    val autoUpdateCheck: Boolean = true,
+    val lastUpdateCheckMs: Long = 0L,
+    val skippedUpdate: String? = null
 ) {
     val selection: BackupSelection
         get() = BackupSelection(excluded = excludedItems, maxFileBytes = maxFileBytes)
@@ -90,6 +93,9 @@ class StowPreferences(private val context: Context) {
         val WIFI_ONLY_NETWORK = booleanPreferencesKey("wifi_only_network")
         val WIFI_PORTAL_PORT = intPreferencesKey("wifi_portal_port")
         val EXCLUDED_ITEMS = stringSetPreferencesKey("excluded_items")
+        val AUTO_UPDATE_CHECK = booleanPreferencesKey("auto_update_check")
+        val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
+        val SKIPPED_UPDATE = stringPreferencesKey("skipped_update")
         val MAX_FILE_BYTES = longPreferencesKey("max_file_bytes")
     }
 
@@ -121,7 +127,10 @@ class StowPreferences(private val context: Context) {
             wifiOnlyForNetwork = prefs[Keys.WIFI_ONLY_NETWORK] ?: true,
             wifiPortalPort = prefs[Keys.WIFI_PORTAL_PORT] ?: 8765,
             excludedItems = prefs[Keys.EXCLUDED_ITEMS] ?: emptySet(),
-            maxFileBytes = prefs[Keys.MAX_FILE_BYTES]
+            maxFileBytes = prefs[Keys.MAX_FILE_BYTES],
+            autoUpdateCheck = prefs[Keys.AUTO_UPDATE_CHECK] ?: true,
+            lastUpdateCheckMs = prefs[Keys.LAST_UPDATE_CHECK] ?: 0L,
+            skippedUpdate = prefs[Keys.SKIPPED_UPDATE]
         )
     }
 
@@ -168,6 +177,18 @@ class StowPreferences(private val context: Context) {
             it[Keys.ENABLED_CATEGORIES] = enabledCategories.map { c -> c.id }.toSet()
             it[Keys.EXCLUDED_ITEMS] = excludedItems
         }
+    }
+
+    suspend fun setAutoUpdateCheck(enabled: Boolean) {
+        context.stowDataStore.edit { it[Keys.AUTO_UPDATE_CHECK] = enabled }
+    }
+
+    suspend fun setLastUpdateCheck(timeMs: Long) {
+        context.stowDataStore.edit { it[Keys.LAST_UPDATE_CHECK] = timeMs }
+    }
+
+    suspend fun setSkippedUpdate(version: String) {
+        context.stowDataStore.edit { it[Keys.SKIPPED_UPDATE] = version }
     }
 
     suspend fun setMaxFileBytes(limit: Long?) {

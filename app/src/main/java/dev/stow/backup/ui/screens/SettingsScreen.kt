@@ -75,6 +75,7 @@ fun SettingsScreen(
     onSetTheme: (ThemePreference) -> Unit,
     onSetDynamicColor: (Boolean) -> Unit,
     onCheckForUpdates: () -> Unit,
+    onSetAutoUpdateCheck: (Boolean) -> Unit,
     onGrantAllFiles: () -> Unit,
     onGrantRuntimePermissions: () -> Unit
 ) {
@@ -404,7 +405,7 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.titleSmall
                             )
                             Text(
-                                text = state.updateCheckMessage ?: "Checks GitHub Releases for newer Android APKs.",
+                                text = state.updateCheckMessage ?: stringResource(R.string.update_source),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -417,9 +418,32 @@ fun SettingsScreen(
                             if (state.isCheckingUpdate) {
                                 CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             } else {
-                                Text("Check now")
+                                Text(stringResource(R.string.update_check_now))
                             }
                         }
+                    }
+                    LedgerDivider()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = state.settings.autoUpdateCheck,
+                                role = Role.Switch,
+                                onValueChange = onSetAutoUpdateCheck
+                            )
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.update_auto), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                stringResource(R.string.update_auto_detail),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(checked = state.settings.autoUpdateCheck, onCheckedChange = null)
                     }
                 }
             }

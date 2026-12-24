@@ -20,11 +20,9 @@ import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -32,7 +30,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -45,14 +42,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import dev.stow.backup.ui.theme.StowMonoLabel
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -84,6 +76,7 @@ import dev.stow.backup.engine.RestoredAppPackage
 import java.io.File
 import dev.stow.backup.ui.components.ItemPicker
 import dev.stow.backup.ui.components.PassphrasePromptDialog
+import dev.stow.backup.ui.components.UpdateDialog
 import dev.stow.backup.ui.screens.BackupScreen
 import dev.stow.backup.ui.screens.HistoryScreen
 import dev.stow.backup.ui.screens.RestoreScreen
@@ -429,7 +422,8 @@ fun StowApp(
                                 onSetWifiOnly = viewModel::setWifiOnlyForNetwork,
                                 onSetTheme = viewModel::setThemePreference,
                                 onSetDynamicColor = viewModel::setUseDynamicColor,
-                                onCheckForUpdates = { viewModel.checkForUpdates(userInitiated = true) },
+                                onCheckForUpdates = { viewModel.checkForUpdates() },
+                                onSetAutoUpdateCheck = viewModel::setAutoUpdateCheck,
                                 onGrantAllFiles = onRequestAllFilesAccess,
                                 onGrantRuntimePermissions = onRequestRuntimePermissions
                             )
@@ -440,54 +434,13 @@ fun StowApp(
         }
 
         state.availableUpdate?.let { update ->
-            AlertDialog(
-                onDismissRequest = { if (!state.isDownloadingUpdate) viewModel.dismissUpdatePrompt() },
-                icon = { Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                title = { Text("Update available: v${update.latestVersion}") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = "Installed: v${update.currentVersion} → New: v${update.latestVersion}" +
-                                if (update.apkSizeBytes > 0L) " (${Formatters.bytes(update.apkSizeBytes)})" else "",
-                            style = StowMonoLabel,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = update.releaseNotes.take(400),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        if (state.isDownloadingUpdate) {
-                            LinearProgressIndicator(
-                                progress = { state.updateDownloadPercent / 100f },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(8.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                            )
-                            Text(
-                                text = "Downloading APK… ${state.updateDownloadPercent}%",
-                                style = StowMonoLabel,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                },
-                confirmButton = {
-                    Button(
-                        enabled = !state.isDownloadingUpdate && update.apkDownloadUrl != null,
-                        onClick = viewModel::downloadAndInstallUpdate
-                    ) {
-                        Text(if (state.isDownloadingUpdate) "Downloading…" else "Download & Install")
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        enabled = !state.isDownloadingUpdate,
-                        onClick = viewModel::dismissUpdatePrompt
-                    ) {
-                        Text("Later")
-                    }
-                }
+            UpdateDialog(
+                state = state,
+                update = update,
+                onInstall = viewModel::downloadAndInstallUpdate,
+                onCancelDownload = viewModel::cancelUpdateDownload,
+                onSkip = viewModel::skipUpdate,
+                onLater = viewModel::dismissUpdatePrompt
             )
         }
 
