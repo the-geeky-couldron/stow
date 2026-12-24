@@ -32,6 +32,9 @@ import dev.stow.backup.data.prefs.ScheduleCadence
 import dev.stow.backup.data.prefs.StowSettings
 import dev.stow.backup.data.prefs.ThemePreference
 import dev.stow.backup.engine.BackupForegroundService
+import dev.stow.backup.engine.BackupSelection
+import dev.stow.backup.engine.PickerItem
+import dev.stow.backup.engine.PickerTree
 import dev.stow.backup.engine.BackupSinkFactory
 import dev.stow.backup.engine.ScheduledBackupWorker
 import kotlinx.coroutines.Dispatchers
@@ -75,7 +78,9 @@ data class StowUiState(
     val updateDownloadPercent: Int = 0,
     val updateCheckMessage: String? = null,
     val networkTestStatus: String? = null,
-    val isTestingNetwork: Boolean = false
+    val isTestingNetwork: Boolean = false,
+    /** Everything on the phone that can be picked for a backup; null until it has been read. */
+    val backupItems: List<PickerItem>? = null
 ) {
     val selectedDestination: BackupDestination?
         get() = destinations.firstOrNull { it.id == settings.selectedDestinationId }
@@ -87,6 +92,9 @@ data class StowUiState(
 
     val totalEnabledFiles: Int
         get() = categories.filter { it.enabled }.sumOf { it.itemCount }
+
+    val totalLeftOut: Int
+        get() = categories.filter { it.enabled }.sumOf { it.leftOutCount }
 
     val totalDeltaBytes: Long
         get() = categories.filter { it.enabled }.sumOf { it.deltaBytes }
@@ -129,6 +137,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             }.collect { (settings, dests, latest, history, issues) ->
                 val prevSelected = _uiState.value.settings.selectedDestinationId
                 val prevEnabled = _uiState.value.settings.enabledCategories
+                val prevSelection = _uiState.value.settings.selection
                 _uiState.update {
                     it.copy(
                         settings = settings,
@@ -138,7 +147,9 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                         issuesByRunId = issues
                     )
                 }
-                if (prevSelected != settings.selectedDestinationId || prevEnabled != settings.enabledCategories) {
+                if (prevSelected != settings.selectedDestinationId || prevEnabled != settings.enabledCategories ||
+                    prevSelection != settings.selection
+                ) {
                     rescanCategoriesOnly(settings)
                 }
             }
@@ -196,7 +207,8 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             val categories = container.scanner.scanAllCategories(
                 enabledCategoryIds = settings.enabledCategories,
                 customFolders = settings.customFolderPaths,
-                indexedFiles = indexed
+                indexedFiles = indexed,
+                selection = settings.selection
             )
             val restoredSummary = container.restoreEngine.getRestoredFilesSummary()
             val discoveredApps = withContext(Dispatchers.IO) {
@@ -267,7 +279,8 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             val categories = container.scanner.scanAllCategories(
                 enabledCategoryIds = settings.enabledCategories,
                 customFolders = settings.customFolderPaths,
-                indexedFiles = indexed
+                indexedFiles = indexed,
+                selection = settings.selection
             )
             _uiState.update { it.copy(categories = categories, isScanning = false) }
         }
@@ -377,6 +390,55 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun loadBackupItems() {
+        _uiState.update { it.copy(backupItems = null) }
+        viewModelScope.launch {
+            val folders = _uiState.value.settings.customFolderPaths
+            val items = withContext(Dispatchers.IO) {
+                val summaries = container.scanner.scanAllCategories(emptySet(), folders, emptyList())
+                val exports = summaries
+                    .filter { it.category in PickerTree.STRUCTURED && it.permissionGranted && it.itemCount > 0 }
+                    .map {
+                        val key = it.category.folderName
+                        PickerItem(it.category, key, it.category.title, it.totalBytes, listOf(key))
+                    }
+                val perms = container.scanner.checkPermissions()
+                val files = BackupCategory.entries.filter { it !in PickerTree.STRUCTURED }
+                    .flatMap { container.scanner.collectCategoryFiles(it, folders, perms) }
+                PickerTree.fromScan(files) + exports
+            }
+            _uiState.update { it.copy(backupItems = items) }
+        }
+    }
+
+    /** What the saved settings back up today, as ticks in the picker. */
+    fun defaultTicks(items: List<PickerItem>): Set<String> {
+        val settings = _uiState.value.settings
+        val rules = BackupSelection(excluded = settings.excludedItems)
+        return items
+            .filter { it.category.id in settings.enabledCategories && rules.includes(it.key, it.sizeBytes) }
+            .mapTo(mutableSetOf()) { it.key }
+    }
+
+    fun saveDefaultSelection(ticked: Set<String>) {
+        val items = _uiState.value.backupItems ?: return
+        val settings = _uiState.value.settings
+        val present = items.groupBy { it.category }
+        // Categories with nothing on the phone right now keep whatever setting they had.
+        val enabled = BackupCategory.entries.filterTo(mutableSetOf()) { cat ->
+            present[cat]?.any { it.key in ticked } ?: (cat.id in settings.enabledCategories)
+        }
+        val excluded = BackupSelection.exclusionsFrom(items, ticked, settings.excludedItems)
+        viewModelScope.launch {
+            container.preferences.setDefaultSelection(enabled, excluded)
+            _messages.tryEmit("Saved. Every backup will use this choice.")
+        }
+    }
+
+    fun setMaxFileBytes(limit: Long?) {
+        viewModelScope.launch { container.preferences.setMaxFileBytes(limit) }
+    }
+
     fun setArchivePackaging(packaging: ArchivePackaging) {
         viewModelScope.launch { container.preferences.setArchivePackaging(packaging) }
     }
@@ -438,7 +500,7 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun startBackup(passphrase: String? = null) {
+    fun startBackup(passphrase: String? = null, onlyThese: Set<String>? = null) {
         val dest = _uiState.value.selectedDestination
         if (dest == null) {
             _messages.tryEmit("Link a USB drive, microSD card, or Computer folder first.")
@@ -453,11 +515,13 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val enabled = _uiState.value.categories.filter { it.enabled }
-        if (enabled.isEmpty()) {
+        if (enabled.isEmpty() && onlyThese == null) {
             _messages.tryEmit("Enable at least one category to back up.")
             return
         }
-        BackupForegroundService.startBackup(getApplication(), dest.id, passphrase)
+        BackupForegroundService.startBackup(
+            getApplication(), dest.id, passphrase, onlyThese?.let { BackupSelection(only = it) }
+        )
     }
 
     fun togglePauseBackup() {
@@ -559,7 +623,8 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
         snapshot: SnapshotSummary,
         categories: Set<BackupCategory>,
         conflictStrategy: RestoreConflictStrategy,
-        passphrase: String? = null
+        passphrase: String? = null,
+        selectedPaths: Set<String>? = null
     ) {
         viewModelScope.launch {
             runCatching {
@@ -568,7 +633,8 @@ class StowViewModel(application: Application) : AndroidViewModel(application) {
                     snapshot = snapshot,
                     selectedCategories = categories,
                     conflictStrategy = conflictStrategy,
-                    passphrase = passphrase?.toCharArray()
+                    passphrase = passphrase?.toCharArray(),
+                    selectedPaths = selectedPaths
                 )
             }.onSuccess { outcome ->
                 refreshDeviceState()

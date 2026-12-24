@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -14,6 +15,7 @@ import dev.stow.backup.data.model.BackupCategory
 import dev.stow.backup.data.model.BackupMode
 import dev.stow.backup.data.model.CompressionMode
 import dev.stow.backup.data.model.StorageFormat
+import dev.stow.backup.engine.BackupSelection
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -45,8 +47,13 @@ data class StowSettings(
     val useDynamicColor: Boolean = false,
     val scheduleCadence: ScheduleCadence = ScheduleCadence.OFF,
     val wifiOnlyForNetwork: Boolean = true,
-    val wifiPortalPort: Int = 8765
+    val wifiPortalPort: Int = 8765,
+    val excludedItems: Set<String> = emptySet(),
+    val maxFileBytes: Long? = null
 ) {
+    val selection: BackupSelection
+        get() = BackupSelection(excluded = excludedItems, maxFileBytes = maxFileBytes)
+
     val storageFormat: StorageFormat
         get() = if (encryptBackups) StorageFormat.ENCRYPTED_VAULT else StorageFormat.MIRROR
 
@@ -82,6 +89,8 @@ class StowPreferences(private val context: Context) {
         val SCHEDULE_CADENCE = stringPreferencesKey("schedule_cadence")
         val WIFI_ONLY_NETWORK = booleanPreferencesKey("wifi_only_network")
         val WIFI_PORTAL_PORT = intPreferencesKey("wifi_portal_port")
+        val EXCLUDED_ITEMS = stringSetPreferencesKey("excluded_items")
+        val MAX_FILE_BYTES = longPreferencesKey("max_file_bytes")
     }
 
     val settingsFlow: Flow<StowSettings> = context.stowDataStore.data.map { prefs ->
@@ -110,7 +119,9 @@ class StowPreferences(private val context: Context) {
                 runCatching { ScheduleCadence.valueOf(it) }.getOrNull()
             } ?: ScheduleCadence.OFF,
             wifiOnlyForNetwork = prefs[Keys.WIFI_ONLY_NETWORK] ?: true,
-            wifiPortalPort = prefs[Keys.WIFI_PORTAL_PORT] ?: 8765
+            wifiPortalPort = prefs[Keys.WIFI_PORTAL_PORT] ?: 8765,
+            excludedItems = prefs[Keys.EXCLUDED_ITEMS] ?: emptySet(),
+            maxFileBytes = prefs[Keys.MAX_FILE_BYTES]
         )
     }
 
@@ -149,6 +160,19 @@ class StowPreferences(private val context: Context) {
             val current = (prefs[Keys.ENABLED_CATEGORIES] ?: BackupCategory.entries.map { it.id }.toSet()).toMutableSet()
             if (enabled) current.add(category.id) else current.remove(category.id)
             prefs[Keys.ENABLED_CATEGORIES] = current
+        }
+    }
+
+    suspend fun setDefaultSelection(enabledCategories: Set<BackupCategory>, excludedItems: Set<String>) {
+        context.stowDataStore.edit {
+            it[Keys.ENABLED_CATEGORIES] = enabledCategories.map { c -> c.id }.toSet()
+            it[Keys.EXCLUDED_ITEMS] = excludedItems
+        }
+    }
+
+    suspend fun setMaxFileBytes(limit: Long?) {
+        context.stowDataStore.edit {
+            if (limit == null) it.remove(Keys.MAX_FILE_BYTES) else it[Keys.MAX_FILE_BYTES] = limit
         }
     }
 

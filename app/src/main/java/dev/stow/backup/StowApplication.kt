@@ -8,11 +8,13 @@ import dev.stow.backup.data.StowRepository
 import dev.stow.backup.data.db.StowDatabase
 import dev.stow.backup.data.prefs.StowPreferences
 import dev.stow.backup.engine.BackupEngine
+import dev.stow.backup.engine.BackupSelection
 import dev.stow.backup.engine.DeviceScanner
 import dev.stow.backup.engine.RestoreEngine
 import dev.stow.backup.engine.StructuredDataExporter
 import dev.stow.backup.engine.UpdateChecker
 import dev.stow.backup.engine.WiFiPortalServer
+import java.util.concurrent.atomic.AtomicReference
 
 class AppContainer(application: Application) {
     val database: StowDatabase = StowDatabase.getInstance(application)
@@ -24,6 +26,9 @@ class AppContainer(application: Application) {
     val restoreEngine: RestoreEngine = RestoreEngine(application, database, exporter)
     val wifiPortalServer: WiFiPortalServer = WiFiPortalServer(application, scanner, exporter, restoreEngine)
     val updateChecker: UpdateChecker = UpdateChecker(application)
+
+    /** Items picked for the next backup only; taken by the service when that backup starts. */
+    val oneTimeSelection = AtomicReference<BackupSelection?>(null)
 }
 
 class StowApplication : Application() {

@@ -208,7 +208,9 @@ class RestoreEngine(
         snapshot: SnapshotSummary,
         selectedCategories: Set<BackupCategory>,
         conflictStrategy: RestoreConflictStrategy,
-        passphrase: CharArray? = null
+        passphrase: CharArray? = null,
+        /** Manifest paths to restore; null restores everything in [selectedCategories]. */
+        selectedPaths: Set<String>? = null
     ): RestoreOutcome = withContext(Dispatchers.IO) {
         val archiveName = snapshot.archiveFileName
         if (!archiveName.isNullOrBlank()) {
@@ -232,7 +234,8 @@ class RestoreEngine(
                         expectedTotalBytes = expectedBytes,
                         conflictStrategy = conflictStrategy,
                         encrypted = snapshot.encrypted,
-                        passphrase = passphrase
+                        passphrase = passphrase,
+                        selectedPaths = selectedPaths
                     )
                 }
             }
@@ -243,7 +246,9 @@ class RestoreEngine(
         val jobId = UUID.randomUUID().toString()
         val startedAt = System.currentTimeMillis()
         val selectedIds = selectedCategories.map { it.id }.toSet()
-        val entries = manifest.entries.filter { it.categoryId in selectedIds }
+        val entries = manifest.entries.filter {
+            it.categoryId in selectedIds && (selectedPaths == null || it.relativePath in selectedPaths)
+        }
         val totalFiles = entries.size
         val totalBytes = entries.sumOf { it.sizeBytes }
 
@@ -550,7 +555,8 @@ class RestoreEngine(
         expectedTotalBytes: Long,
         conflictStrategy: RestoreConflictStrategy,
         encrypted: Boolean,
-        passphrase: CharArray?
+        passphrase: CharArray?,
+        selectedPaths: Set<String>? = null
     ): RestoreOutcome = withContext(Dispatchers.IO) {
         cancelRequested.set(false)
         val jobId = UUID.randomUUID().toString()
@@ -558,6 +564,7 @@ class RestoreEngine(
         val storageRoot = Environment.getExternalStorageDirectory()
         val tempDir = File(context.cacheDir, "stow_stream_restore_$jobId").apply { mkdirs() }
         val skipDupStructured = conflictStrategy == RestoreConflictStrategy.SKIP_EXISTING
+        val stillWanted = selectedPaths?.toMutableSet()
         val allowedFolders = selectedCategories?.map { it.folderName }?.toSet()
 
         var copiedFiles = 0
@@ -638,12 +645,14 @@ class RestoreEngine(
                     val topFolder = name.substringBefore('/', "")
                     val includeEntry = !entry.isDirectory &&
                         name.isNotBlank() &&
-                        !name.contains("..") &&
+                        name.split('/').none { it == ".." } &&
+                        (stillWanted == null || name in stillWanted) &&
                         name != "SHA256SUMS.txt" &&
                         name != "manifest.json" &&
                         (allowedFolders == null || topFolder in allowedFolders)
 
                     if (includeEntry) {
+                        stillWanted?.remove(name)
                         currentLabel = name.substringAfterLast('/')
                         emitStreamProgress(force = true)
                         val mtime = entry.time
@@ -728,10 +737,13 @@ class RestoreEngine(
                             issues += ManifestIssue("archive", name, err.message ?: "Extract error")
                         }
                     }
+                    // Nothing left to look for: no need to read through the rest of the archive.
+                    if (stillWanted != null && stillWanted.isEmpty()) break
                     zis.closeEntry()
                     entry = zis.nextEntry
                 }
             }
+            stillWanted?.forEach { issues += ManifestIssue("archive", it, "Not found in this backup") }
 
             if (restoredPathsToScan.isNotEmpty()) {
                 MediaScannerConnection.scanFile(context, restoredPathsToScan.toTypedArray(), null, null)
@@ -1269,7 +1281,8 @@ class RestoreEngine(
         }
 
         fun resolveRestoreFileDestination(storageRoot: File, cleanRelativePath: String): File {
-            val safeRel = cleanRelativePath.replace('\\', '/').trimStart('/').replace("..", "_")
+            val safeRel = cleanRelativePath.replace('\\', '/').trimStart('/')
+                .split('/').joinToString("/") { if (it == "..") "_" else it }
             val subPath = safeRel.substringAfter('/', safeRel)
             return File(storageRoot, subPath)
         }

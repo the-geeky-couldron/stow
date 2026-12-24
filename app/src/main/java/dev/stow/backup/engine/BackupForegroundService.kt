@@ -50,6 +50,7 @@ class BackupForegroundService : Service() {
             ACTION_START_BACKUP -> {
                 val destId = intent.getStringExtra(EXTRA_DESTINATION_ID)
                 val passphrase = intent.getStringExtra(EXTRA_PASSPHRASE)?.toCharArray()
+                val oneTime = app.container.oneTimeSelection.getAndSet(null)
                 startForegroundWithNotification(buildProgressNotification(ActiveTransferState(phase = BackupPhase.SCANNING)))
                 currentJob?.cancel()
                 currentJob = scope.launch {
@@ -59,7 +60,11 @@ class BackupForegroundService : Service() {
                         val destEntity = destId?.let { app.container.database.destinationDao().getById(it) }
                         if (destEntity != null) {
                             val destination = app.container.repository.toModel(destEntity)
-                            val categories = BackupCategory.entries.filter { it.id in settings.enabledCategories }
+                            val selection = oneTime ?: settings.selection
+                            val categories = BackupCategory.entries.filter { cat ->
+                                if (oneTime?.only == null) cat.id in settings.enabledCategories
+                                else oneTime.only.any { it.substringBefore('/') == cat.folderName }
+                            }
                             val req = BackupRequest(
                                 destination = destination,
                                 categories = categories,
@@ -69,7 +74,8 @@ class BackupForegroundService : Service() {
                                 format = settings.storageFormat,
                                 mode = settings.backupMode,
                                 verifySha256 = settings.verifySha256AfterCopy,
-                                passphrase = passphrase
+                                passphrase = passphrase,
+                                selection = selection
                             )
                             val run = app.container.backupEngine.runBackup(req) { state ->
                                 updateNotification(state)
@@ -203,7 +209,14 @@ class BackupForegroundService : Service() {
         const val NOTIFICATION_ID_PROGRESS = 1001
         const val NOTIFICATION_ID_COMPLETE = 1002
 
-        fun startBackup(context: Context, destinationId: String, passphrase: String? = null) {
+        fun startBackup(
+            context: Context,
+            destinationId: String,
+            passphrase: String? = null,
+            oneTimeSelection: BackupSelection? = null
+        ) {
+            // A hand-picked list can hold thousands of paths, far beyond what an Intent may carry.
+            (context.applicationContext as StowApplication).container.oneTimeSelection.set(oneTimeSelection)
             val intent = Intent(context, BackupForegroundService::class.java).apply {
                 action = ACTION_START_BACKUP
                 putExtra(EXTRA_DESTINATION_ID, destinationId)

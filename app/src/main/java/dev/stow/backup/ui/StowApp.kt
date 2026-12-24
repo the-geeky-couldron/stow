@@ -40,6 +40,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -66,6 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,11 +76,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import dev.stow.backup.R
 import dev.stow.backup.data.model.ArchivePackaging
 import dev.stow.backup.data.model.RestoreConflictStrategy
 import dev.stow.backup.data.model.StorageFormat
 import dev.stow.backup.engine.RestoredAppPackage
 import java.io.File
+import dev.stow.backup.ui.components.ItemPicker
 import dev.stow.backup.ui.components.PassphrasePromptDialog
 import dev.stow.backup.ui.screens.BackupScreen
 import dev.stow.backup.ui.screens.HistoryScreen
@@ -126,6 +130,8 @@ fun StowApp(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     var showVaultPassphraseDialog by remember { mutableStateOf(false) }
+    var showBackupPicker by remember { mutableStateOf(false) }
+    var oneTimeItems by remember { mutableStateOf<Set<String>?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.messages.collect { msg ->
@@ -278,6 +284,7 @@ fun StowApp(
                                 if (!hasSelectedDest) {
                                     navigateToTab(StowTab.TARGETS)
                                 } else if (state.settings.storageFormat == StorageFormat.ENCRYPTED_VAULT) {
+                                    oneTimeItems = null
                                     showVaultPassphraseDialog = true
                                 } else {
                                     viewModel.startBackup(null)
@@ -339,6 +346,10 @@ fun StowApp(
                                 onOpenTargets = { navigateToTab(StowTab.TARGETS) },
                                 onOpenHistory = { navigateToTab(StowTab.HISTORY) },
                                 onToggleCategory = viewModel::toggleCategory,
+                                onChooseItems = {
+                                    viewModel.loadBackupItems()
+                                    showBackupPicker = true
+                                },
                                 onGrantAllFiles = onRequestAllFilesAccess,
                                 onGrantRuntimePermissions = onRequestRuntimePermissions,
                                 onTogglePause = viewModel::togglePauseBackup,
@@ -404,6 +415,7 @@ fun StowApp(
                                 onSetMode = viewModel::setBackupMode,
                                 onSetVerifySha256 = viewModel::setVerifySha256,
                                 onToggleCustomFolder = viewModel::toggleCustomFolder,
+                                onSetMaxFileBytes = viewModel::setMaxFileBytes,
                                 onSetSchedule = viewModel::setScheduleCadence,
                                 onSetWifiOnly = viewModel::setWifiOnlyForNetwork,
                                 onSetTheme = viewModel::setThemePreference,
@@ -470,6 +482,46 @@ fun StowApp(
             )
         }
 
+        if (showBackupPicker) {
+            val items = state.backupItems
+            ItemPicker(
+                title = stringResource(R.string.picker_backup_title),
+                items = items,
+                initiallyTicked = remember(items) { items?.let(viewModel::defaultTicks).orEmpty() },
+                onDismiss = { showBackupPicker = false }
+            ) { ticked ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        enabled = ticked.isNotEmpty() && !state.activeTransfer.isActive,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            showBackupPicker = false
+                            if (state.selectedDestination == null) {
+                                navigateToTab(StowTab.TARGETS)
+                            } else if (state.settings.storageFormat == StorageFormat.ENCRYPTED_VAULT) {
+                                oneTimeItems = ticked
+                                showVaultPassphraseDialog = true
+                            } else {
+                                viewModel.startBackup(null, ticked)
+                            }
+                        }
+                    ) { Text(stringResource(R.string.picker_backup_once)) }
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            viewModel.saveDefaultSelection(ticked)
+                            showBackupPicker = false
+                        }
+                    ) { Text(stringResource(R.string.picker_save_default)) }
+                    Text(
+                        text = stringResource(R.string.picker_backup_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
         if (showVaultPassphraseDialog) {
             PassphrasePromptDialog(
                 title = "Encrypt Backup Vault",
@@ -479,7 +531,7 @@ fun StowApp(
                 onDismiss = { showVaultPassphraseDialog = false },
                 onConfirm = { pass ->
                     showVaultPassphraseDialog = false
-                    viewModel.startBackup(pass)
+                    viewModel.startBackup(pass, oneTimeItems)
                 }
             )
         }

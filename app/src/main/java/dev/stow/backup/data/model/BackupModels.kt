@@ -103,7 +103,12 @@ enum class StorageFormat(val label: String, val shortLabel: String) {
 
 enum class BackupMode(val label: String) {
     INCREMENTAL("Incremental (new & changed)"),
-    FULL_SNAPSHOT("Full Snapshot")
+    FULL_SNAPSHOT("Full Snapshot");
+
+    companion object {
+        /** Recorded for one-time backups of hand-picked items, which must not count as a full backup. */
+        const val SELECTIVE = "SELECTIVE"
+    }
 }
 
 enum class RestoreConflictStrategy(val label: String, val description: String) {
@@ -144,7 +149,8 @@ data class CategoryScanSummary(
     val deltaItemCount: Int,
     val deltaBytes: Long,
     val permissionGranted: Boolean,
-    val enabled: Boolean
+    val enabled: Boolean,
+    val leftOutCount: Int = 0
 )
 
 data class StorageVolumeInfo(

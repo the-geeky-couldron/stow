@@ -57,15 +57,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.stow.backup.data.model.BackupCategory
 import dev.stow.backup.data.model.BackupDestination
 import dev.stow.backup.data.model.RestoreConflictStrategy
 import dev.stow.backup.data.model.SnapshotSummary
+import dev.stow.backup.R
+import dev.stow.backup.engine.PickerTree
 import dev.stow.backup.engine.RestoredAppPackage
 import dev.stow.backup.ui.StowUiState
 import dev.stow.backup.ui.components.ActiveTransferBanner
+import dev.stow.backup.ui.components.ItemPicker
 import dev.stow.backup.ui.components.LedgerDivider
 import dev.stow.backup.ui.components.LedgerSurface
 import dev.stow.backup.ui.components.PassphrasePromptDialog
@@ -87,7 +91,7 @@ fun RestoreScreen(
     onInstallRestoredApp: (RestoredAppPackage) -> Unit,
     onReloadSnapshots: () -> Unit,
     onVerifySnapshot: (BackupDestination, SnapshotSummary, String?) -> Unit,
-    onStartRestore: (BackupDestination, SnapshotSummary, Set<BackupCategory>, RestoreConflictStrategy, String?) -> Unit,
+    onStartRestore: (BackupDestination, SnapshotSummary, Set<BackupCategory>, RestoreConflictStrategy, String?, Set<String>?) -> Unit,
     onCancelRestore: () -> Unit,
     onDismissRestoreStatus: () -> Unit,
     onDeleteAllRestoredFiles: () -> Unit,
@@ -99,6 +103,8 @@ fun RestoreScreen(
     var conflictStrategy by remember { mutableStateOf(RestoreConflictStrategy.SKIP_EXISTING) }
     var pendingAction by remember { mutableStateOf<String?>(null) } // "verify" or "restore"
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showFilePicker by remember { mutableStateOf(false) }
+    var pickedPaths by remember { mutableStateOf<Set<String>?>(null) }
 
     LaunchedEffect(activeDest?.id) {
         if (activeDest != null) onReloadSnapshots()
@@ -481,10 +487,11 @@ fun RestoreScreen(
                         Button(
                             enabled = selectedCategories.isNotEmpty() && !state.activeRestore.isActive,
                             onClick = {
+                                pickedPaths = null
                                 if (chosenSnapshot.encrypted) {
                                     pendingAction = "restore"
                                 } else {
-                                    onStartRestore(activeDest, chosenSnapshot, selectedCategories, conflictStrategy, null)
+                                    onStartRestore(activeDest, chosenSnapshot, selectedCategories, conflictStrategy, null, null)
                                 }
                             },
                             modifier = Modifier
@@ -494,6 +501,16 @@ fun RestoreScreen(
                             Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("Restore ${selectedCategories.size} Selected Categories")
+                        }
+                        if (chosenSnapshot.manifest?.entries?.isNotEmpty() == true) {
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedButton(
+                                enabled = !state.activeRestore.isActive,
+                                onClick = { showFilePicker = true },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(stringResource(R.string.picker_restore_title))
+                            }
                         }
                     }
                 }
@@ -701,6 +718,38 @@ fun RestoreScreen(
         )
     }
 
+    if (showFilePicker && chosenSnapshot != null && activeDest != null) {
+        val items = remember(chosenSnapshot.snapshotId) {
+            PickerTree.fromManifest(chosenSnapshot.manifest?.entries.orEmpty())
+        }
+        ItemPicker(
+            title = stringResource(R.string.picker_restore_title),
+            items = items,
+            initiallyTicked = emptySet(),
+            onDismiss = { showFilePicker = false }
+        ) { ticked ->
+            Button(
+                enabled = ticked.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    val chosen = items.filter { it.key in ticked }
+                    val paths = chosen.flatMapTo(mutableSetOf()) { it.members }
+                    showFilePicker = false
+                    if (chosenSnapshot.encrypted) {
+                        pickedPaths = paths
+                        pendingAction = "restore"
+                    } else {
+                        onStartRestore(
+                            activeDest, chosenSnapshot, BackupCategory.entries.toSet(), conflictStrategy, null, paths
+                        )
+                    }
+                }
+            ) {
+                Text(stringResource(R.string.picker_restore_action))
+            }
+        }
+    }
+
     if (pendingAction != null && chosenSnapshot != null && activeDest != null) {
         PassphrasePromptDialog(
             title = if (pendingAction == "verify") "Unlock Vault to Verify" else "Unlock Vault to Restore",
@@ -714,7 +763,8 @@ fun RestoreScreen(
                 if (action == "verify") {
                     onVerifySnapshot(activeDest, chosenSnapshot, pass)
                 } else {
-                    onStartRestore(activeDest, chosenSnapshot, selectedCategories, conflictStrategy, pass)
+                    val categories = if (pickedPaths != null) BackupCategory.entries.toSet() else selectedCategories
+                    onStartRestore(activeDest, chosenSnapshot, categories, conflictStrategy, pass, pickedPaths)
                 }
             }
         )

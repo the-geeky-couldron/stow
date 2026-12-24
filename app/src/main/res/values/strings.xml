@@ -1,3 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Stow</string>
+    <string name="app_name" translatable="false">Stow</string>
+
+    <!-- Shared -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- Choosing items to back up or restore -->
+    <string name="picker_backup_title">Choose what to back up</string>
+    <string name="picker_restore_title">Choose files to restore</string>
+    <string name="picker_search">Search files, folders and apps</string>
+    <string name="picker_empty">Nothing to choose from yet. Allow device access first, then try again.</string>
+    <string name="picker_select_all">Select all</string>
+    <string name="picker_select_none">Select none</string>
+    <string name="picker_folder_detail">%1$s of %2$s selected</string>
+    <plurals name="picker_selected">
+        <item quantity="one">%s item selected</item>
+        <item quantity="other">%s items selected</item>
+    </plurals>
+    <string name="picker_backup_once">Back up just this time</string>
+    <string name="picker_save_default">Save as my default</string>
+    <string name="picker_backup_hint">Saving as default skips what you leave unticked in every backup, including scheduled ones. New files in ticked folders are still added automatically.</string>
+    <string name="picker_restore_action">Restore selected</string>
+    <plurals name="inventory_left_out">
+        <item quantity="one">%s item left out by your choice</item>
+        <item quantity="other">%s items left out by your choice</item>
+    </plurals>
+    <string name="max_file_title">Skip large files</string>
+    <string name="max_file_detail">Files over this size are left out of regular backups. Items you pick for a one-time backup are always included.</string>
+    <string name="max_file_off">Off</string>
+    <string name="max_file_over">Over %s</string>
 </resources>

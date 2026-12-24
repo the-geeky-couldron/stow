@@ -49,7 +49,8 @@ class ScheduledBackupWorker(
                     compressionMode = settings.compressionMode,
                     format = settings.storageFormat,
                     mode = settings.backupMode,
-                    verifySha256 = settings.verifySha256AfterCopy
+                    verifySha256 = settings.verifySha256AfterCopy,
+                    selection = settings.selection
                 )
             )
         } else {

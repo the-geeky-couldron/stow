@@ -48,8 +48,11 @@ data class BackupRequest(
     val format: StorageFormat = StorageFormat.MIRROR,
     val mode: BackupMode = BackupMode.INCREMENTAL,
     val verifySha256: Boolean = true,
-    val passphrase: CharArray? = null
-)
+    val passphrase: CharArray? = null,
+    val selection: BackupSelection = BackupSelection()
+) {
+    val recordedMode: String get() = if (selection.isOneTime) BackupMode.SELECTIVE else mode.name
+}
 
 class BackupEngine(
     private val context: Context,
@@ -148,6 +151,7 @@ class BackupEngine(
             exportStructuredItems(request.categories, perms, stagingDir, workItems, issues)
 
             // 2. Collect file-based categories (references original read-only paths, zero copies)
+            var leftOut = 0
             for (cat in request.categories) {
                 if (cat in listOf(
                         BackupCategory.PHOTOS_VIDEOS,
@@ -157,7 +161,10 @@ class BackupEngine(
                         BackupCategory.APPS
                     )
                 ) {
-                    workItems += scanner.collectCategoryFiles(cat, request.customFolders, perms)
+                    val (included, skipped) = scanner.collectCategoryFiles(cat, request.customFolders, perms)
+                        .partition { request.selection.includes(it) }
+                    workItems += included
+                    leftOut += skipped.size
                 }
             }
 
@@ -474,7 +481,7 @@ class BackupEngine(
                     createdAtEpochMs = startedAt,
                     destinationName = request.destination.name,
                     format = request.format.name,
-                    mode = request.mode.name,
+                    mode = request.recordedMode,
                     encrypted = isEncrypted,
                     totalFiles = manifestEntries.size,
                     totalBytes = origSum,
@@ -513,6 +520,8 @@ class BackupEngine(
                 val summaryNote = buildString {
                     if (issues.isEmpty()) append("All files verified intact")
                     else append("${issues.size} item(s) skipped or failed")
+                    if (request.selection.isOneTime) append(" · Only the items you picked")
+                    else if (leftOut > 0) append(" · $leftOut item(s) left out by your choice")
                     if (isCompressed && savedPct > 0) {
                         append(" · ${Formatters.bytes(origSum)} → ${Formatters.bytes(archivedBytes)} ($savedPct% saved)")
                     }
@@ -528,7 +537,7 @@ class BackupEngine(
                     format = if (isCompressed) {
                         if (isEncrypted) "COMPRESSED_ENCRYPTED" else "COMPRESSED_ZIP"
                     } else request.format.name,
-                    mode = request.mode.name,
+                    mode = request.recordedMode,
                     status = finalStatus.name,
                     startedAtMs = startedAt,
                     finishedAtMs = finishedAt,
@@ -687,7 +696,7 @@ class BackupEngine(
             destinationName = request.destination.name,
             destinationType = request.destination.type.name,
             format = request.format.name,
-            mode = request.mode.name,
+            mode = request.recordedMode,
             status = status.name,
             startedAtMs = startedAt,
             finishedAtMs = finishedAt,

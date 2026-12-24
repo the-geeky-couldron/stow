@@ -40,7 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.stow.backup.R
 import dev.stow.backup.BuildConfig
 import dev.stow.backup.data.model.ArchivePackaging
 import dev.stow.backup.data.model.BackupMode
@@ -51,6 +53,10 @@ import dev.stow.backup.ui.StowUiState
 import dev.stow.backup.ui.components.LedgerDivider
 import dev.stow.backup.ui.components.LedgerSurface
 import dev.stow.backup.ui.components.SectionHeading
+import dev.stow.backup.util.Formatters
+
+private const val MB = 1024L * 1024L
+private val MAX_FILE_CHOICES = listOf(null, 100 * MB, 500 * MB, 1024 * MB, 4096 * MB)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -63,6 +69,7 @@ fun SettingsScreen(
     onSetMode: (BackupMode) -> Unit,
     onSetVerifySha256: (Boolean) -> Unit,
     onToggleCustomFolder: (String) -> Unit,
+    onSetMaxFileBytes: (Long?) -> Unit,
     onSetSchedule: (ScheduleCadence) -> Unit,
     onSetWifiOnly: (Boolean) -> Unit,
     onSetTheme: (ThemePreference) -> Unit,
@@ -240,6 +247,36 @@ fun SettingsScreen(
                             }
                             if (idx < state.availableCustomFolders.lastIndex) LedgerDivider()
                         }
+                    }
+                }
+            }
+
+            item(key = "max_file_heading") {
+                SectionHeading(title = stringResource(R.string.max_file_title))
+            }
+
+            item(key = "max_file_card") {
+                LedgerSurface {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MAX_FILE_CHOICES.forEach { limit ->
+                                FilterChip(
+                                    selected = state.settings.maxFileBytes == limit,
+                                    onClick = { onSetMaxFileBytes(limit) },
+                                    label = {
+                                        Text(
+                                            if (limit == null) stringResource(R.string.max_file_off)
+                                            else stringResource(R.string.max_file_over, Formatters.bytes(limit))
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                        Text(
+                            text = stringResource(R.string.max_file_detail),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
