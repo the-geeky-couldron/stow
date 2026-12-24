@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Stow
+Comment=Offline USB-C backup & restore companion for Android
+Exec={{exec}}
+Icon={{icon}}
+Terminal=false
+Categories=Utility;Archiving;
+StartupWMClass=stow-desktop

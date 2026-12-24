@@ -50,10 +50,15 @@ html, body {
   height: 100%;
   background: var(--bg);
   color: var(--ink);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans', Helvetica, Arial, sans-serif;
   font-size: 14px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+}
+
+.mono, .ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 .mono {
@@ -71,8 +76,9 @@ html, body {
 
 .sidebar {
   background: var(--surface-container);
-  border-right: 1px solid var(--hairline);
+  border-inline-end: 1px solid var(--hairline);
   padding: 20px 16px;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -91,7 +97,7 @@ html, body {
   border: 0;
   background: transparent;
   color: var(--ink-muted);
-  text-align: left;
+  text-align: start;
   padding: 11px 14px;
   border-radius: 999px;
   font-size: 14px;
@@ -115,7 +121,7 @@ html, body {
 .conn-title { font-weight: 600; font-size: 13px; }
 .conn-status { font-size: 12px; color: var(--ink-muted); }
 .pin-row { display: flex; gap: 6px; }
-.pin-field { flex: 1; text-align: center; letter-spacing: 0.16em; }
+.pin-field { flex: 1; min-width: 0; text-align: center; letter-spacing: 0.16em; }
 
 .main {
   overflow-y: auto;
@@ -155,7 +161,7 @@ html, body {
 .progress-track { height: 8px; border-radius: 999px; background: var(--surface-container); overflow: hidden; margin-bottom: 10px; }
 .progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 150ms ease-out; }
 .progress-meta { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--ink-muted); }
-.progress-meta .btn { margin-left: auto; }
+.progress-meta .btn { margin-inline-start: auto; }
 
 .hero {
   background: var(--hero-bg);
@@ -183,7 +189,7 @@ html, body {
   font-size: 15px;
   font-weight: 600;
   color: var(--ink);
-  margin: 22px 0 8px 2px;
+  margin: 22px 2px 8px;
 }
 
 .ledger {
@@ -290,4 +296,66 @@ html, body {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+[dir='rtl'] .row-sub.mono, [dir='rtl'] .row-sub.ltr { text-align: end; }
+[dir='rtl'] .drop-zone .row-sub { text-align: center; }
+.input.full { width: 100%; margin-bottom: 8px; }
+.row-sub.ltr { overflow-wrap: anywhere; }
+
+.side-options { display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--ink-muted); padding: 0 4px; }
+.side-options label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+input[type='checkbox'] { accent-color: var(--primary); width: 16px; height: 16px; flex: none; }
+
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.problem .row-title { color: var(--error); }
+.problem .row-sub { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.dialog {
+  margin: auto;
+  width: min(640px, 92vw);
+  max-height: 86vh;
+  padding: 22px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  border-radius: 20px;
+}
+.dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+.dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.dialog h2 { font-size: 20px; }
+.dialog .input.full { margin: 0; flex: none; }
+.dialog-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.notes { overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 80px; }
+
+.picker-list { overflow-y: auto; min-height: 260px; }
+.pick-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  padding-inline-start: calc(8px + var(--depth) * 20px);
+  border-bottom: 1px solid var(--hairline);
+}
+.pick-row label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.pick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-open {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 18px;
+  cursor: pointer;
+}
+.pick-open:hover { background: var(--surface-container); }
+[dir='rtl'] .pick-open { transform: scaleX(-1); }
+.pick-open[aria-expanded='true'] { transform: rotate(90deg); }
+.pick-more { display: block; padding: 10px 14px; padding-inline-start: calc(42px + var(--depth, 0) * 20px); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
 }

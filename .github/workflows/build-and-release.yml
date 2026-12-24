@@ -126,6 +126,53 @@ jobs:
           path: app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
 
+  desktop-checks:
+    name: Desktop tests (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-22.04, macos-latest, windows-latest]
+    defaults:
+      run:
+        working-directory: desktop-app
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+
+      - name: Cache Rust build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop-app/target
+          key: checks-${{ matrix.runner }}-${{ hashFiles('desktop-app/Cargo.lock') }}
+
+      - name: Test backup, restore, archive and update logic
+        run: cargo test --locked -p stow-core
+
+      - name: Check formatting and lints
+        if: matrix.runner == 'ubuntu-22.04'
+        run: |
+          cargo fmt --check
+          cargo clippy --locked -p stow-core --all-targets -- -D warnings
+
+      - name: Set up Node.js 22
+        if: matrix.runner == 'ubuntu-22.04'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test the page and its translations
+        if: matrix.runner == 'ubuntu-22.04'
+        run: npm test
+
   desktop:
     name: Desktop (${{ matrix.os_label }})
     runs-on: ${{ matrix.runner }}
@@ -133,95 +180,118 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os_label: macOS
+          - os_label: macOS arm64
             runner: macos-latest
-            build_cmd: npm run dist:mac
-            artifact_name: stow-desktop-macos
-            artifact_glob: |
-              desktop-app/dist/*.dmg
-              desktop-app/dist/*.zip
+            target: aarch64-apple-darwin
+            bundles: app,dmg
+            artifact_name: stow-desktop-macos-arm64
+          - os_label: macOS x64
+            runner: macos-latest
+            target: x86_64-apple-darwin
+            bundles: app,dmg
+            artifact_name: stow-desktop-macos-x64
           - os_label: Windows
             runner: windows-latest
-            build_cmd: npm run dist:win
+            target: x86_64-pc-windows-msvc
+            bundles: nsis
             artifact_name: stow-desktop-windows
-            artifact_glob: |
-              desktop-app/dist/*.exe
+          # The oldest supported Ubuntu, so the result also runs on newer systems.
           - os_label: Linux
-            runner: ubuntu-latest
-            build_cmd: npm run dist:linux
+            runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            bundles: deb,appimage
             artifact_name: stow-desktop-linux
-            artifact_glob: |
-              desktop-app/dist/*.AppImage
-              desktop-app/dist/*.AppImage.zsync
-              desktop-app/dist/*.deb
+    defaults:
+      run:
+        working-directory: desktop-app
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      BUNDLES: ${{ matrix.bundles }}
+      INPUT_TAG: ${{ inputs.release_tag }}
+      APPIMAGE_EXTRACT_AND_RUN: "1"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install Linux build libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev patchelf xdg-utils zsync
+
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add "$TARGET"
+
+      - name: Cache Rust build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop-app/target
+          key: build-${{ matrix.target }}-${{ hashFiles('desktop-app/Cargo.lock') }}
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: desktop-app/package-lock.json
 
-      - name: Install dependencies & verify syntax
-        working-directory: desktop-app
-        run: |
-          npm ci
-          npm run check
+      - name: Install the build tool
+        run: npm ci
 
-      - name: Sync desktop app version on tagged releases
-        if: startsWith(github.ref, 'refs/tags/v')
-        working-directory: desktop-app
-        shell: bash
+      - name: Choose the version
         run: |
-          TAG_VER="${GITHUB_REF#refs/tags/v}"
-          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=process.argv[1];fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');" "$TAG_VER"
+          VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          elif [[ "${{ inputs.create_release }}" == "true" && "$INPUT_TAG" == v* ]]; then
+            VERSION="${INPUT_TAG#v}"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Build ${{ matrix.os_label }} desktop application
-        working-directory: desktop-app
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: ${{ matrix.build_cmd }}
+        run: npm run build -- --target "$TARGET" --bundles "$BUNDLES" --config "{\"version\":\"$VERSION\"}"
+
+      # These names must stay the same: installed copies pick their update by file name.
+      - name: Name the release files
+        run: |
+          mkdir -p dist
+          OUT="target/$TARGET/release"
+          case "$TARGET" in
+            *-apple-darwin)
+              ARCH=x64
+              if [ "$TARGET" = aarch64-apple-darwin ]; then ARCH=arm64; fi
+              cp "$OUT"/bundle/dmg/*.dmg "dist/Stow-Desktop-mac-$ARCH-$VERSION.dmg"
+              ditto -c -k --keepParent "$OUT/bundle/macos/Stow.app" "dist/Stow-Desktop-mac-$ARCH-$VERSION.zip"
+              ;;
+            *-windows-msvc)
+              cp "$OUT"/bundle/nsis/*-setup.exe "dist/Stow-Desktop-Windows-Setup-x64-$VERSION.exe"
+              cp "$OUT/stow-desktop.exe" "dist/Stow-Desktop-Windows-Portable-x64-$VERSION.exe"
+              ;;
+            *-linux-gnu)
+              cp "$OUT"/bundle/deb/*.deb "dist/Stow-$VERSION-amd64.deb"
+              cp "$OUT"/bundle/appimage/*.AppImage "dist/Stow-$VERSION-x86_64.AppImage"
+              ;;
+          esac
+          ls -lh dist
 
       - name: Repack Linux AppImage with modern static runtime and zsync update info
-        if: matrix.os_label == 'Linux'
-        working-directory: desktop-app
-        shell: bash
-        run: |
-          sudo apt-get update && sudo apt-get install -y zsync
-          curl -fsSL -o /tmp/appimagetool.AppImage https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
-          chmod +x /tmp/appimagetool.AppImage
-          APPIMAGE_FILE="$(ls dist/Stow-*-x86_64.AppImage | head -n 1)"
-          APPIMAGE_BASENAME="$(basename "$APPIMAGE_FILE")"
-          rm -rf /tmp/stow-appdir
-          mkdir -p /tmp/stow-appdir
-          (cd /tmp/stow-appdir && APPIMAGE_EXTRACT_AND_RUN=1 "$GITHUB_WORKSPACE/desktop-app/$APPIMAGE_FILE" --appimage-extract >/dev/null)
-          mkdir -p /tmp/stow-appdir/squashfs-root/usr/share/metainfo /tmp/stow-appdir/squashfs-root/usr/share/applications
-          if [ -f /tmp/stow-appdir/squashfs-root/stow-desktop.desktop ]; then
-            mv /tmp/stow-appdir/squashfs-root/stow-desktop.desktop /tmp/stow-appdir/squashfs-root/dev.stow.desktop.desktop
-          fi
-          cp /tmp/stow-appdir/squashfs-root/dev.stow.desktop.desktop /tmp/stow-appdir/squashfs-root/usr/share/applications/dev.stow.desktop.desktop
-          cp build/dev.stow.desktop.appdata.xml /tmp/stow-appdir/squashfs-root/usr/share/metainfo/dev.stow.desktop.appdata.xml
-          chmod -R a+rX /tmp/stow-appdir/squashfs-root
-          chmod a+rx /tmp/stow-appdir/squashfs-root/AppRun
-          (cd dist && ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 /tmp/appimagetool.AppImage \
-            -u "gh-releases-zsync|the-geeky-couldron|stow|latest|Stow-*-x86_64.AppImage.zsync" \
-            /tmp/stow-appdir/squashfs-root \
-            "$APPIMAGE_BASENAME")
-          ls -lh "dist/$APPIMAGE_BASENAME" "dist/${APPIMAGE_BASENAME}.zsync"
+        if: runner.os == 'Linux'
+        run: ../.github/scripts/repack-appimage.sh "dist/Stow-$VERSION-x86_64.AppImage"
 
       - name: Upload ${{ matrix.os_label }} installer artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact_name }}
-          path: ${{ matrix.artifact_glob }}
+          path: desktop-app/dist/*
           if-no-files-found: error
 
   release:
     name: Publish GitHub Release
-    needs: [android, desktop]
+    needs: [android, desktop-checks, desktop]
     if: startsWith(github.ref, 'refs/tags/v') || inputs.create_release == true
     runs-on: ubuntu-latest
     steps:
@@ -254,7 +324,15 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-files/* --clobber
           else
-            gh release create "$TAG" release-files/* \
-              --title "Stow $TAG" \
-              --notes "Offline whole-phone Android backup & restore across USB-C drives, microSD cards, and Windows / macOS / Linux computers (with zero-staging smart compression and SHA-256 verification)."
+            # The notes are this version's section of CHANGELOG.md; a beta uses the final version's.
+            BASE="${TAG#v}"
+            BASE="${BASE%%-*}"
+            awk -v v="$BASE" '/^## /{on = ($2 == v); next} on' CHANGELOG.md > notes.md
+            if ! grep -q '[^[:space:]]' notes.md; then
+              echo "Offline whole-phone Android backup & restore across USB-C drives, microSD cards, and Windows / macOS / Linux computers." > notes.md
+            fi
+            # Betas are marked as pre-releases, so Stow doesn't offer them to everyone.
+            KIND=()
+            if [[ "$TAG" == *-* ]]; then KIND=(--prerelease); fi
+            gh release create "$TAG" release-files/* --title "Stow $TAG" --notes-file notes.md "${KIND[@]}"
           fi
