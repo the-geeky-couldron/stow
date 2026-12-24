@@ -186,7 +186,7 @@ fun BackupScreen(
                         }
                         state.totalDeltaBytes > 0L ->
                             "+${Formatters.bytes(state.totalDeltaBytes)} new (${Formatters.count(state.totalDeltaFiles)})"
-                        state.latestBackup != null -> "Up to date"
+                        state.latestBackup != null -> "No new changes"
                         else -> "Grant storage access to scan"
                     }
                     val needsAttention = state.totalDeltaBytes > 0L || state.latestBackup == null

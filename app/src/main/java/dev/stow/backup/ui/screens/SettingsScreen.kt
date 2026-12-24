@@ -53,10 +53,10 @@ import dev.stow.backup.ui.StowUiState
 import dev.stow.backup.ui.components.LedgerDivider
 import dev.stow.backup.ui.components.LedgerSurface
 import dev.stow.backup.ui.components.SectionHeading
-import dev.stow.backup.util.Formatters
 
 private const val MB = 1024L * 1024L
-private val MAX_FILE_CHOICES = listOf(null, 100 * MB, 500 * MB, 1024 * MB, 4096 * MB)
+private val MAX_FILE_CHOICES =
+    listOf(null to "", 100 * MB to "100 MB", 500 * MB to "500 MB", 1024 * MB to "1 GB", 4096 * MB to "4 GB")
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -260,14 +260,14 @@ fun SettingsScreen(
                 LedgerSurface {
                     Column(modifier = Modifier.padding(16.dp)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MAX_FILE_CHOICES.forEach { limit ->
+                            MAX_FILE_CHOICES.forEach { (limit, size) ->
                                 FilterChip(
                                     selected = state.settings.maxFileBytes == limit,
                                     onClick = { onSetMaxFileBytes(limit) },
                                     label = {
                                         Text(
                                             if (limit == null) stringResource(R.string.max_file_off)
-                                            else stringResource(R.string.max_file_over, Formatters.bytes(limit))
+                                            else stringResource(R.string.max_file_over, size)
                                         )
                                     }
                                 )
